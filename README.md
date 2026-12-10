@@ -35,6 +35,7 @@
 
 - [기능 명세서](docs/SPEC.md)
 - [역할과 일정](docs/PLAN.md)
+- [사람별 할 일](docs/roles/README.md)
 - [협업 규칙](CONTRIBUTING.md)
 - [그라운드 룰](docs/ground-rules.md)
 - [의사결정 기록](docs/decisions.md)
