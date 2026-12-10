@@ -1,0 +1,25 @@
+# 의존성, 빌드 결과
+node_modules/
+.next/
+dist/
+build/
+out/
+coverage/
+.vercel/
+
+# 환경 변수 (예시 파일만 올림)
+.env
+.env.*
+!.env.example
+
+# 로그
+*.log
+npm-debug.log*
+
+# OS, 에디터
+.DS_Store
+.vscode/
+.idea/
+
+# 개인 설정
+.claude/settings.local.json
