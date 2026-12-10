@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>입어봄 시제품 - 마네킹</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header><h1>입어봄 시제품 (#3)</h1><span>마네킹 + 배경 제거 + 실측 비율</span></header>
+  <main>
+    <section class="panel">
+      <h2>내 체형</h2>
+      <label>키 (cm) <input id="height" type="number" value="175" min="140" max="200" /></label>
+      <label>몸무게 (kg) <input id="weight" type="number" value="68" min="35" max="130" /></label>
+      <label>체형
+        <select id="bodyType">
+          <option value="slim">마름</option>
+          <option value="normal" selected>보통</option>
+          <option value="chubby">통통</option>
+        </select>
+      </label>
+      <details>
+        <summary>세부 치수 (선택)</summary>
+        <label>어깨너비 (cm) <input id="shoulder" type="number" placeholder="자동" /></label>
+        <label>허리둘레 (cm) <input id="waist" type="number" placeholder="자동" /></label>
+      </details>
+      <label class="check"><input id="showGuides" type="checkbox" checked /> 기준선 보기</label>
+    </section>
+
+    <section class="stage">
+      <svg id="stage" xmlns="http://www.w3.org/2000/svg"></svg>
+    </section>
+  </main>
+
+  <script type="module">
+    import { makeBody, mannequinSvg, viewBox } from './mannequin.js';
+
+    const $ = (id) => document.getElementById(id);
+    const num = (id) => Number($(id).value) || undefined;
+
+    function render() {
+      const body = makeBody({
+        height: num('height') ?? 175,
+        weight: num('weight') ?? 68,
+        bodyType: $('bodyType').value,
+        shoulder: num('shoulder'),
+        waist: num('waist'),
+      });
+      const svg = $('stage');
+      svg.setAttribute('viewBox', viewBox(body));
+      svg.innerHTML = mannequinSvg(body);
+      svg.classList.toggle('hide-guides', !$('showGuides').checked);
+    }
+
+    document.querySelectorAll('input, select').forEach((el) => el.addEventListener('input', render));
+    render();
+  </script>
+</body>
+</html>
