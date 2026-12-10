@@ -17,7 +17,7 @@ function toCanvas(img, maxSide = 800) {
   const c = document.createElement('canvas');
   c.width = Math.round(img.width * scale);
   c.height = Math.round(img.height * scale);
-  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  c.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0, c.width, c.height);
   return c;
 }
 
@@ -68,7 +68,7 @@ export async function removeBgAi(img, onProgress) {
 // 투명하지 않은 부분만 남기고 잘라낸다. 마네킹에 올릴 때 이 상자를 실측에 맞춘다.
 export function cropToContent(canvas) {
   const { width: w, height: h } = canvas;
-  const px = canvas.getContext('2d').getImageData(0, 0, w, h).data;
+  const px = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data;
   let x0 = w, y0 = h, x1 = -1, y1 = -1;
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {

@@ -19,3 +19,15 @@ button { padding: 4px 10px; font-size: 12px; cursor: pointer; }
 .mannequin path, .mannequin ellipse { fill: #e9dfd3; stroke: #b9a993; stroke-width: 0.3; }
 .guides line { stroke: #e05a47; stroke-width: 0.25; stroke-dasharray: 1 1; }
 .hide-guides .guides { display: none; }
+.garment { border-top: 1px solid #eee; padding-top: 4px; }
+.garment:first-child { border-top: 0; }
+.row { display: flex; gap: 6px; align-items: center; margin: 6px 0; }
+label.file { margin: 0; }
+label.file input { width: 150px; font-size: 11px; }
+label.stack { flex-direction: column; align-items: stretch; }
+.thumbs { display: flex; gap: 8px; }
+.thumbs canvas { width: 120px; height: 140px; border: 1px solid #ddd; border-radius: 4px;
+  background: conic-gradient(#eee 25%, #fff 0 50%, #eee 0 75%, #fff 0) 0 0 / 16px 16px; }
+.status, .check-width { font-size: 12px; color: #666; margin: 4px 0; min-height: 1em; }
+.sizes { display: flex; gap: 4px; }
+.sizes button.on { background: #222; color: #fff; border-color: #222; }
