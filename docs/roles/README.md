@@ -7,7 +7,7 @@
 | C | sehun (`sehun717065-sys`) | 사이즈 + AI | [C.md](C.md) |
 | D | jwa (`use01098616226-jwa`) | 웹 + 플랫폼 | [D.md](D.md) |
 
-각 파일의 이슈 번호는 [PLAN.md](../PLAN.md) 이슈 목록 번호입니다. `scripts/create-issues.sh`로 이슈를 만들면 GitHub 이슈 번호도 같아집니다.
+각 파일의 이슈 번호는 GitHub 이슈 번호이고, [PLAN.md](../PLAN.md) 이슈 목록 번호와 같습니다. (#1은 이슈보다 먼저 열린 PR이라 이슈는 #2부터 시작합니다)
 
 ## 다 같이 하는 일
 
