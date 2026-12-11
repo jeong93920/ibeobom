@@ -129,3 +129,152 @@ export function normalizeMeasurementValue(
   // 측정 기준이 불명확하면 임의로 추정하지 않음
   return null;
 }
+
+// 내부 정규화 함수에서 사용할 임시 입력 타입
+type NormalizationInput = {
+  category: import("../../shared/size-types").GarmentCategory;
+  unit: "cm";
+  rows: {
+    size: string;
+    measurements: {
+      name: string;
+      value: number;
+      basis?: import("../../shared/size-types").MeasurementBasis;
+    }[];
+  }[];
+};
+
+// 카테고리별 지원 측정 항목
+const TOP_KEYS = new Set<MeasurementKey>([
+  "length",
+  "shoulder",
+  "chest",
+  "sleeve",
+]);
+
+const BOTTOM_KEYS = new Set<MeasurementKey>([
+  "length",
+  "waist",
+  "thigh",
+  "rise",
+  "hem",
+  "hip",
+]);
+
+// 전체 실측표 정규화
+export function normalizeSizeTable(
+  input: NormalizationInput,
+  raw: unknown = input,
+): import("../../shared/size-types").NormalizationResult {
+  const fail = (reason: string) => ({
+    success: false as const,
+    raw,
+    reason,
+  });
+
+  if (
+    !["top", "bottom", "outer"].includes(input.category)
+  ) {
+    return fail("지원하지 않는 의류 카테고리");
+  }
+
+  if (input.unit !== "cm") {
+    return fail("지원하지 않는 측정 단위");
+  }
+
+  if (input.rows.length === 0) {
+    return fail("실측표 데이터 없음");
+  }
+
+  const allowedKeys =
+    input.category === "bottom" ? BOTTOM_KEYS : TOP_KEYS;
+
+  const sizes: Record<
+    string,
+    { length: number } &
+      Partial<Record<MeasurementKey, number>>
+  > = Object.create(null);
+
+  for (const row of input.rows) {
+    const size = row.size.trim();
+
+    if (!size) {
+      return fail("사이즈 이름 없음");
+    }
+
+    if (Object.prototype.hasOwnProperty.call(sizes, size)) {
+      return fail(`중복 사이즈: ${size}`);
+    }
+
+    const measurements: Partial<
+      Record<MeasurementKey, number>
+    > = {};
+
+    for (const item of row.measurements) {
+      const key = normalizeMeasurementName(item.name);
+
+      // 지원하지 않는 항목은 원본에만 보관
+      if (key === null || !allowedKeys.has(key)) {
+        continue;
+      }
+
+      const name = item.name.replace(/\s+/g, "");
+
+      // 항목명에 명시된 측정 기준 확인
+      const explicitBasis = name.endsWith("둘레")
+        ? "circumference"
+        : name.endsWith("단면") || name.endsWith("너비")
+          ? "flat"
+          : undefined;
+
+      if (
+        item.basis &&
+        explicitBasis &&
+        item.basis !== explicitBasis
+      ) {
+        return fail(`측정 기준 충돌: ${item.name}`);
+      }
+
+      const basis = explicitBasis ?? item.basis;
+
+      const value = normalizeMeasurementValue(
+        key,
+        item.value,
+        basis,
+      );
+
+      if (value === null) {
+        return fail(`실측값 변환 실패: ${size} / ${item.name}`);
+      }
+
+      if (
+        measurements[key] !== undefined &&
+        measurements[key] !== value
+      ) {
+        return fail(`중복 실측값 충돌: ${size} / ${item.name}`);
+      }
+
+      measurements[key] = value;
+    }
+
+    // 총장은 크기 계산에 필요한 필수 항목
+    if (measurements.length === undefined) {
+      return fail(`총장 누락: ${size}`);
+    }
+
+    sizes[size] = {
+      ...measurements,
+      length: measurements.length,
+    };
+  }
+
+  return {
+    success: true,
+    raw,
+    data: {
+      category: input.category,
+      unit: "cm",
+      sizes,
+    },
+  };
+}
