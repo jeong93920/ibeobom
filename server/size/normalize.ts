@@ -90,3 +90,42 @@ export function normalizeMeasurementName(
 
   return MEASUREMENT_ALIASES[cleanedName];
 }
+
+// 단면 또는 둘레로 측정할 수 있는 항목
+const WIDTH_MEASUREMENTS = new Set<MeasurementKey>([
+  "chest",
+  "waist",
+  "thigh",
+  "hem",
+  "hip",
+]);
+
+// 실측값을 cm 단위의 공통 측정 기준으로 변환
+export function normalizeMeasurementValue(
+  key: MeasurementKey,
+  value: number,
+  basis?: "flat" | "circumference",
+): number | null {
+  // 잘못된 숫자는 변환 실패 처리
+  if (!Number.isFinite(value) || value <= 0) {
+    return null;
+  }
+
+  // 길이 및 어깨너비는 그대로 유지
+  if (!WIDTH_MEASUREMENTS.has(key)) {
+    return basis === "circumference" ? null : value;
+  }
+
+  // 둘레는 단면으로 변환
+  if (basis === "circumference") {
+    return value / 2;
+  }
+
+  // 이미 단면이면 그대로 유지
+  if (basis === "flat") {
+    return value;
+  }
+
+  // 측정 기준이 불명확하면 임의로 추정하지 않음
+  return null;
+}
