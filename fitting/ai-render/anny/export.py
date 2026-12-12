@@ -6,8 +6,8 @@ m = anny.Anny(local_changes='default', extrapolate_phenotypes=True)
 B = m.bone_labels; n = len(B); AGE = 2 / 3  # 2/3 = 젊은 성인
 PROP = 0.0  # 0 = 이상적 비율(마네킹처럼 긴 다리, 작은 머리), 기본 0.5
 rv = torch.zeros(n, 3)
-rv[B.index('upperarm01.L')] = torch.tensor([0., 37., 0.]); rv[B.index('upperarm01.R')] = torch.tensor([0., -37., 0.])  # 팔 내린 자세
-rv[B.index('upperleg01.L')] = torch.tensor([0., 5., 0.]); rv[B.index('upperleg01.R')] = torch.tensor([0., -5., 0.])  # 다리 모으기
+rv[B.index('upperarm01.L')] = torch.tensor([0., 43., 0.]); rv[B.index("upperarm01.R")] = torch.tensor([0., -43., 0.])  # 팔 내린 자세 (마네킹처럼 몸에 가깝게)
+rv[B.index('upperleg01.L')] = torch.tensor([0., 7., 0.]); rv[B.index("upperleg01.R")] = torch.tensor([0., -7., 0.])  # 다리 모으기 (곧고 나란하게)
 rv[B.index('lowerarm01.L')] = torch.tensor([0., 0., 8.]); rv[B.index('lowerarm01.R')] = torch.tensor([0., 0., -8.])
 POSE = roma.Rigid(roma.rotvec_to_rotmat(torch.deg2rad(rv)), torch.zeros(n, 3))[None].to_homogeneous()
 def body(ph, loc=None):
