@@ -67,9 +67,9 @@ const HEAD = { key: 'head', label: '머리 크기', unit: '%' };
 const SLX = {
   m: [R(bs('m', 'shoulder'), -4, 4), R(bs('m', 'chest'), -8, 10), R(WAIST, -10, 15), R(bs('m', 'belly'), -12, 10), R(bs('m', 'hip'), -6, 8),
       R(LEGW, -15, 80), R(bs('m', 'arm'), -4, 5), R(bs('m', 'leg'), -5, 5), R(HEAD, -10, 10)],
-  // 여자: 가슴둘레는 몸통 둘레(가슴 크기는 자연스럽게 따라옴), 골반 너비 따로. 다리는 -30%까지 가늘게 (허벅지 사이가 벌어진다). 여자는 골반이 원래 넓어서 다리 굵기를 +60%까지만 (+80%면 엉덩이가 127cm까지 커졌다)
+  // 여자: 가슴둘레는 몸통 둘레(가슴 크기는 자연스럽게 따라옴), 골반 너비 따로. 다리는 -45%까지 가늘게 (허벅지 사이가 벌어진다). 여자는 골반이 원래 넓어서 다리 굵기를 +60%까지만 (+80%면 엉덩이가 127cm까지 커졌다)
   f: [R(bs('f', 'shoulder'), -3, 3), R(bs('f', 'underbust'), -6, 8), R(WAIST, -8, 12), R(bs('f', 'belly'), -10, 8), R(bs('f', 'hipw'), -3, 4),
-      R(LEGW, -30, 60, '허벅지·다리'), R(bs('f', 'arm'), -3, 4, '팔뚝'), R(bs('f', 'leg'), -5, 5), R(HEAD, -10, 10)],
+      R(LEGW, -45, 60, '허벅지·다리'), R(bs('f', 'arm'), -3, 4, '팔뚝'), R(bs('f', 'leg'), -5, 5), R(HEAD, -10, 10)],
 };
 const STYLE_K = Number(new URLSearchParams(location.search).get('style') ?? 1); // 여자 기본 몸매 세기 (비교용으로 주소에 ?style=0)
 const SKIN = [['#f5dcc9', '밝은'], ['#ecc7a8', '약간 밝은'], ['#ddb08e', '중간'], ['#c8946f', '약간 어두운'], ['#a46d4b', '구릿빛'], ['#6f4632', '어두운']];
@@ -153,7 +153,7 @@ function blend() {
       const k = s * wr * (Math.sign(dx) === side ? 1 : s < 0 ? 1.4 : 0.5) * (prof ? prof(y) : 1) * cap; pos[i * 3] += dx * k; pos[i * 3 + 2] += dz * k; } };
   if (P.legW) { limb(0, P.legW / 100, Y(L.thigh), legf); limb(1, P.legW / 100, Y(L.thigh), legf);
     // 허벅지가 굵어지면 엉덩이·골반도 조금 (가랑이 높이에서 가장 크게, 바지 허리 높이에서 0 → 허리둘레는 그대로)
-    const yw = Y(L.waist), ycr = Y(L.crotch), kh = 0.5 * P.legW / 100;
+    const yw = Y(L.waist), ycr = Y(L.crotch), kh = (P.legW > 0 ? 0.5 : 0.25) * P.legW / 100; // 다리를 많이 가늘게 해도 골반은 덜 줄게
     for (let i = 0; i < NV; i++) { const wt = w(i, 4) * (1 - Math.max(w(i, 7), w(i, 8))); if (!wt) continue; const y = pos[i * 3 + 1];
       const u = Math.min(1, Math.max(0, (yw - y) / (yw - ycr))), t = u * u * (3 - 2 * u), b = bin(y, y0), k = kh * t * wt;
       pos[i * 3] += (pos[i * 3] - T0.cx[b]) * k; pos[i * 3 + 2] += (pos[i * 3 + 2] - T0.cz[b]) * k; } }
