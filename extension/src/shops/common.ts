@@ -1,0 +1,124 @@
+// 쇼핑몰과 상관없이 쓰는 읽기 도구. DOM 없이 테스트할 수 있게 문자열·객체만 다룬다.
+import type { MeasurementBasis, RawSizeTable } from '../../../server/parser/types.ts';
+
+type Json = Record<string, unknown>;
+
+// "40.5", " 112 ", "112cm" → 숫자. 숫자가 아니면 null
+export function parseCm(text: string): number | null {
+  const m = text.trim().replace(/,/g, '').match(/^(\d+(?:\.\d+)?)\s*(cm)?$/i);
+  return m ? Number(m[1]) : null;
+}
+
+// 측정 항목 이름으로 기준을 정한다. "가슴단면" → flat, "허리둘레" → circumference
+export function basisOf(name: string): MeasurementBasis | undefined {
+  if (name.includes('단면')) return 'flat';
+  if (name.includes('둘레')) return 'circumference';
+  return undefined;
+}
+
+// 표 머리 칸 "1\n총장" → "총장"
+function cleanHeader(text: string): string {
+  return text.replace(/^\s*\d+\s*\n/, '').replace(/\s+/g, ' ').trim();
+}
+
+// 화면의 실측표를 원본 형식으로 바꾼다.
+// - 무신사: 숫자만 있는 줄 + 표 위에 따로 있는 사이즈 이름(sizes)
+// - 일반 표: 첫 칸이 사이즈 이름인 줄 ("S | 70 | 52")
+// 읽을 수 있는 줄이 하나도 없으면 null
+export function buildSizeTable(headers: string[], rows: string[][], sizes: string[] = []): RawSizeTable | null {
+  const names = headers.map(cleanHeader);
+  const out: RawSizeTable['rows'] = [];
+
+  const numericRows = rows.filter((r) => r.length === names.length && r.every((c) => parseCm(c) !== null));
+  if (numericRows.length > 0 && numericRows.length === sizes.length) {
+    numericRows.forEach((r, i) => {
+      out.push({
+        size: sizes[i],
+        measurements: r.map((c, j) => ({ name: names[j], value: parseCm(c)!, basis: basisOf(names[j]) })),
+      });
+    });
+  } else {
+    // 첫 칸이 사이즈 이름인 표. 머리 첫 칸("사이즈", "cm" 등)은 항목 이름이 아님
+    const itemNames = names.slice(1);
+    for (const r of rows) {
+      if (r.length !== names.length) continue;
+      const [size, ...cells] = r;
+      const values = cells.map(parseCm);
+      if (!size.trim() || parseCm(size) !== null || values.some((v) => v === null)) continue;
+      out.push({
+        size: size.trim(),
+        measurements: values.map((v, j) => ({ name: itemNames[j], value: v!, basis: basisOf(itemNames[j]) })),
+      });
+    }
+  }
+
+  for (const row of out) {
+    for (const m of row.measurements) if (m.basis === undefined) delete m.basis;
+  }
+  return out.length > 0 ? { unit: 'cm', rows: out } : null;
+}
+
+// JSON-LD 글들 중 Product 항목을 찾는다 (@graph 안에 있어도 됨)
+export function findProductLd(texts: string[]): Json | null {
+  for (const text of texts) {
+    let data: unknown;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      continue;
+    }
+    const items = (Array.isArray(data) ? data : [data]).flatMap((d) =>
+      d && typeof d === 'object' && Array.isArray((d as Json)['@graph']) ? ((d as Json)['@graph'] as unknown[]) : [d],
+    );
+    const product = items.find((i) => i && typeof i === 'object' && (i as Json)['@type'] === 'Product');
+    if (product) return product as Json;
+  }
+  return null;
+}
+
+function imageUrl(v: unknown): string | null {
+  if (typeof v === 'string') return v;
+  if (v && typeof v === 'object') {
+    const o = v as Json;
+    if (typeof o.contentUrl === 'string') return o.contentUrl;
+    if (typeof o.url === 'string') return o.url;
+  }
+  return null;
+}
+
+export interface LdBasics {
+  name: string;
+  brand: string;
+  price: number;
+  images: string[];
+  categoryText?: string;
+  // 이 정보가 어느 상품 것인지 확인할 때 쓰는 글자 (url, @id, sku)
+  idText: string;
+}
+
+// JSON-LD Product에서 이름, 브랜드, 가격, 이미지, 카테고리를 꺼낸다
+export function basicsFromLd(p: Json): LdBasics {
+  const brand = p.brand;
+  const offers = (Array.isArray(p.offers) ? p.offers[0] : p.offers) as Json | undefined;
+  const price = Number(offers?.price ?? offers?.lowPrice ?? NaN);
+  const images = (Array.isArray(p.image) ? p.image : [p.image]).map(imageUrl).filter((u): u is string => !!u);
+  return {
+    name: typeof p.name === 'string' ? p.name.trim() : '',
+    brand: typeof brand === 'string' ? brand : typeof (brand as Json)?.name === 'string' ? ((brand as Json).name as string) : '',
+    price: Number.isFinite(price) ? price : NaN,
+    images: [...new Set(images)],
+    categoryText: typeof p.category === 'string' ? p.category : undefined,
+    idText: [p.url, p['@id'], p.sku, p.productID].filter((x) => typeof x === 'string').join(' '),
+  };
+}
+
+// 쇼핑몰이 페이지를 새로 불러오지 않고 다른 상품으로 넘어가면, 화면 데이터가 이전 상품 것일 수 있다.
+// 상품 번호가 들어 있으면 같은 상품으로 본다. 확인할 정보가 없으면 통과.
+export function isSameProduct(idText: string, productId: string): boolean {
+  if (!idText) return true;
+  return new RegExp(`(^|\\D)${productId}(\\D|$)`).test(idText);
+}
+
+export function uniqueOptions(values: string[]): string[] {
+  return [...new Set(values.map((v) => v.trim()).filter(Boolean))];
+}
