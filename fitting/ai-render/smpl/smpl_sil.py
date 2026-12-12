@@ -66,7 +66,7 @@ def forward(M, beta, pose=None, hs=None):
 
 # 손: SMPL에는 손가락 관절이 없어 손가락이 쫙 펴져 있다. 마네킹 손처럼 손가락을 손바닥 쪽으로 살짝 말아 준다.
 # 손 관절(22, 23)보다 KNUCK 만큼 앞부터 손가락 길이를 따라 일정하게 굽힌다 (끝으로 갈수록 많이, 원호를 따라).
-CURL, KNUCK, KAPPA = True, 0.015, 11.0  # KAPPA: 1m당 굽는 각(라디안). 손가락 8cm면 끝이 약 50도
+CURL, KNUCK, KAPPA, SQUEEZE = True, 0.015, 7.0, 0.35  # KAPPA: 1m당 굽는 각(라디안), 손가락 8cm면 끝이 약 30도. SQUEEZE: 손가락 사이를 모으는 정도
 def curl_hands(M, v):
     J = M['J'] @ v; out = v.clone()
     for wr, hd in [(20, 22), (21, 23)]:
@@ -80,6 +80,7 @@ def curl_hands(M, v):
         o0 = J[hd] + KNUCK * d
         r = v - o0; s, h, t = r @ d, r @ n, r @ a
         sp = s.clamp(min=0); phi = KAPPA * sp; R = 1 / KAPPA - h
+        t = t * (1 - SQUEEZE * (s / 0.03).clamp(0, 1))  # 손가락끼리 붙인다 (마네킹 손처럼, 벌어진 갈퀴 모양이 안 되게)
         new = o0 + (torch.where(s > 0, R * torch.sin(phi), s))[:, None] * d + (torch.where(s > 0, 1 / KAPPA - R * torch.cos(phi), h))[:, None] * n + t[:, None] * a
         out = out + w[:, None] * (new - v) * (w[:, None] > 0.3)
     return out

@@ -38,7 +38,7 @@
     <p class="note" id="size" style="color:#333"></p>
     <button id="reset" style="margin-top:6px;border:1px solid #ccc;background:#fff;padding:6px 10px;cursor:pointer;font:inherit;font-size:12px">세부 체형 초기화</button>
     <h2>보기 <small style="font-weight:400;color:#777">사진 마네킹: AI 마네킹 사진을 몸에 입혀서 윤곽은 SMPL 그대로</small></h2>
-    <div class="seg" id="look"><button data-v="3d">3D</button><button data-v="photo">사진 마네킹</button></div>
+    <div class="seg" id="look"><button data-v="mq">마네킹</button><button data-v="3d">3D</button><button data-v="photo">사진 마네킹</button></div>
     <h2>피부톤</h2>
     <div id="skin" class="sw"></div>
     <label class="note" style="display:flex;align-items:center;gap:8px;margin-top:8px">직접 고르기 <input id="skinc" type="color" style="width:40px;height:24px;border:0;padding:0;background:none"></label>
@@ -47,8 +47,10 @@
   </div>
   <div id="view"></div>
 </div>
+<script type="importmap">{"imports": {"three": "../anny/three.module.js", "three/addons/": "./jsm/"}}</script>
 <script type="module">
-import * as THREE from '../anny/three.module.js';
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 // 데이터는 매번 바뀌었는지 확인하고 받는다 (사파리가 예전 데이터를 그대로 써서 새 슬라이더가 없다고 화면이 안 뜬 적이 있음)
 const fetch = (u) => window.fetch(u, { cache: 'no-cache' });
@@ -58,6 +60,7 @@ const NV = T.nv, S = NV * 3, NB = T.nb;
 const DATA = {}; // 성별마다 [기본 몸, 체형 방향 NB개, 머리 방향] (마네킹 자세로 미리 돌려 둔 것)
 for (const s of ['m', 'f']) DATA[s] = new Float32Array(await (await fetch(`web/${s}.bin`)).arrayBuffer());
 const PARTS = await (await fetch('web/parts.json')).json();
+const HEADW = {}; for (const s of ['m', 'f']) HEADW[s] = new Float32Array(await (await fetch(`web/${s}-headw.bin`)).arrayBuffer());
 const REG = {}; for (const s of ['m', 'f']) REG[s] = new Uint8Array(await (await fetch(`web/${s}-regions.bin`)).arrayBuffer());
 const NR = PARTS.regions.length; // 0 다리왼 1 다리오른 2 팔왼 3 팔오른 4 몸통 5 쇄골왼 6 쇄골오른 7 팔전체왼 8 팔전체오른 9 다리전체
 const PD = {}; for (const s of ['m', 'f']) PD[s] = new Float32Array(await (await fetch(`web/${s}-parts.bin`)).arrayBuffer());
@@ -101,7 +104,7 @@ const TYPES = {
 for (const s of ['m', 'f']) SLX[s] = SLX[s].filter((x) => !x.missing);
 const STYLE_K = Number(new URLSearchParams(location.search).get('style') ?? 1); // 여자 기본 몸매 세기 (비교용으로 주소에 ?style=0)
 const SKIN = [['#f5dcc9', '밝은'], ['#ecc7a8', '약간 밝은'], ['#ddb08e', '중간'], ['#c8946f', '약간 어두운'], ['#a46d4b', '구릿빛'], ['#6f4632', '어두운']];
-const state = { sex: 'm', cm: 175, kg: 70, skin: SKIN[1][0], look: '3d', p: {} };
+const state = { sex: 'm', cm: 175, kg: 70, skin: SKIN[1][0], look: 'mq', p: {} };
 
 // 키·몸무게 → 체형값: 5cm·5kg 간격 표를 이어서 읽는다
 function lookup() {
@@ -226,6 +229,7 @@ function blend() {
   let minY = Infinity, maxY = -Infinity, cx = 0; for (let i = 0; i < S; i += 3) { minY = Math.min(minY, pos[i + 1]); maxY = Math.max(maxY, pos[i + 1]); cx += pos[i]; } cx /= NV;
   const k = state.cm / 100 / (maxY - minY), kw = state.cm / 100 / H, p = geo.attributes.position.array;
   for (let i = 0; i < S; i += 3) { p[i] = (pos[i] - cx) * kw; p[i + 1] = (pos[i + 1] - minY) * k; p[i + 2] = pos[i + 2] * kw; }
+  if (state.look === 'mq') eggHead(p, HEADW[state.sex]);
   geo.attributes.position.needsUpdate = true; geo.computeVertexNormals();
 
   // 지금 몸의 치수 (줄자로 재듯이)
@@ -305,7 +309,37 @@ try {
 } catch (e) { console.warn('사진 데이터 없음', e); }
 const fullIndex = geo.index;
 const ringMean = (pos, idx) => { const c = [0, 0, 0]; for (const i of idx) for (let k = 0; k < 3; k++) c[k] += pos[i * 3 + k]; return c.map((x) => x / idx.length); };
-const mesh = new THREE.Mesh(geo, mats.skin); scene.add(mesh);
+// 마네킹 보기: 사진을 덮지 않고 3D 몸 자체를 매장 마네킹처럼 그린다 (무광 베이지 재질, 스튜디오 조명, 바닥 그림자, 달걀 머리).
+// 몸을 그대로 그리니 이음새가 없고 슬라이더에 바로 따라온다
+mats.mq = new THREE.MeshPhysicalMaterial({ color: 0xd8b896, roughness: 0.5, metalness: 0, sheen: 0.25, sheenRoughness: 0.6, sheenColor: 0xfff1e2, clearcoat: 0.08, clearcoatRoughness: 0.5 });
+const pmrem = new THREE.PMREMGenerator(renderer), envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const shadowFloor = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.ShadowMaterial({ opacity: 0.18 })); shadowFloor.rotation.x = -Math.PI / 2; shadowFloor.receiveShadow = true; scene.add(shadowFloor);
+const sun = new THREE.DirectionalLight(0xfff6ec, 2.4); sun.position.set(-1.2, 3.2, 2.4); sun.castShadow = true;
+Object.assign(sun.shadow.camera, { left: -1.2, right: 1.2, top: 2.4, bottom: -0.2, near: 0.5, far: 8 }); sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 6; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02;
+scene.add(sun);
+// 달걀 머리: 머리 정점을 머리 크기에 맞춘 타원체(턱 쪽이 조금 좁은 달걀) 겉면으로 옮긴다. 귀·코·눈이 사라진다.
+// 목으로 갈수록 머리 가중치만큼 덜 옮겨 자연스럽게 이어지고, 마지막에 머리만 몇 번 고르게 다듬는다
+function eggHead(p, hw) {
+  let y0 = Infinity, y1 = -Infinity, z0 = Infinity, cx = 0, n = 0;
+  for (let i = 0; i < NV; i++) if (hw[i] > 0.9) { const y = p[i * 3 + 1]; y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, p[i * 3 + 2]); cx += p[i * 3]; n++; }
+  cx /= n; const ry = (y1 - y0) / 2 * 0.98, cy = y0 + ry * 1.02, rx = ry * 0.74, rz = ry * 0.86, cz = z0 + rz;
+  const orig = p.slice();
+  for (let i = 0; i < NV; i++) {
+    const w = hw[i]; if (w < 0.05) continue;
+    const dx = orig[i * 3] - cx, dy = orig[i * 3 + 1] - cy, dz = orig[i * 3 + 2] - cz;
+    const taper = dy < 0 ? 1 - 0.1 * Math.min(1, -dy / ry) : 1; // 아래(턱)로 갈수록 좁게
+    const e = Math.hypot(dx / (rx * taper), dy / ry, dz / (rz * taper)) || 1;
+    const t = Math.min(1, Math.max(0, (w - 0.1) / 0.4)), s = t * t * (3 - 2 * t);
+    for (let k = 0; k < 3; k++) { const c = [cx, cy, cz][k], d = [dx, dy, dz][k]; p[i * 3 + k] = orig[i * 3 + k] + s * (c + d / e - orig[i * 3 + k]); }
+  }
+  // 머리만 고르게 (라플라시안 몇 번)
+  if (!eggHead.nb) { eggHead.nb = {}; }
+  const key = state.sex; if (!eggHead.nb[key]) { const nb = Array.from({ length: NV }, () => new Set()); for (let f = 0; f < FACES.length; f += 3) { const a = FACES[f], b = FACES[f + 1], c = FACES[f + 2]; if (hw[a] > 0.3 || hw[b] > 0.3 || hw[c] > 0.3) { nb[a].add(b).add(c); nb[b].add(a).add(c); nb[c].add(a).add(b); } } eggHead.nb[key] = nb.map((x) => [...x]); }
+  const nb = eggHead.nb[key];
+  for (let it = 0; it < 10; it++) { const q = p.slice(); for (let i = 0; i < NV; i++) { if (hw[i] < 0.1 || !nb[i].length) continue; const a = 0.5 * Math.min(1, (hw[i] - 0.1) / 0.3); for (let k = 0; k < 3; k++) { let m = 0; for (const j of nb[i]) m += q[j * 3 + k]; p[i * 3 + k] = q[i * 3 + k] * (1 - a) + (m / nb[i].length) * a; } } }
+}
+const mesh = new THREE.Mesh(geo, mats.skin); scene.add(mesh); mesh.castShadow = true; mesh.receiveShadow = true;
 const floor = new THREE.Mesh(new THREE.CircleGeometry(0.5, 48), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.06 })); floor.rotation.x = -Math.PI / 2; floor.scale.set(1, 0.35, 1); scene.add(floor);
 function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h); const half = 1.05, a = w / h; Object.assign(cam, { left: -half * a, right: half * a, top: half, bottom: -half }); cam.updateProjectionMatrix(); }
 addEventListener('resize', () => { resize(); draw(); }); resize();
@@ -335,7 +369,11 @@ function draw() {
     if (geo.index !== P.cut) geo.setIndex(P.cut);
     P.cut.needsUpdate = true; geo.setDrawRange(0, m);
   } else if (geo.index !== fullIndex) { geo.setIndex(fullIndex); geo.setDrawRange(0, Infinity); }
-  mesh.material = ph ? ph.mat : mats.skin; floor.visible = !ph; scene.background.set(ph ? 0xececec : 0xf2f2f2);
+  const mq = state.look === 'mq';
+  mesh.material = ph ? ph.mat : mq ? mats.mq : mats.skin; floor.visible = !ph && !mq; scene.background.set(ph ? 0xececec : mq ? 0xe9e7e4 : 0xf2f2f2);
+  scene.environment = mq ? envTex : null; scene.environmentIntensity = 0.45; sun.visible = shadowFloor.visible = mq; mesh.castShadow = mesh.receiveShadow = mq;
+  for (const l of [key, fill, rim]) l.visible = !mq; scene.children.forEach((o) => { if (o.isHemisphereLight) o.intensity = mq ? 0.35 : 0.75; });
+  renderer.toneMapping = mq ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping; renderer.toneMappingExposure = 1.0;
   renderer.render(scene, cam);
   document.querySelectorAll('#look button').forEach((b) => { b.classList.toggle('on', b.dataset.v === state.look); if (b.dataset.v === 'photo') b.disabled = !PHOTO[state.sex]; });
   document.getElementById('skin').parentElement && document.querySelectorAll('#skin button, #skinc').forEach((e) => e.disabled = !!ph);

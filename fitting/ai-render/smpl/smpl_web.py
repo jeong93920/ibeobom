@@ -43,6 +43,7 @@ for sex in ['m', 'f']:
         dirs = [S.forward(M, torch.eye(S.NB, dtype=torch.float64)[k], pose) - P0 for k in range(S.NB)]
         dirs.append(S.forward(M, z, pose, hs=torch.tensor(2.0, dtype=torch.float64)) - P0)
     np.stack([P0.numpy()] + [d.numpy() for d in dirs]).astype(np.float32).tofile(os.path.join(OUT, f'{sex}.bin'))
+    M['W'][:, 15].numpy().astype(np.float32).tofile(os.path.join(OUT, f'{sex}-headw.bin'))  # 머리 가중치 (마네킹 보기에서 달걀 머리로 바꿀 곳)
     if not REFIT: continue
     grid = [(h, k) for h in HS for k in KG]
     beta, hs, h, m, hi, lr = batch_fit(M, [g[0] for g in grid], [g[1] for g in grid])
