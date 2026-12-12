@@ -37,6 +37,8 @@
     <div id="parts"></div>
     <p class="note" id="size" style="color:#333"></p>
     <button id="reset" style="margin-top:6px;border:1px solid #ccc;background:#fff;padding:6px 10px;cursor:pointer;font:inherit;font-size:12px">세부 체형 초기화</button>
+    <h2>보기 <small style="font-weight:400;color:#777">사진 마네킹: AI 마네킹 사진을 몸에 입혀서 윤곽은 SMPL 그대로</small></h2>
+    <div class="seg" id="look"><button data-v="3d">3D</button><button data-v="photo">사진 마네킹</button></div>
     <h2>피부톤</h2>
     <div id="skin" class="sw"></div>
     <label class="note" style="display:flex;align-items:center;gap:8px;margin-top:8px">직접 고르기 <input id="skinc" type="color" style="width:40px;height:24px;border:0;padding:0;background:none"></label>
@@ -99,7 +101,7 @@ const TYPES = {
 for (const s of ['m', 'f']) SLX[s] = SLX[s].filter((x) => !x.missing);
 const STYLE_K = Number(new URLSearchParams(location.search).get('style') ?? 1); // 여자 기본 몸매 세기 (비교용으로 주소에 ?style=0)
 const SKIN = [['#f5dcc9', '밝은'], ['#ecc7a8', '약간 밝은'], ['#ddb08e', '중간'], ['#c8946f', '약간 어두운'], ['#a46d4b', '구릿빛'], ['#6f4632', '어두운']];
-const state = { sex: 'm', cm: 175, kg: 70, skin: SKIN[1][0], p: {} };
+const state = { sex: 'm', cm: 175, kg: 70, skin: SKIN[1][0], look: '3d', p: {} };
 
 // 키·몸무게 → 체형값: 5cm·5kg 간격 표를 이어서 읽는다
 function lookup() {
@@ -272,13 +274,45 @@ const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(2, 1, 
 const geo = new THREE.BufferGeometry();
 geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(S), 3)); geo.setIndex(new THREE.BufferAttribute(FACES, 1));
 const mats = { skin: new THREE.MeshStandardMaterial({ color: SKIN[1][0], roughness: 0.7, metalness: 0 }) };
+// 사진 마네킹: AI가 그린 마네킹 사진(SMPL 기본 몸 윤곽에 맞춘 것)을 정점마다 미리 구한 사진 위치(UV)로 붙인다.
+// 몸이 바뀌어도 정점이 자기 자리의 사진 색을 들고 가서 윤곽은 지금 SMPL 몸 그대로, 생김새(재질·그림자·가슴·배꼽·무릎)는 사진.
+// 성별마다 마른 사진(a)과 통통한 사진(b)이 있어서 지금 몸의 BMI로 둘을 섞는다 (마른 몸에 통통한 사진의 뱃살 주름이 보이지 않게).
+// 사진에 이미 조명이 들어 있어서 조명 없이 사진 색 그대로 그린다. 데이터(smpl_photo.py)가 없으면 이 보기는 꺼 둔다
+const PHOTO = {};
+try {
+  const pj = await (await fetch('web/photo.json')).json();
+  for (const s of ['m', 'f']) {
+    const one = async (ab) => {
+      const uv = new Float32Array(await (await fetch(`web/${s}-${ab}-uv.bin`)).arrayBuffer());
+      const tex = await new THREE.TextureLoader().loadAsync(`web/${s}-${ab}-photo.png?t=${Date.now()}`); tex.anisotropy = 8;
+      return { uv: new THREE.BufferAttribute(uv, 2), tex };
+    };
+    const [A, B] = await Promise.all([one('a'), one('b')]);
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { ta: { value: A.tex }, tb: { value: B.tex }, t: { value: 0 } },
+      vertexShader: 'attribute vec2 uvb; varying vec2 va, vb; void main() { va = uv; vb = uvb; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform sampler2D ta, tb; uniform float t; varying vec2 va, vb; void main() { gl_FragColor = vec4(mix(texture2D(ta, va).rgb, texture2D(tb, vb).rgb, t), 1.0); }',
+    });
+    PHOTO[s] = { A, B, mat, bmi: [pj[s].a.bmi, pj[s].b.bmi] };
+  }
+} catch { /* 사진 데이터 없음 */ }
 const mesh = new THREE.Mesh(geo, mats.skin); scene.add(mesh);
 const floor = new THREE.Mesh(new THREE.CircleGeometry(0.5, 48), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.06 })); floor.rotation.x = -Math.PI / 2; floor.scale.set(1, 0.35, 1); scene.add(floor);
 function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h); const half = 1.05, a = w / h; Object.assign(cam, { left: -half * a, right: half * a, top: half, bottom: -half }); cam.updateProjectionMatrix(); }
 addEventListener('resize', () => { resize(); draw(); }); resize();
 
 function draw() {
-  const t0 = performance.now(); blend(); mats.skin.color.set(state.skin); renderer.render(scene, cam);
+  const t0 = performance.now(); blend(); mats.skin.color.set(state.skin);
+  const ph = state.look === 'photo' && PHOTO[state.sex];
+  if (ph) {
+    if (geo.attributes.uv !== ph.A.uv) { geo.setAttribute('uv', ph.A.uv); geo.setAttribute('uvb', ph.B.uv); }
+    const bmi = M.kg / (state.cm / 100) ** 2; // 세부 체형까지 반영한 몸무게로
+    ph.mat.uniforms.t.value = Math.min(1, Math.max(0, (bmi - ph.bmi[0]) / (ph.bmi[1] - ph.bmi[0])));
+  }
+  mesh.material = ph ? ph.mat : mats.skin; floor.visible = !ph; scene.background.set(ph ? 0xececec : 0xf2f2f2);
+  renderer.render(scene, cam);
+  document.querySelectorAll('#look button').forEach((b) => { b.classList.toggle('on', b.dataset.v === state.look); if (b.dataset.v === 'photo') b.disabled = !PHOTO[state.sex]; });
+  document.getElementById('skin').parentElement && document.querySelectorAll('#skin button, #skinc').forEach((e) => e.disabled = !!ph);
   const bmi = state.kg / (state.cm / 100) ** 2, far = Math.max(...lastBeta.map(Math.abs));
   document.getElementById('info').innerHTML = `BMI ${bmi.toFixed(1)}` + (far > 4 ? ` · <span class="warn">드문 키·몸무게 조합이라 몸이 덜 자연스러울 수 있어요</span>` : '');
   const dkg = M.kg - state.kg;
@@ -301,6 +335,7 @@ document.querySelectorAll('#sex button').forEach((b) => b.onclick = () => {
 });
 for (const [c, name] of SKIN) { const b = document.createElement('button'); b.dataset.c = c; b.title = name; b.style.background = c; b.onclick = () => { state.skin = c; document.getElementById('skinc').value = c; redraw(); }; document.getElementById('skin').append(b); }
 document.getElementById('skinc').value = state.skin;
+document.querySelectorAll('#look button').forEach((b) => b.onclick = () => { state.look = b.dataset.v; redraw(); });
 document.getElementById('skinc').oninput = (e) => { state.skin = e.target.value; redraw(); };
 let rows = [];
 function markType(name) {
