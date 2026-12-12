@@ -93,8 +93,11 @@ def fit(M, cm, kg, korean=True):
     return beta.detach(), float(h), float(m)
 
 def pose_mannequin():
+    # 팔을 어깨 관절 하나로만 내리면 승모근이 솟아 어깨가 움츠러든 것처럼 보인다.
+    # 사람처럼 쇄골도 같이 내리고(15도), 나머지를 어깨에서(63도), 팔은 살짝 앞으로(8도)
     p = torch.zeros(24, 3, dtype=torch.float64); d = np.deg2rad
-    p[16, 2], p[17, 2] = -d(80), d(80)   # 어깨: T자 팔을 내린다 (Anny 마네킹 자세와 비슷하게)
+    p[13] = torch.tensor([0, 0, -d(15)]); p[14] = torch.tensor([0, 0, d(15)])
+    p[16] = torch.tensor([0, -d(8), -d(63)]); p[17] = torch.tensor([0, d(8), d(63)])
     p[18, 1], p[19, 1] = d(-8), d(8)     # 팔꿈치 살짝
     return p
 

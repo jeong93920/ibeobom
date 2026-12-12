@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>SMPL 마네킹 (로컬 전용)</title>
+<style>
+  body { margin: 0; font-family: "Pretendard", "Apple SD Gothic Neo", sans-serif; color: #111; }
+  header { background: #000; color: #fff; padding: 14px 24px; font-weight: 800; }
+  header span { font-weight: 400; font-size: 13px; color: #bbb; margin-left: 10px; }
+  .wrap { display: grid; grid-template-columns: 330px 1fr; gap: 24px; padding: 20px 24px; }
+  h2 { font-size: 15px; margin: 18px 0 8px; }
+  .seg { display: flex; } .seg button { border: 1px solid #e5e5e5; background: #fff; padding: 8px 14px; cursor: pointer; font: inherit; }
+  .seg button.on { background: #000; color: #fff; border-color: #000; }
+  .row { display: grid; grid-template-columns: 56px 1fr 64px; align-items: center; gap: 8px; font-size: 13px; margin: 6px 0; }
+  .row input[type=number] { width: 56px; padding: 4px; border: 1px solid #ccc; font: inherit; }
+  .note { color: #777; font-size: 12px; line-height: 1.6; }
+  .warn { color: #b45309; }
+  #view { background: #f2f2f2; height: calc(100vh - 100px); min-height: 520px; }
+  canvas { display: block; }
+</style></head>
+<body>
+<header>입어봄<span>SMPL 마네킹 시험 (로컬 전용, 비상업 교육용. 이 페이지와 데이터는 인터넷에 올리지 않는다)</span></header>
+<div class="wrap">
+  <div>
+    <h2>성별</h2>
+    <div class="seg" id="sex"><button data-s="m">남자</button><button data-s="f">여자</button></div>
+    <h2>내 정보</h2>
+    <label class="row"><span>키</span><input id="hr" type="range" min="140" max="200" step="1" value="175"><span><input id="hn" type="number" value="175"> cm</span></label>
+    <label class="row"><span>몸무게</span><input id="wr" type="range" min="35" max="140" step="1" value="70"><span><input id="wn" type="number" value="70"> kg</span></label>
+    <p class="note" id="info"></p>
+    <h2>보기</h2>
+    <div class="seg" id="look"><button data-m="beige">마네킹</button><button data-m="human">사람</button><button data-m="green">초록 (옷 입히기용)</button></div>
+    <p class="note">몸 모양: 키·몸무게에서 가장 흔한 SMPL 몸 (실제 사람 스캔으로 만든 모델). 한국인 비율로 머리 1/6.8, 다리 45.3%를 맞췄습니다.</p>
+    <p class="note" id="perf"></p>
+  </div>
+  <div id="view"></div>
+</div>
+<script type="module">
+import * as THREE from '../anny/three.module.js';
+
+const T = await (await fetch('web/table.json')).json();
+const FACES = new Uint16Array(await (await fetch('web/faces.bin')).arrayBuffer());
+const NV = T.nv, S = NV * 3, NB = T.nb;
+const DATA = {}; // 성별마다 [기본 몸, 체형 방향 NB개, 머리 방향] (마네킹 자세로 미리 돌려 둔 것)
+for (const s of ['m', 'f']) DATA[s] = new Float32Array(await (await fetch(`web/${s}.bin`)).arrayBuffer());
+const state = { sex: 'm', cm: 175, kg: 70, look: 'beige' };
+
+// 키·몸무게 → 체형값: 5cm·5kg 간격 표를 이어서 읽는다
+function lookup() {
+  const { H, KG } = T, tab = T[state.sex];
+  const fh = Math.min(H.length - 1.001, Math.max(0, (state.cm - H[0]) / (H[1] - H[0]))), fk = Math.min(KG.length - 1.001, Math.max(0, (state.kg - KG[0]) / (KG[1] - KG[0])));
+  const i = Math.floor(fh), j = Math.floor(fk), a = fh - i, b = fk - j;
+  const mix = (g) => g(i, j) * (1 - a) * (1 - b) + g(i + 1, j) * a * (1 - b) + g(i, j + 1) * (1 - a) * b + g(i + 1, j + 1) * a * b;
+  return { beta: Array.from({ length: NB }, (_, k) => mix((p, q) => tab.beta[p][q][k])), hs: mix((p, q) => tab.hs[p][q]) };
+}
+
+const pos = new Float32Array(S);
+let lastBeta = null;
+function blend() {
+  const D = DATA[state.sex], { beta, hs } = lookup(); lastBeta = beta;
+  pos.set(D.subarray(0, S));
+  const c = [...beta, hs - 1];
+  for (let k = 0; k < c.length; k++) { const w = c[k]; if (!w) continue; const o = (k + 1) * S; for (let i = 0; i < S; i++) pos[i] += w * D[o + i]; }
+  let minY = Infinity, cx = 0; for (let i = 0; i < S; i += 3) { minY = Math.min(minY, pos[i + 1]); cx += pos[i]; } cx /= NV;
+  const p = geo.attributes.position.array;
+  for (let i = 0; i < S; i += 3) { p[i] = pos[i] - cx; p[i + 1] = pos[i + 1] - minY; p[i + 2] = pos[i + 2]; }
+  geo.attributes.position.needsUpdate = true; geo.computeVertexNormals();
+}
+
+// 장면: 정면 고정 카메라 (Anny 뷰어와 같은 조명·색)
+const view = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(devicePixelRatio); view.append(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xf2f2f2);
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10); cam.position.set(0, 1.0, 4); cam.lookAt(0, 1.0, 0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xd8d0c8, 0.75));
+const rim = new THREE.DirectionalLight(0xffffff, 0.9); rim.position.set(0.5, 2, -3); scene.add(rim);
+const key = new THREE.DirectionalLight(0xffffff, 2.3); key.position.set(-1.5, 2.2, 3); scene.add(key);
+const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(2, 1, 2); scene.add(fill);
+const geo = new THREE.BufferGeometry();
+geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(S), 3)); geo.setIndex(new THREE.BufferAttribute(FACES, 1));
+const mats = { beige: new THREE.MeshStandardMaterial({ color: 0xe9cfb5, roughness: 0.62, metalness: 0 }), human: new THREE.MeshStandardMaterial({ color: 0xd9b89c, roughness: 0.8, metalness: 0 }), green: new THREE.MeshBasicMaterial({ color: 0x00ff00, toneMapped: false }) };
+const mesh = new THREE.Mesh(geo, mats.beige); scene.add(mesh);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(0.5, 48), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.06 })); floor.rotation.x = -Math.PI / 2; floor.scale.set(1, 0.35, 1); scene.add(floor);
+function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h); const half = 1.05, a = w / h; Object.assign(cam, { left: -half * a, right: half * a, top: half, bottom: -half }); cam.updateProjectionMatrix(); }
+addEventListener('resize', () => { resize(); draw(); }); resize();
+
+function draw() {
+  const t0 = performance.now(); blend(); mesh.material = mats[state.look]; floor.visible = state.look !== 'green';
+  scene.background.set(state.look === 'green' ? 0xffffff : 0xf2f2f2); renderer.render(scene, cam);
+  const bmi = state.kg / (state.cm / 100) ** 2, far = Math.max(...lastBeta.map(Math.abs));
+  document.getElementById('info').innerHTML = `BMI ${bmi.toFixed(1)}` + (far > 4 ? ` · <span class="warn">드문 키·몸무게 조합이라 몸이 덜 자연스러울 수 있어요</span>` : '');
+  document.getElementById('perf').textContent = `몸 계산 + 그리기 ${Math.round(performance.now() - t0)}ms · 정점 ${NV.toLocaleString()}개`;
+  document.querySelectorAll('#sex button').forEach((b) => b.classList.toggle('on', b.dataset.s === state.sex));
+  document.querySelectorAll('#look button').forEach((b) => b.classList.toggle('on', b.dataset.m === state.look));
+}
+let pending = false; const redraw = () => { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; draw(); }); } };
+const link = (r, n, key) => {
+  const R = document.getElementById(r), N = document.getElementById(n);
+  R.oninput = () => { N.value = R.value; state[key] = Number(R.value); redraw(); };
+  N.oninput = () => { const v = Number(N.value); if (!v) return; R.value = v; state[key] = Math.min(Number(R.max), Math.max(Number(R.min), v)); redraw(); };
+  return (v) => { R.value = N.value = v; state[key] = v; };
+};
+const setCm = link('hr', 'hn', 'cm'), setKg = link('wr', 'wn', 'kg');
+document.querySelectorAll('#sex button').forEach((b) => b.onclick = () => {
+  state.sex = b.dataset.s; if (state.sex === 'f' && state.cm === 175 && state.kg === 70) { setCm(160); setKg(55); } redraw();
+});
+document.querySelectorAll('#look button').forEach((b) => b.onclick = () => { state.look = b.dataset.m; redraw(); });
+draw();
+</script>
+</body></html>

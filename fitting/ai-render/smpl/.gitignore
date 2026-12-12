@@ -3,3 +3,5 @@
 !.gitignore
 !smpl_sil.py
 !README.md
+!smpl_web.py
+!smpl.html
