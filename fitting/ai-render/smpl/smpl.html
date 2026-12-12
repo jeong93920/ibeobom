@@ -53,8 +53,10 @@ const PD = {}; for (const s of ['m', 'f']) PD[s] = new Float32Array(await (await
 // 다리 굵기만 체형값으로는 많이 못 늘려서 화면에서 다리만 직접 굵게 한다
 const BS = PARTS.sliders.map((x, n) => ({ ...x, n, min: -5 * x.step, max: 5 * x.step, step: x.step / 2, bstep: x.step, unit: 'cm' }));
 const bs = (k) => BS.find((x) => x.key === k);
-const SL = [bs('shoulder'), bs('chest'), bs('waist'), bs('belly'), bs('hip'),
-  { key: 'legW', label: '다리 굵기', min: -15, max: 80, step: 1, unit: '%' }, bs('arm'), bs('leg'),
+const SL = [bs('shoulder'), bs('chest'),
+  { key: 'waistD', label: '허리둘레', min: -10, max: 10, step: 0.5, unit: 'cm', map: (t) => (t < 0 ? t : t * 2) }, /* 바지 허리. 왼쪽 끝 -10cm, 오른쪽 끝 +20cm */
+  bs('belly'), bs('hip'),
+  { key: 'legW', label: '다리 굵기', min: -10, max: 10, step: 0.5, unit: '%', map: (t) => (t < 0 ? t * 1.5 : t * 8) } /* 가운데가 보통: 왼쪽 끝 -15%, 오른쪽 끝 +80% */, bs('arm'), bs('leg'),
   { key: 'head', label: '머리 크기', min: -12, max: 12, step: 1, unit: '%' }];
 const state = { sex: 'm', cm: 175, kg: 70, look: 'beige', p: Object.fromEntries(SL.map((x) => [x.key, 0])) };
 
@@ -106,11 +108,21 @@ function blend() {
   const H = y1 - y0; // 세부 체형 전의 키: 굵기는 이 키 기준으로 맞춘다
   if (P.head) { const wk = hs * P.head / 100, o = (NB + 1) * S; for (let i = 0; i < S; i++) pos[i] += wk * D[o + i]; }
   const vref = volume(pos), href = (() => { let a = Infinity, b = -Infinity; for (let i = 1; i < S; i += 3) { a = Math.min(a, pos[i]); b = Math.max(b, pos[i]); } return b - a; })(); // 세부 체형 전 몸 (몸무게 비교용)
-  const PP = PD[state.sex]; for (const x of BS) { const v = P[x.key] / x.bstep; if (!v || x.key === 'thigh') continue; const o = x.n * S; for (let i = 0; i < S; i++) pos[i] += v * PP[o + i]; }
+  const PP = PD[state.sex]; for (const x of BS) { const v = P[x.key] / x.bstep; if (!v || x.key === 'thigh' || x.key === 'waist') continue; const o = x.n * S; for (let i = 0; i < S; i++) pos[i] += v * PP[o + i]; }
   base.set(pos);
   const Y = (n) => pos[n * 3 + 1], g = (y, m, s) => Math.exp(-(((y - m) / s) ** 2) / 2);
   const T0 = slices(pos, 4, y0), body0 = slices(pos, 4, y0, 0.3);
 
+  // 허리둘레(바지 허리): 그 높이 띠를 옆과 뒤로만 늘린다. 배 앞쪽은 그대로 → 허리를 바꿔도 배는 안 움직인다
+  if (P.waistD) {
+    const yw = Y(L.waist), bw = bin(yw, y0), sg = 0.04 * H, ring = cut(pos, 4, yw), c0 = hull(ring.map((q) => [...q]));
+    const grow = (q, k) => [T0.cx[bw] + (q[0] - T0.cx[bw]) * (1 + k), q[1] < T0.cz[bw] ? T0.cz[bw] + (q[1] - T0.cz[bw]) * (1 + k) : q[1]];
+    const circ = (k) => hull(ring.map((q) => grow(q, k)));
+    let ka = 0, ca = c0, kb = P.waistD / 100 / c0 * 1.5, cb = circ(kb); // 할선법으로 허리 높이 둘레가 정확히 +값cm 되는 배율을 찾는다
+    for (let it = 0; it < 4 && Math.abs(cb - ca) > 1e-6; it++) { const kn = kb + (c0 + P.waistD / 100 - cb) * (kb - ka) / (cb - ca); ka = kb; ca = cb; kb = kn; cb = circ(kb); }
+    for (let i = 0; i < NV; i++) { const wt = w(i, 4) * (1 - Math.max(w(i, 7), w(i, 8))); if (!wt) continue; const y = pos[i * 3 + 1], b = bin(y, y0), k = kb * g(y, yw, sg) * wt;
+      pos[i * 3] += (pos[i * 3] - T0.cx[b]) * k; if (pos[i * 3 + 2] < T0.cz[b]) pos[i * 3 + 2] += (pos[i * 3 + 2] - T0.cz[b]) * k; }
+  }
   // 다리 굵기: 단면 중심에서 둥글게 (안쪽은 덜 늘려서 서로 덜 겹치게)
   // 다리는 높이마다 붙는 살이 다르다: 허벅지 100%, 무릎 60%, 종아리 75%, 발목 30% (가랑이 높이를 1로)
   const LEGF = [[0, 0.3], [0.1, 0.3], [0.3, 0.75], [0.5, 0.6], [0.68, 1], [1, 1]], ycr0 = Y(L.crotch);
@@ -203,7 +215,7 @@ for (const x of SL) {
   row.innerHTML = `<span>${x.label}</span><input type="range" min="${x.min}" max="${x.max}" step="${x.step}" value="0"><output>보통</output>`;
   const input = row.querySelector('input'), out = row.querySelector('output');
   const show = () => { const v = state.p[x.key]; out.textContent = !v ? '보통' : `${v > 0 ? '+' : ''}${+v.toFixed(2)}${x.unit}`; };
-  input.oninput = () => { state.p[x.key] = Number(input.value); show(); redraw(); };
+  input.oninput = () => { const t = Number(input.value); state.p[x.key] = x.map ? x.map(t) : t; show(); redraw(); };
   rows.push(() => { input.value = 0; state.p[x.key] = 0; show(); });
   document.getElementById('parts').append(row);
 }
