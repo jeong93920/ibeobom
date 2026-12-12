@@ -40,6 +40,7 @@ export interface Product {
   cutout_image_path: string | null;
   options: string[];
   size_table: Record<string, Record<string, number>> | null;
+  info_status: 'pending' | 'ready';
   updated_at: string;
 }
 
