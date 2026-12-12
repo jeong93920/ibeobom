@@ -45,10 +45,10 @@ const ITEMS = [
   { key: 'calf', cat: 'bottom', name: '카프 셔링 데님' },
 ];
 const BODIES = [
-  { key: 'f', name: '여자', display: 'uw-female.png', green: 'base-green.png', layer: (k) => `green-${k}.png` },
-  { key: 'fp', name: '여자 통통', display: 'mq-input-a-beige.png', green: 'mq-input-a-green.png', layer: (k) => `mq-input-a-${k}.png` },
-  { key: 'm', name: '남자', display: 'uw-male.png', green: 'mq-photo-b-green.png', layer: (k) => `mq-photo-b-${k}.png` },
-  { key: 'mp', name: '남자 배 나옴', display: 'mq-photo-d-beige.png', green: 'mq-photo-d-green.png', layer: (k) => `mq-photo-d-${k}.png` },
+  { key: 'f', name: '여자', display: 'uw-female3.png', green: 'base-green.png', layer: (k) => `green-${k}.png` },
+  { key: 'fp', name: '여자 통통', display: 'uw-female-plus.png', green: 'mq-input-a-green.png', layer: (k) => `mq-input-a-${k}.png` },
+  { key: 'm', name: '남자', display: 'uw-male3.png', green: 'mq-photo-b-green.png', layer: (k) => `mq-photo-b-${k}.png` },
+  { key: 'mp', name: '남자 배 나옴', display: 'mq-photo-d-beige.png', under: 'mq-photo-d-under.png', green: 'mq-photo-d-green.png', layer: (k) => `mq-photo-d-${k}.png` },
 ];
 // 키 높이 비율(머리 꼭대기 0, 발바닥 1)
 const MARKS = { neck: 0.13, shoulder: 0.18, chest: 0.28, waist: 0.38, belly: 0.43, hip: 0.5, crotch: 0.53, thigh: 0.6, knee: 0.75, ankle: 0.94 };
@@ -161,7 +161,12 @@ const toCanvas = (img) => { const c = document.createElement('canvas'); c.width 
     const green = pixels(await load(b.green));
     const layers = {};
     for (const it of ITEMS) { try { layers[it.key] = extractLayer(green, pixels(await load(b.layer(it.key) + '?v=' + Date.now()))); } catch { /* 아직 렌더 안 됨 */ } }
-    data[b.key] = { display: pixels(await load(b.display)), m: measureBody(green), layers, w: green.width, h: green.height };
+    const display = pixels(await load(b.display));
+    if (b.under) { // 속옷도 옷처럼 레이어로 겹친다 (AI가 몸을 다시 그리지 않게)
+      const u = extractLayer(green, pixels(await load(b.under))).img;
+      for (let i = 0; i < u.data.length; i += 4) if (u.data[i+3]) { display.data[i] = u.data[i]; display.data[i+1] = u.data[i+1]; display.data[i+2] = u.data[i+2]; }
+    }
+    data[b.key] = { display, m: measureBody(green), layers, w: green.width, h: green.height };
   }
   let body = 'f';
   const worn = { top: 'waffle', bottom: 'cinch' };

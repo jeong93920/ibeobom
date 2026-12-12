@@ -15,7 +15,7 @@
 |---|---|
 | `gen.mjs` | Gemini 이미지 모델 호출 (Vertex AI, us-central1). 요청 한도에 걸리면 기다렸다 다시 시도 |
 | `base.mjs` | 기본 마네킹과 초록 마네킹 만들기 |
-| `underwear.mjs`, `smooth.mjs` | 기본 마네킹에 속옷 입히기, 가슴 부분 매끈하게 다듬기 |
+| `underwear.mjs`, `underwear-plus.mjs`, `smooth.mjs` | 기본 마네킹에 살구색 속옷 입히기, 가슴 부분 매끈하게 다듬기. 통통한 체형은 속옷을 입히면 AI가 몸을 날씬하게 다시 그려서, 속옷도 초록 마네킹에 입힌 뒤 레이어로 겹칩니다 |
 | `from-input.mjs` | 키·몸무게·체형 글만으로 마네킹 만들기 |
 | `from-photo.mjs`, `from-photo-with-info.mjs` | 전신 사진(또는 사진 + 키·몸무게)으로 마네킹 만들기. 시험에는 AI로 만든 가상 인물 사진만 썼습니다 (`person.mjs`) |
 | `dress.mjs`, `dress-body.mjs` | 데모 상품 4개를 초록 마네킹에 입히기 |
