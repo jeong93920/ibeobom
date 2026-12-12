@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>3D 마네킹 시험 (Anny)</title>
+<style>
+  body { margin: 0; font-family: "Pretendard", "Apple SD Gothic Neo", sans-serif; color: #111; }
+  header { background: #000; color: #fff; padding: 14px 24px; font-weight: 800; }
+  header span { font-weight: 400; font-size: 13px; color: #bbb; margin-left: 10px; }
+  .wrap { display: grid; grid-template-columns: 330px 1fr; gap: 24px; padding: 20px 24px; }
+  h2 { font-size: 15px; margin: 18px 0 8px; }
+  .seg { display: flex; } .seg button { border: 1px solid #e5e5e5; background: #fff; padding: 8px 14px; cursor: pointer; font: inherit; }
+  .seg button.on { background: #000; color: #fff; border-color: #000; }
+  .me { display: flex; gap: 12px; font-size: 13px; } .me input { width: 64px; padding: 6px; border: 1px solid #ccc; font: inherit; }
+  .row { display: grid; grid-template-columns: 80px 1fr 48px; align-items: center; font-size: 13px; margin: 4px 0; }
+  .note { color: #777; font-size: 12px; line-height: 1.6; }
+  #view { background: #f2f2f2; height: calc(100vh - 100px); min-height: 520px; }
+  canvas { display: block; }
+</style></head>
+<body>
+<header>입어봄<span>3D 마네킹 시험: 키·몸무게·체형을 바꾸면 브라우저에서 바로 몸을 다시 계산합니다 (Anny, Apache 2.0)</span></header>
+<div class="wrap">
+  <div>
+    <h2>성별</h2>
+    <div class="seg" id="sex"><button data-g="0">남자</button><button data-g="1">여자</button></div>
+    <h2>내 정보</h2>
+    <div class="me">
+      <label>키 <input id="hcm" type="number" value="175"> cm</label>
+      <label>몸무게 <input id="wkg" type="number" value="70"> kg</label>
+    </div>
+    <p class="note" id="solve"></p>
+    <h2>체형 <small style="font-weight:400;color:#777">가운데가 보통</small></h2>
+    <div id="sliders"></div>
+    <h2>보기</h2>
+    <div class="seg" id="look"><button data-m="beige">마네킹</button><button data-m="green">초록 (옷 입히기용)</button></div>
+    <p class="note" id="perf"></p>
+  </div>
+  <div id="view"></div>
+</div>
+<script type="module">
+import * as THREE from './three.module.js';
+
+const meta = await (await fetch('body.json')).json();
+const BODY = new Float32Array(await (await fetch('body.bin')).arrayBuffer());
+const FACES = new Uint16Array(await (await fetch('faces.bin')).arrayBuffer());
+const NV = meta.nv, S = NV * 3;
+const gridIdx = (gi, wi, hi) => ((gi * 3 + wi) * 2 + hi) * S;
+const deltaIdx = (gi, li) => (12 + gi * meta.locals.length + li) * S;
+
+const SLIDERS = [
+  ['shoulder', '어깨너비'], ['bust', '가슴'], ['waist', '허리'], ['belly', '배'], ['hip', '엉덩이'], ['thigh', '허벅지'], ['leg', '다리 길이'], ['head', '얼굴 크기'],
+];
+const state = { g: 0, h: 0.4, w: 0.5, extra: 0, loc: Object.fromEntries(SLIDERS.map(([k]) => [k, 0])), look: 'beige' };
+
+// 구간별 선형 계수 (범위 밖은 마지막 구간을 그대로 이어서 외삽)
+function wCoef(w) { if (w <= 0.5) { const t = w / 0.5; return [1 - t, t, 0]; } const t = (w - 0.5) / 0.5; return [0, 1 - t, t]; }
+
+// 몸 계산: 기준 몸 12개를 섞고, 부위별 변화량을 더한다
+const pos = new Float32Array(S);
+function blend() {
+  pos.fill(0);
+  const cg = [1 - state.g, state.g], cw = wCoef(state.w), ch = [1 - state.h, state.h];
+  for (let gi = 0; gi < 2; gi++) for (let wi = 0; wi < 3; wi++) for (let hi = 0; hi < 2; hi++) {
+    const c = cg[gi] * cw[wi] * ch[hi]; if (!c) continue; const o = gridIdx(gi, wi, hi);
+    for (let i = 0; i < S; i++) pos[i] += c * BODY[o + i];
+  }
+  const L = { ...state.loc, upperleg: state.loc.leg, lowerleg: state.loc.leg };
+  const ex = meta.extra[state.g]; for (const k in ex) L[k] = (L[k] || 0) + state.extra * ex[k]; // 기본 범위보다 무거운 만큼 허리·배·엉덩이를 키운다
+  meta.locals.forEach((name, li) => {
+    const v = L[name]; if (!v) return;
+    for (let gi = 0; gi < 2; gi++) { const c = cg[gi] * v; if (!c) continue; const o = deltaIdx(gi, li); for (let i = 0; i < S; i++) pos[i] += c * BODY[o + i]; }
+  });
+  // Anny는 z가 위, -y가 앞. three.js는 y가 위, +z가 앞이 되게 바꾸고 발바닥을 0에 맞춘다
+  let minZ = Infinity; for (let i = 2; i < S; i += 3) minZ = Math.min(minZ, pos[i]);
+  for (let i = 0; i < S; i += 3) { const x = pos[i], y = pos[i + 1], z = pos[i + 2]; geo.attributes.position.array[i] = x; geo.attributes.position.array[i + 1] = z - minZ; geo.attributes.position.array[i + 2] = -y; }
+  geo.attributes.position.needsUpdate = true; geo.computeVertexNormals();
+}
+
+// 키(cm)·몸무게(kg) → Anny 값: 미리 잰 표에서 가장 가까운 값을 찾는다
+function bilerp(tab, h, w) {
+  const H = meta.tableH, W = meta.tableW;
+  const fh = Math.min(H.length - 1.001, Math.max(0, h / (H[1] - H[0]))), fw = Math.min(W.length - 1.001, Math.max(0, (w - W[0]) / (W[1] - W[0])));
+  const i = Math.floor(fh), j = Math.floor(fw), a = fh - i, b = fw - j;
+  return tab[i][j] * (1 - a) * (1 - b) + tab[i + 1][j] * a * (1 - b) + tab[i][j + 1] * (1 - a) * b + tab[i + 1][j + 1] * a * b;
+}
+function bilerpE(tab, h, e) { // 무거운 몸 표 (키 × 추가 살)
+  const H = meta.tableH, E = meta.tableE;
+  const fh = Math.min(H.length - 1.001, Math.max(0, h / (H[1] - H[0]))), fe = Math.min(E.length - 1.001, Math.max(0, e / (E[1] - E[0])));
+  const i = Math.floor(fh), j = Math.floor(fe), a = fh - i, b = fe - j;
+  return tab[i][j] * (1 - a) * (1 - b) + tab[i + 1][j] * a * (1 - b) + tab[i][j + 1] * (1 - a) * b + tab[i + 1][j + 1] * a * b;
+}
+function solve(cm, kg) {
+  const t = meta.table[state.g], t2 = meta.table2[state.g]; let best = [1e9, 0.4, 0.5, 0];
+  const err = (c, k) => (c - cm) ** 2 + ((k - kg) / 1.5) ** 2;
+  for (let h = 0; h <= 1; h += 0.004) {
+    for (let w = -0.3; w <= meta.wmax; w += 0.01) { const e = err(bilerp(t.cm, h, w), bilerp(t.kg, h, w)); if (e < best[0]) best = [e, h, w, 0]; }
+    for (let x = 0; x <= 2; x += 0.02) { const e = err(bilerpE(t2.cm, h, x), bilerpE(t2.kg, h, x)); if (e < best[0]) best = [e, h, meta.wmax, x]; }
+  }
+  [, state.h, state.w, state.extra] = best;
+  const gotCm = state.extra ? bilerpE(t2.cm, state.h, state.extra) : bilerp(t.cm, state.h, state.w), gotKg = state.extra ? bilerpE(t2.kg, state.h, state.extra) : bilerp(t.kg, state.h, state.w);
+  document.getElementById('solve').textContent = `→ 키 ${gotCm.toFixed(0)}cm, 몸무게 ${gotKg.toFixed(0)}kg으로 맞춤 (BMI ${(kg / (cm / 100) ** 2).toFixed(1)})` + (state.extra ? ` · 허리·배·엉덩이를 ${Math.round(state.extra * 50)}% 키움` : '');
+}
+
+// 장면: 정면 고정 카메라. 화면 높이 = 2.1m라서 1px이 몇 cm인지 항상 같다
+const view = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(devicePixelRatio); view.append(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xf2f2f2);
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10); cam.position.set(0, 1.0, 4); cam.lookAt(0, 1.0, 0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xd8d0c8, 1.4));
+const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(-1.5, 2.5, 3); scene.add(key);
+const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(2, 1, 2); scene.add(fill);
+const geo = new THREE.BufferGeometry();
+geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(S), 3)); geo.setIndex(new THREE.BufferAttribute(FACES, 1));
+const mats = { beige: new THREE.MeshStandardMaterial({ color: 0xe8d4bf, roughness: 0.75, metalness: 0 }), green: new THREE.MeshBasicMaterial({ color: 0x00ff00 }) };
+const mesh = new THREE.Mesh(geo, mats.beige); scene.add(mesh);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(0.5, 48), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.06 })); floor.rotation.x = -Math.PI / 2; floor.scale.set(1, 0.35, 1); scene.add(floor);
+function resize() {
+  const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h);
+  const half = 1.05, aspect = w / h; cam.left = -half * aspect; cam.right = half * aspect; cam.top = half; cam.bottom = -half; cam.updateProjectionMatrix();
+}
+addEventListener('resize', () => { resize(); draw(); }); resize();
+
+function draw() {
+  const t0 = performance.now(); blend(); mesh.material = mats[state.look]; floor.visible = state.look === 'beige';
+  scene.background.set(state.look === 'green' ? 0xffffff : 0xf2f2f2); renderer.render(scene, cam);
+  document.getElementById('perf').textContent = `몸 계산 + 그리기 ${Math.round(performance.now() - t0)}ms · 정점 ${NV.toLocaleString()}개`;
+  document.querySelectorAll('#sex button').forEach((b) => b.classList.toggle('on', Number(b.dataset.g) === state.g));
+  document.querySelectorAll('#look button').forEach((b) => b.classList.toggle('on', b.dataset.m === state.look));
+}
+let pending = false; const redraw = () => { if (!pending) { pending = true; setTimeout(() => { pending = false; draw(); }, 0); } };
+const fromInputs = () => { solve(Number(document.getElementById('hcm').value) || 170, Number(document.getElementById('wkg').value) || 60); redraw(); };
+
+document.querySelectorAll('#sex button').forEach((b) => b.onclick = () => { state.g = Number(b.dataset.g); if (state.g === 1 && document.getElementById('hcm').value === '175') { document.getElementById('hcm').value = 162; document.getElementById('wkg').value = 55; } fromInputs(); });
+document.querySelectorAll('#look button').forEach((b) => b.onclick = () => { state.look = b.dataset.m; redraw(); });
+document.getElementById('hcm').oninput = fromInputs; document.getElementById('wkg').oninput = fromInputs;
+const box = document.getElementById('sliders');
+for (const [k, label] of SLIDERS) {
+  const row = document.createElement('label'); row.className = 'row';
+  row.innerHTML = `<span>${label}</span><input type="range" min="-1" max="1" step="0.05" value="0"><output>0</output>`;
+  const input = row.querySelector('input'), out = row.querySelector('output');
+  input.oninput = () => { state.loc[k] = Number(input.value); out.textContent = (state.loc[k] > 0 ? '+' : '') + state.loc[k]; redraw(); };
+  box.append(row);
+}
+fromInputs();
+</script>
+</body></html>
