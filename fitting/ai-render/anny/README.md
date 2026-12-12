@@ -2,7 +2,7 @@
 
 키·몸무게·체형을 바꾸면 브라우저에서 바로 몸을 다시 계산하는 시험입니다. AI 비용은 들지 않습니다.
 
-- 몸 모델: [Anny](https://github.com/naver/anny) (NAVER LABS, Apache 2.0). MakeHuman 몸 데이터(CC0)를 바탕으로 만든 모델입니다.
+- 몸 모델: [Anny](https://pypi.org/project/anny/) (NAVER LABS, Apache 2.0). MakeHuman 몸 데이터(CC0)를 바탕으로 만든 모델입니다.
 - 그리기: three.js (MIT)
 
 ## 방식
