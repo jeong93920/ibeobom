@@ -13,6 +13,8 @@
   .note { color: #777; font-size: 12px; line-height: 1.6; }
   .warn { color: #b45309; }
   #parts .row { grid-template-columns: 76px 1fr 64px; } #parts output { font-size: 12px; color: #555; text-align: right; }
+  .types { display: flex; flex-wrap: wrap; gap: 6px; } .types button { border: 1px solid #e5e5e5; background: #fff; padding: 6px 10px; cursor: pointer; font: inherit; font-size: 12px; border-radius: 14px; }
+  .types button.on { background: #000; color: #fff; border-color: #000; }
   .sw { display: flex; gap: 8px; } .sw button { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #ccc; cursor: pointer; padding: 0; }
   .sw button.on { box-shadow: 0 0 0 2px #000; }
   #view { background: #f2f2f2; height: calc(100vh - 100px); min-height: 520px; }
@@ -28,6 +30,9 @@
     <label class="row"><span>키</span><input id="hr" type="range" min="140" max="200" step="1" value="175"><span><input id="hn" type="number" value="175"> cm</span></label>
     <label class="row"><span>몸무게</span><input id="wr" type="range" min="35" max="140" step="1" value="70"><span><input id="wn" type="number" value="70"> kg</span></label>
     <p class="note" id="info"></p>
+    <h2>체형 종류 <small style="font-weight:400;color:#777">고르면 세부 체형이 맞춰지고, 거기서 더 바꿀 수 있다</small></h2>
+    <div id="types" class="types"></div>
+    <p class="note" id="typenote" style="margin:6px 0 0"></p>
     <h2>세부 체형 <small style="font-weight:400;color:#777">가운데가 그 키·몸무게의 보통 몸</small></h2>
     <div id="parts"></div>
     <p class="note" id="size" style="color:#333"></p>
@@ -70,6 +75,28 @@ const SLX = {
   // 여자: 가슴둘레는 몸통 둘레(가슴 크기는 자연스럽게 따라옴), 골반 너비 따로. 다리는 -45%까지 가늘게 (허벅지 사이가 벌어진다). 여자는 골반이 원래 넓어서 다리 굵기를 +60%까지만 (+80%면 엉덩이가 127cm까지 커졌다)
   f: [R(bs('f', 'shoulder'), -3, 3), R(bs('f', 'underbust'), -6, 8), R(WAIST, -8, 12), R(bs('f', 'belly'), -10, 8), R(bs('f', 'hipw'), -3, 4),
       R(LEGW, -45, 60, '허벅지·다리'), R(bs('f', 'arm'), -3, 4, '팔뚝'), R(bs('f', 'leg'), -5, 5), R(HEAD, -10, 10)],
+};
+// 체형 종류: 세부 체형 슬라이더 칸(-10~10)을 한 번에 맞춘다. 키·몸무게, 다리 길이, 머리 크기는 그대로.
+// 근육형은 넣지 않는다. 값은 양 끝까지 가지 않게 (끝은 직접 조절할 때 쓰라고) 대부분 ±7 안쪽으로
+const TYPES = {
+  m: [
+    ['보통', '그 키·몸무게에서 가장 흔한 몸', {}],
+    ['마른', '어깨·몸통·팔다리가 모두 가는 몸', { shoulder: -3, chest: -5, waistD: -5, belly: -6, hip: -3, legW: -5, arm: -5 }],
+    ['어깨 넓은', '어깨가 넓고 허리·골반이 좁은 몸', { shoulder: 7, chest: 3, waistD: -4, belly: -4, hip: -3, legW: -2 }],
+    ['일자', '어깨·허리·골반 폭 차이가 적은 몸', { shoulder: -2, chest: 1, waistD: 4, belly: 1, hip: -2 }],
+    ['하체 튼튼', '상체는 가늘고 골반·허벅지가 굵은 몸', { shoulder: -3, chest: -3, arm: -2, hip: 5, legW: 5 }],
+    ['배 나온', '팔다리는 그대로고 배·허리에 살이 붙은 몸', { chest: 2, waistD: 6, belly: 7, legW: -2, arm: -1 }],
+    ['통통', '전체적으로 고르게 살이 붙은 몸', { shoulder: 1, chest: 4, waistD: 4, belly: 4, hip: 4, legW: 4, arm: 4 }],
+  ],
+  f: [
+    ['보통', '그 키·몸무게에서 가장 흔한 몸', {}],
+    ['마른', '어깨·몸통·팔다리가 모두 가는 몸', { shoulder: -3, underbust: -5, waistD: -5, belly: -6, hipw: -3, legW: -6, arm: -6 }],
+    ['스트레이트', '상체에 볼륨이 있고 허리 굴곡이 적으며 하체는 날씬한 몸', { shoulder: 2, underbust: 5, waistD: 4, belly: 1, hipw: -3, legW: -3, arm: 2 }],
+    ['웨이브', '상체가 가늘고 허리가 잘록하며 골반·허벅지에 볼륨이 있는 몸', { shoulder: -3, underbust: -4, waistD: -6, belly: -3, hipw: 5, legW: 4, arm: -4 }],
+    ['내추럴', '어깨가 넓고 뼈대가 큰, 굴곡이 크지 않은 몸', { shoulder: 7, underbust: 2, waistD: 2, hipw: 1, legW: -1 }],
+    ['하체 통통', '상체는 가늘고 골반·허벅지가 굵은 몸', { shoulder: -2, underbust: -3, arm: -2, hipw: 6, legW: 6 }],
+    ['배 나온', '팔다리는 그대로고 배·허리에 살이 붙은 몸', { underbust: 3, waistD: 6, belly: 7, legW: -2 }],
+  ],
 };
 const STYLE_K = Number(new URLSearchParams(location.search).get('style') ?? 1); // 여자 기본 몸매 세기 (비교용으로 주소에 ?style=0)
 const SKIN = [['#f5dcc9', '밝은'], ['#ecc7a8', '약간 밝은'], ['#ddb08e', '중간'], ['#c8946f', '약간 어두운'], ['#a46d4b', '구릿빛'], ['#6f4632', '어두운']];
@@ -265,6 +292,20 @@ document.getElementById('skinc').value = state.skin;
 document.getElementById('skinc').oninput = (e) => { state.skin = e.target.value; redraw(); };
 document.getElementById('green').onchange = (e) => { state.green = e.target.checked; redraw(); };
 let rows = [];
+function markType(name) {
+  document.querySelectorAll('#types button').forEach((b) => b.classList.toggle('on', b.textContent === name));
+  const t = TYPES[state.sex].find((x) => x[0] === name);
+  document.getElementById('typenote').textContent = t ? t[1] : '세부 체형을 직접 바꿨어요';
+}
+function buildTypes() {
+  const box = document.getElementById('types'); box.innerHTML = '';
+  for (const [name, , vals] of TYPES[state.sex]) {
+    const b = document.createElement('button'); b.textContent = name;
+    b.onclick = () => { rows.forEach((r) => r.set(vals[r.key] || 0)); markType(name); redraw(); };
+    box.append(b);
+  }
+  markType('보통');
+}
 function buildSliders() { // 성별을 바꾸면 그 성별 슬라이더로 다시 만들고 모두 보통으로
   const box = document.getElementById('parts'); box.innerHTML = ''; rows = []; state.p = {};
   for (const x of SLX[state.sex]) {
@@ -274,13 +315,15 @@ function buildSliders() { // 성별을 바꾸면 그 성별 슬라이더로 다�
     row.title = `${x.lo}${x.unit} ~ +${x.hi}${x.unit}`;
     const input = row.querySelector('input'), out = row.querySelector('output');
     const show = () => { const v = state.p[x.key]; out.textContent = !v ? '보통' : `${v > 0 ? '+' : ''}${+v.toFixed(1)}${x.unit}`; };
-    input.oninput = () => { const t = Number(input.value) / 10; state.p[x.key] = t < 0 ? -t * x.lo : t * x.hi; show(); redraw(); };
-    rows.push(() => { input.value = 0; state.p[x.key] = 0; show(); });
+    const set = (u) => { input.value = u; const t = u / 10; state.p[x.key] = t < 0 ? -t * x.lo : t * x.hi; show(); };
+    input.oninput = () => { set(Number(input.value)); markType(null); redraw(); };
+    rows.push({ key: x.key, set });
     box.append(row);
   }
+  buildTypes();
 }
 buildSliders();
-document.getElementById('reset').onclick = () => { rows.forEach((f) => f()); redraw(); };
+document.getElementById('reset').onclick = () => { rows.forEach((r) => r.set(0)); markType('보통'); redraw(); };
 draw();
 </script>
 </body></html>
