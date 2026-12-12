@@ -34,12 +34,12 @@ def arr(o):
         if key in d: return arr(d[key])
     raise ValueError(f'숫자를 못 꺼냄: {type(o)} {list(d)[:8]}')
 
-def load(sex):
+def load(sex, nb=NB):
     files = [f for f in glob.glob(os.path.join(HERE, '**', '*.pkl'), recursive=True) if f'_{sex}_' in os.path.basename(f)]
     if not files: sys.exit(f'{HERE} 아래에 SMPL {sex} 모델(.pkl)이 없음')
     with open(files[0], 'rb') as fh: d = Loader(fh, encoding='latin1').load()
     t = lambda k: torch.tensor(arr(d[k]), dtype=torch.float64)
-    return {'v': t('v_template'), 'sd': t('shapedirs')[:, :, :NB], 'pd': t('posedirs'), 'J': t('J_regressor'),
+    return {'v': t('v_template'), 'sd': t('shapedirs')[:, :, :nb], 'pd': t('posedirs'), 'J': t('J_regressor'),
             'W': t('weights'), 'f': torch.tensor(np.asarray(d['f'], dtype=np.int64)), 'par': np.asarray(arr(d['kintree_table']))[0].astype(int)}
 
 def rod(r):  # 축-각 → 회전행렬
@@ -68,8 +68,8 @@ def height_mass(M, v):
     vol = (a * torch.cross(b, c, dim=1)).sum() / 6
     return (v[:, 1].max() - v[:, 1].min()) * 100, vol.abs() * DENSITY
 
-# 한국인 비율 (사이즈코리아 8차): 두신지수 7.25를 마네킹용으로 키운 6.8, 다리 길이 비율(샅높이÷키) 45.3%
-HEAD_IDX, LEG_RATIO = 6.8, 0.453
+# 한국인 비율 (사이즈코리아 8차): 두신지수 7.25 (6.8로 키웠더니 얼굴이 너무 커 보여서 평균으로 되돌림), 다리 길이 비율(샅높이÷키) 45.3%
+HEAD_IDX, LEG_RATIO = 7.25, 0.47  # 다리: 실측 평균 45.3%는 마네킹으로 짧아 보여서 47%
 def ratios(M, v):
     if 'chin' not in M:  # 턱 끝(머리 앞쪽 가운데 맨 아래)과 샅(골반 가운데 맨 아래) 후보 점
         t, W = M['v'].numpy(), M['W'].numpy()
