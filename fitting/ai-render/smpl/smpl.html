@@ -65,10 +65,10 @@ const WAIST = { key: 'waistD', label: '허리둘레', unit: 'cm' }; // 바지 �
 const LEGW = { key: 'legW', label: '다리 굵기', unit: '%' };     // 하체가 굵은 체형까지 넉넉하게
 const HEAD = { key: 'head', label: '머리 크기', unit: '%' };
 const SLX = {
-  m: [R(bs('m', 'shoulder'), -4, 4), R(bs('m', 'chest'), -8, 10), R(WAIST, -10, 15), R(bs('m', 'belly'), -6, 10), R(bs('m', 'hip'), -6, 8),
+  m: [R(bs('m', 'shoulder'), -4, 4), R(bs('m', 'chest'), -8, 10), R(WAIST, -10, 15), R(bs('m', 'belly'), -12, 10), R(bs('m', 'hip'), -6, 8),
       R(LEGW, -15, 80), R(bs('m', 'arm'), -4, 5), R(bs('m', 'leg'), -5, 5), R(HEAD, -10, 10)],
-  // 여자: 골반 너비 따로. 다리는 -30%까지 가늘게 (허벅지 사이가 벌어진다). 여자는 골반이 원래 넓어서 다리 굵기를 +60%까지만 (+80%면 엉덩이가 127cm까지 커졌다)
-  f: [R(bs('f', 'shoulder'), -3, 3), R(WAIST, -8, 12), R(bs('f', 'belly'), -5, 8), R(bs('f', 'hipw'), -3, 4),
+  // 여자: 가슴둘레는 몸통 둘레(가슴 크기는 자연스럽게 따라옴), 골반 너비 따로. 다리는 -30%까지 가늘게 (허벅지 사이가 벌어진다). 여자는 골반이 원래 넓어서 다리 굵기를 +60%까지만 (+80%면 엉덩이가 127cm까지 커졌다)
+  f: [R(bs('f', 'shoulder'), -3, 3), R(bs('f', 'underbust'), -6, 8), R(WAIST, -8, 12), R(bs('f', 'belly'), -10, 8), R(bs('f', 'hipw'), -3, 4),
       R(LEGW, -30, 60, '허벅지·다리'), R(bs('f', 'arm'), -3, 4, '팔뚝'), R(bs('f', 'leg'), -5, 5), R(HEAD, -10, 10)],
 };
 const STYLE_K = Number(new URLSearchParams(location.search).get('style') ?? 1); // 여자 기본 몸매 세기 (비교용으로 주소에 ?style=0)

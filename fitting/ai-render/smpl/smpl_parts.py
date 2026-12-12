@@ -56,11 +56,19 @@ def measures(M, v):  # 차렷이 아닌 기본 T자 몸에서 잰다 (팔이 옆
 SLIDERS = {
     'm': [('shoulder', '어깨너비', 1, []), ('chest', '가슴둘레', 2, []), ('waist', '허리둘레', 2, ['belly']), ('belly', '배', 2, ['waist']),
           ('hip', '엉덩이둘레', 2, []), ('thigh', '허벅지 굵기', 1.5, []), ('arm', '팔 굵기', 1, []), ('leg', '다리 길이', 1.5, [])],
-    'f': [('shoulder', '어깨너비', 1, []), ('bust', '가슴 크기', 2, []), ('belly', '배', 2, ['waist']),
-          ('hipw', '골반 너비', 1, ['hip']), ('butt', '엉덩이 볼륨', 1, ['hip']), ('arm', '팔뚝', 1, []), ('leg', '다리 길이', 1.5, [])],
+    # 여자 가슴둘레는 몸통 둘레(밑가슴)로 잡고 가슴(유방) 크기는 거기에 자연스럽게 따라오게 한다 (가슴 크기만 따로 조절하는 건 뺐다)
+    'f': [('shoulder', '어깨너비', 1, []), ('underbust', '가슴둘레', 2, ['bust']), ('belly', '배', 2, ['waist']),
+          ('hipw', '골반 너비', 1, ['hip']), ('arm', '팔뚝', 1, []), ('leg', '다리 길이', 1.5, [])],
 }
 KEYS = {'m': ['height', 'shoulder', 'chest', 'waist', 'belly', 'hip', 'thigh', 'arm', 'leg'],
         'f': ['height', 'shoulder', 'bust', 'underbust', 'waist', 'belly', 'hip', 'hipw', 'butt', 'thigh', 'arm', 'leg']}
+# 슬라이더 하나를 움직일 때 다른 치수가 따라오는 정도. 몸에서 위아래로 가까울수록 많이 따라온다
+# (가슴을 줄이면 허리·배도 조금 줄어야 배만 나와 보이지 않는다). 거리 0.5 → 50%, 1 → 40%, 1.5 → 30%, 2 → 20%, 3 이상 → 0
+POS = {'shoulder': 0, 'arm': 0.5, 'chest': 1, 'bust': 1, 'underbust': 1.5, 'waist': 2, 'belly': 2.5, 'hip': 3, 'hipw': 3, 'butt': 3, 'thigh': 3.5}
+def follow(a, b):
+    if a not in POS or b not in POS: return 0.0
+    return max(0.0, 0.6 - 0.2 * abs(POS[a] - POS[b]))
+
 # 여자 기본 몸매: 키·몸무게는 그대로, 가슴은 조금 크게, 허리는 잘록하게, 골반·엉덩이는 둥글게
 STYLE_F = {'height': 0, 'kg': 0, 'shoulder': -0.5, 'bust': 5, 'underbust': -1, 'waist': -5, 'belly': -2.5, 'hip': 3, 'hipw': 1, 'butt': 1.5, 'thigh': 0, 'arm': -0.5, 'leg': 0}
 
@@ -81,16 +89,30 @@ for sex in ['m', 'f']:
     print(sex, '평균 몸', {q: round(float(m0[q]), 1) for q in keys})
     pose = S.pose_mannequin(); P0 = S.forward(M, z, pose)
     dirs, sl = [], []
-    def solve(targets, label):
+    def least(targets):  # 조건을 만족하는 가장 작은 체형값 변화 = 실제 사람에게 가장 흔한 변화
         rows = [i for i, q in enumerate(keys) if q in targets]
         A = Jm[rows]; t = np.array([targets[keys[i]] for i in rows], dtype=float)
-        d = A.T @ np.linalg.solve(A @ A.T + 1e-6 * np.eye(len(rows)), t)  # 조건을 만족하는 가장 작은 변화
+        return A.T @ np.linalg.solve(A @ A.T + 1e-6 * np.eye(len(rows)), t)
+    def solve(targets, label):
+        d = least(targets)
         got = Jm @ d
         print(f'  {label}: 체형값 크기 {np.linalg.norm(d):.2f}, ' + ', '.join(f'{q} {g:+.2f}' for q, g in zip(keys, got) if abs(g) > 0.05))
         with torch.no_grad(): dirs.append((S.forward(M, torch.tensor(d), pose) - P0).numpy())
         return got
     for name, label, step, free in SLIDERS[sex]:
-        got = solve({q: (step if q == name else 0.0) for q in keys if q not in free and q != 'kg'}, f'{label} +{step}cm')  # 몸무게는 자유 (가슴이 커지면 그만큼 무거워짐)
+        # 실제 사람에서 이 치수가 step만큼 클 때 다른 치수가 얼마나 같이 큰지 (키·다리 길이만 고정한 가장 흔한 변화)
+        tn = {name: step, 'height': 0.0}
+        if name != 'leg': tn['leg'] = 0.0
+        nat = Jm @ least(tn)
+        # 그 중 가까운 부위만 일부 따라오게: 가까울수록 많이 (follow), 멀면 그대로. 다리 길이는 아무것도 안 따라옴
+        # free에 적힌 치수(허리↔배처럼 원래 같이 움직이는 것)는 자연스러운 만큼 다 따라온다. 몸무게는 결과대로
+        targets = {}
+        for i, q in enumerate(keys):
+            if q in ('kg',) or q in free: continue
+            if q == name: targets[q] = step
+            elif q in ('height', 'leg') or name == 'leg': targets[q] = 0.0
+            else: targets[q] = follow(name, q) * nat[i]
+        got = solve(targets, f'{label} +{step}cm')
         sl.append({'key': name, 'label': label, 'step': step, 'kg': round(float(got[-1]), 3)})
     meta['sliders_' + sex] = sl; bust_dy[sex] = M['bust_dy']
     if sex == 'f': solve(STYLE_F, '여자 기본 몸매'); meta['style_f'] = len(dirs) - 1
