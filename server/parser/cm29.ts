@@ -34,6 +34,7 @@ export function ldScriptsFromHtml(html: string): string[] {
 }
 
 // 29CM 상품 페이지 HTML → 화면 정보. 실측표는 대부분 상세 이미지라 서버에서는 읽지 않는다.
+// 옵션이 두 개 이상(컬러 + 사이즈)인 상품은 페이지가 옵션을 나중에 불러와서 options가 빈다.
 export function parse29cmHtml(html: string, productId: string): PagePayload {
   const ld = findProductLd(ldScriptsFromHtml(html));
   if (!ld) throw new Error('29CM 페이지에서 상품 정보를 찾지 못함');
@@ -62,6 +63,9 @@ export async function fetch29cm(ref: ProductRef, fetchFn: FetchLike = fetch): Pr
     headers: { 'user-agent': USER_AGENT, accept: 'text/html' },
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
+  if (res.status === 404) {
+    throw new ImportError('NOT_PRODUCT_PAGE', '29CM에서 이 상품을 찾을 수 없어요. 판매가 끝났거나 링크가 틀렸을 수 있어요.');
+  }
   if (res.status !== 200) throw new Error(`29CM 응답 ${res.status}`);
   const length = Number(res.headers.get('content-length') ?? 0);
   if (length > MAX_HTML_BYTES) throw new Error('29CM 페이지가 너무 큼');
