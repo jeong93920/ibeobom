@@ -27,8 +27,9 @@
   <div class="side">
     <h2>마네킹</h2>
     <div class="seg" id="bodies"></div>
-    <h2>옷</h2>
+    <h2>옷 <small style="font-weight:400;color:#777;font-size:12px">한 번 더 누르면 벗겨집니다</small></h2>
     <div class="seg" id="items"></div>
+    <button id="undress" style="margin-top:8px;border:1px solid #e5e5e5;background:#fff;padding:8px 12px;cursor:pointer">모두 벗기기</button>
     <h2>체형</h2>
     <div id="sliders"></div>
     <button id="reset">처음으로</button>
@@ -47,7 +48,7 @@ const ITEMS = [
 const BODIES = [
   { key: 'f', name: '여자', display: 'uw-female3.png', green: 'base-green.png', layer: (k) => `green-${k}.png` },
   { key: 'fp', name: '여자 통통', display: 'uw-female-plus.png', green: 'mq-input-a-green.png', layer: (k) => `mq-input-a-${k}.png` },
-  { key: 'm', name: '남자', display: 'uw-male3.png', green: 'mq-photo-b-green.png', layer: (k) => `mq-photo-b-${k}.png` },
+  { key: 'm', name: '남자', display: 'mq-photo-b-beige.png', under: 'mq-photo-b-under.png', green: 'mq-photo-b-green.png', layer: (k) => `mq-photo-b-${k}.png` },
   { key: 'mp', name: '남자 배 나옴', display: 'mq-photo-d-beige.png', under: 'mq-photo-d-under.png', green: 'mq-photo-d-green.png', layer: (k) => `mq-photo-d-${k}.png` },
 ];
 // 키 높이 비율(머리 꼭대기 0, 발바닥 1)
@@ -169,7 +170,7 @@ const toCanvas = (img) => { const c = document.createElement('canvas'); c.width 
     data[b.key] = { display, m: measureBody(green), layers, w: green.width, h: green.height };
   }
   let body = 'f';
-  const worn = { top: 'waffle', bottom: 'cinch' };
+  const worn = { top: null, bottom: null }; // 처음에는 아무것도 안 입은 상태
   const stage = document.getElementById('stage');
   function draw() {
     const t0 = performance.now();
@@ -195,6 +196,7 @@ const toCanvas = (img) => { const c = document.createElement('canvas'); c.width 
   const redraw = () => { if (!pending) { pending = true; setTimeout(() => { pending = false; draw(); }, 0); } };
   for (const b of BODIES) { const btn = document.createElement('button'); btn.textContent = b.name; btn.dataset.k = b.key; btn.onclick = () => { body = b.key; redraw(); }; document.getElementById('bodies').append(btn); }
   for (const it of ITEMS) { const btn = document.createElement('button'); btn.textContent = it.name; btn.dataset.k = it.key; btn.dataset.cat = it.cat; btn.onclick = () => { worn[it.cat] = worn[it.cat] === it.key ? null : it.key; redraw(); }; document.getElementById('items').append(btn); }
+  document.getElementById('undress').onclick = () => { worn.top = null; worn.bottom = null; redraw(); };
   const box = document.getElementById('sliders');
   for (const s of SLIDERS) {
     const row = document.createElement('label'); row.className = 'row';
