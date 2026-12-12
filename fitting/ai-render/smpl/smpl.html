@@ -70,10 +70,10 @@ const LEGW = { key: 'legW', label: '다리 굵기', unit: '%' };     // 하체�
 const HEAD = { key: 'head', label: '머리 크기', unit: '%' };
 const SLX = {
   m: [R(bs('m', 'shoulder'), -4, 4), R(bs('m', 'chest'), -8, 10), R(WAIST, -10, 15), R(bs('m', 'belly'), -12, 20), R(bs('m', 'hip'), -6, 8),
-      R(LEGW, -35, 80), R(bs('m', 'arm'), -4, 5), R(bs('m', 'leg'), -5, 5), R(HEAD, -10, 10)],
+      R(LEGW, -35, 80), R(bs('m', 'arm'), -4, 5), R(bs('m', 'armlen'), -5, 5), R(bs('m', 'leg'), -5, 5), R(HEAD, -10, 10)],
   // 여자: 가슴둘레는 몸통 둘레(가슴 크기는 자연스럽게 따라옴), 골반 너비 따로. 다리는 -50%까지 가늘게 (허벅지 사이가 벌어진다). 여자는 골반이 원래 넓어서 다리 굵기를 +60%까지만 (+80%면 엉덩이가 127cm까지 커졌다)
   f: [R(bs('f', 'shoulder'), -3, 3), R(bs('f', 'underbust'), -6, 8), R(WAIST, -8, 12), R(bs('f', 'belly'), -10, 16), R(bs('f', 'hipw'), -3, 4),
-      R(LEGW, -50, 60, '허벅지·다리'), R(bs('f', 'arm'), -3, 4, '팔뚝'), R(bs('f', 'leg'), -5, 5), R(HEAD, -10, 10)],
+      R(LEGW, -50, 60, '허벅지·다리'), R(bs('f', 'arm'), -3, 4, '팔뚝'), R(bs('f', 'armlen'), -4, 4), R(bs('f', 'leg'), -5, 5), R(HEAD, -10, 10)],
 };
 // 체형 종류: 세부 체형 슬라이더 칸(-10~10)을 한 번에 맞춘다. 키·몸무게, 다리 길이, 머리 크기는 그대로.
 // 근육형은 넣지 않는다. 값은 양 끝까지 가지 않게 (끝은 직접 조절할 때 쓰라고) 대부분 ±7 안쪽으로
@@ -90,8 +90,8 @@ const TYPES = {
   f: [
     ['보통', '그 키·몸무게에서 가장 흔한 몸', {}],
     ['마른', '어깨·몸통·팔다리가 모두 가는 몸', { shoulder: -5, underbust: -7, waistD: -5, belly: -8, hipw: -5, legW: -8, arm: -8 }],
-    ['스트레이트', '상체에 볼륨이 있고 허리 굴곡이 적은 일자형, 하체는 날씬한 몸', { shoulder: 2, underbust: 4, waistD: 6, hipw: -3, legW: -3, arm: 2 }],
-    ['웨이브', '상체가 가늘고 허리가 잘록하며 골반·허벅지에 볼륨이 있는 몸', { shoulder: -3, underbust: -4, waistD: -5, belly: -3, hipw: 5, legW: 4, arm: -4 }],
+    ['스트레이트', '상체에 볼륨이 있고 허리 굴곡이 적은 일자형, 하체는 날씬한 몸', { shoulder: 0, underbust: 4, waistD: 6, hipw: -3, legW: -3, arm: 2 }],
+    ['웨이브', '상체가 가늘고 허리가 잘록하며 골반·허벅지에 볼륨이 있는 몸', { shoulder: -3, underbust: -4, waistD: -5, belly: -3, hipw: 3, legW: 1, arm: -4 }],
   ],
 };
 const STYLE_K = Number(new URLSearchParams(location.search).get('style') ?? 1); // 여자 기본 몸매 세기 (비교용으로 주소에 ?style=0)

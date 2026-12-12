@@ -78,7 +78,7 @@ def follow(a, b):
     return max(0.0, 0.6 - 0.2 * abs(POS[a] - POS[b]))
 
 # 여자 기본 몸매: 키·몸무게는 그대로, 가슴은 조금 크게, 허리는 잘록하게, 골반·엉덩이는 둥글게
-STYLE_F = {'height': 0, 'kg': 0, 'shoulder': -0.5, 'bust': 5, 'underbust': -1, 'waist': -5, 'belly': -2.5, 'hip': 3, 'hipw': 1, 'butt': 1.5, 'thigh': 0, 'arm': -0.5, 'leg': 0}
+STYLE_F = {'height': 0, 'kg': 0, 'shoulder': -2, 'bust': 5, 'underbust': -1, 'waist': -5, 'belly': -2.5, 'hip': 3, 'hipw': 1, 'butt': 1.5, 'thigh': 0, 'arm': -0.5, 'leg': 0}
 
 meta, bust_dy = {}, {}
 for sex in ['m', 'f']:
@@ -125,6 +125,15 @@ for sex in ['m', 'f']:
         if name in UPPER:  # 위쪽 부위 슬라이더는 다리를 전혀 안 건드리게 (골반 아래로 갈수록 0, 관절 가중치라 경계가 부드럽다)
             dirs[-1] = dirs[-1] * (1 - legw)[:, None]
         sl.append({'key': name, 'label': label, 'step': step, 'kg': round(float(got[-1]), 3)})
+    # 팔 길이: 체형값으로는 팔만 길어지지 않아서 직접 만든다. 어깨 관절에서 손목 쪽으로 팔을 늘이고 손은 통째로 옮긴다
+    # (팔에 붙은 정점만, 어깨에 가까울수록 덜 움직여서 어깨는 그대로). 손목이 1cm 멀어지는 변화
+    with torch.no_grad(): vP = P0.numpy()
+    JP = M['J'].numpy() @ vP; Wt = M['W'].numpy(); D = np.zeros_like(vP)
+    for sh, wr, chain in [(16, 20, [16, 18, 20, 22]), (17, 21, [17, 19, 21, 23])]:
+        d = JP[wr] - JP[sh]; L = np.linalg.norm(d); d = d / L
+        t = np.clip((vP - JP[sh]) @ d, 0, L) / L
+        D += (Wt[:, chain].sum(1) * t)[:, None] * d[None, :] * 0.01
+    dirs.append(D); sl.append({'key': 'armlen', 'label': '팔 길이', 'step': 1, 'kg': 0})
     meta['sliders_' + sex] = sl; bust_dy[sex] = M['bust_dy']
     if sex == 'f': solve(STYLE_F, '여자 기본 몸매'); meta['style_f'] = len(dirs) - 1
     np.stack(dirs).astype(np.float32).tofile(os.path.join(OUT, f'{sex}-parts.bin'))
