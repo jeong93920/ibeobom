@@ -74,6 +74,32 @@ const nA = neckRow(al, isFig), nM = neckRow(mask, isMask);
   }
   console.log(`머리 길이 ${((nM - M.y0) / (nA - M.y0)).toFixed(2)}배`);
 }
+// 1.7단계: 어깨 높이 맞추기. 줄마다 좌우로만 맞추면, SMPL 어깨선이 사진보다 높을 때 그 줄의 목을 옆으로 늘려
+// 어깨를 채우게 되어 쇄골·승모근이 찌그러진다. 그래서 먼저 세로로: 기둥(열)마다 사진 어깨 윗선을 윤곽 어깨 윗선 높이로 옮기고,
+// 가슴 높이(yB)부터는 그대로 둔다. 사진과 윤곽의 어깨 폭이 달라 열은 가운데에서 폭 비율로 짝짓는다
+{
+  const topIn = (img, f, x, y0, y1) => { for (let y = y0; y < y1; y++) if (f(img.data, (y * W + x) * 4)) return y; return -1; };
+  const half = (img, f, y0, y1) => { let m = 0; for (let y = y0; y < y1; y++) { const r = runs(img, f, y); if (r.length) m = Math.max(m, cxM - r[0][0], r[r.length - 1][1] - cxM); } return m; };
+  const Hb = M.y1 - M.y0, yB = Math.round(nM + 0.17 * Hb), y0 = nM + 2;
+  const k = half(mask, isMask, y0, Math.round(nM + 0.1 * Hb)) / half(al, isFig, y0, Math.round(nM + 0.1 * Hb));
+  const dy = new Float32Array(W);
+  for (let x = 0; x < W; x++) {
+    const tA = topIn(al, isFig, x, y0, yB - 10), xm = Math.round(cxM + (x - cxM) * k);
+    const tM = xm >= 0 && xm < W ? topIn(mask, isMask, xm, y0, yB - 10) : -1;
+    if (tA >= 0 && tM >= 0) dy[x] = tA - tM; // 양수: 윤곽 어깨가 더 높다
+  }
+  const sm = new Float32Array(W); for (let x = 0; x < W; x++) { let a = 0, n = 0; for (let i = -12; i <= 12; i++) { const j = x + i; if (j >= 0 && j < W) { a += dy[j]; n++; } } sm[x] = a / n; }
+  const src = { ...al, data: al.data.slice() };
+  for (let x = 0; x < W; x++) {
+    if (!sm[x]) continue;
+    const tA = topIn(src, isFig, x, y0, yB - 10); if (tA < 0) continue; const tM = tA - sm[x];
+    for (let y = y0 - 20; y < yB; y++) {
+      const sy = y >= tM ? tA + (y - tM) * (yB - tA) / (yB - tM) : y + sm[x] * Math.max(0, Math.min(1, (y - (y0 - 20)) / 20));
+      sample(src, x, sy, al.data, (y * W + x) * 4);
+    }
+  }
+  console.log(`어깨 높이 최대 ${Math.max(...sm).toFixed(0)}px 올림`);
+}
 // 머리: 윤곽은 귀가 튀어나온 사람 머리라 줄마다 맞추면 울퉁불퉁해진다.
 // 이마 높이에서 폭 비율을 하나 구해 머리 전체를 그 비율로 가로로 키운다 (모양은 AI 그대로)
 const headEnd = nM;
