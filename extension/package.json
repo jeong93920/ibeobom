@@ -1,0 +1,17 @@
+{
+  "name": "@ibeobom/extension",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/content.ts src/background.ts --bundle --format=iife --target=chrome120 --outdir=dist",
+    "watch": "npm run build -- --watch",
+    "test": "node --test --no-warnings 'src/**/*.test.ts'",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}
