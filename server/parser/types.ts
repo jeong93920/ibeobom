@@ -36,8 +36,15 @@ export interface ImportRequest {
 
 export type ProductCategory = 'top' | 'bottom' | 'outer' | 'other';
 
+// pending: 링크만 받아서 상품 번호만 아는 상태 ("정보 대기 중").
+//   모바일에서 무신사 링크를 담으면 서버가 무신사 페이지를 열 수 없어서 이 상태가 된다 (#3).
+//   PC 확장 프로그램이 나중에 사용자 브라우저로 페이지를 읽어 채운다.
+// ready: 이름, 이미지, 실측표까지 있는 상태
+export type InfoStatus = 'pending' | 'ready';
+
 // products 테이블에 넣을 값 (id, cutout_image_path, updated_at 제외)
 export interface ImportedProduct {
+  info_status: InfoStatus;
   shop: ShopType;
   shop_product_id: string;
   url: string;
