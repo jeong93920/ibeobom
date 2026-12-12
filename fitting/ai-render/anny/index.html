@@ -40,6 +40,7 @@ import * as THREE from './three.module.js';
 const VER = new URLSearchParams(location.search).get('data') || ''; // ?data=-v1 이면 예전(보통 비율) 몸
 const meta = await (await fetch(`body${VER}.json`)).json();
 const BODY = new Float32Array(await (await fetch(`body${VER}.bin`)).arrayBuffer());
+const BODY_SMOOTH = Number(new URLSearchParams(location.search).get('smooth')) || 0; // 몸 전체 주름·처짐을 지우는 정도 (0이면 끔)
 const MANNEQUIN_HEAD = new URLSearchParams(location.search).get('face') !== '1'; // 얼굴을 매끈한 마네킹 머리로
 const FACES = new Uint16Array(await (await fetch('faces.bin')).arrayBuffer());
 const NV = meta.nv, S = NV * 3;
@@ -86,8 +87,12 @@ function smoothHead() {
   }
   let lo = Infinity, hi = -Infinity; for (let i = 2; i < S; i += 3) { lo = Math.min(lo, pos[i]); hi = Math.max(hi, pos[i]); }
   const cut = lo + (hi - lo) * 0.875; HEAD = []; for (let v = 0; v < NV; v++) if (pos[v * 3 + 2] > cut) HEAD.push(v);
+  taubin(HEAD, 40);
+  if (BODY_SMOOTH) taubin([...Array(NV).keys()], BODY_SMOOTH);
+}
+function taubin(HEAD, iters) {
   const tmp = new Float32Array(HEAD.length * 3);
-  for (let it = 0; it < 40; it++) {
+  for (let it = 0; it < iters; it++) {
     const lam = it % 2 ? -0.53 : 0.5;
     HEAD.forEach((v, k) => { const nb = NB[v]; let x = 0, y = 0, z = 0; for (const u of nb) { x += pos[u * 3]; y += pos[u * 3 + 1]; z += pos[u * 3 + 2]; } const n = nb.length;
       tmp[k * 3] = pos[v * 3] + lam * (x / n - pos[v * 3]); tmp[k * 3 + 1] = pos[v * 3 + 1] + lam * (y / n - pos[v * 3 + 1]); tmp[k * 3 + 2] = pos[v * 3 + 2] + lam * (z / n - pos[v * 3 + 2]); });

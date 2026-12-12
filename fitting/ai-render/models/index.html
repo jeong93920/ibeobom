@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>마네킹 후보 모아 보기</title>
+<style>
+  body { margin: 0; font: 14px/1.6 -apple-system, 'Pretendard', sans-serif; color: #111; background: #fafafa; }
+  header { background: #000; color: #fff; padding: 14px 24px; font-weight: 700; }
+  main { max-width: 1180px; margin: 0 auto; padding: 8px 24px 60px; }
+  h2 { margin: 36px 0 4px; font-size: 20px; }
+  .lead { color: #555; margin: 0 0 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+  .card { background: #fff; border: 1px solid #e5e5e5; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+  .card .pic { background: #f0f0f0; height: 300px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .card .pic img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .card .pic.row img { height: 100%; max-width: 25%; }
+  .card .pic.cover img { width: 100%; height: 100%; object-fit: cover; }
+  .card .body { padding: 10px 12px 12px; }
+  .card h3 { margin: 0 0 4px; font-size: 15px; }
+  .tag { display: inline-block; font-size: 12px; padding: 1px 7px; border-radius: 99px; margin: 0 4px 4px 0; background: #eee; }
+  .ok { background: #dff3e4; color: #13692b; } .no { background: #fde2e2; color: #9b1c1c; } .mid { background: #fff1cc; color: #7a5a00; }
+  .card p { margin: 4px 0 0; color: #444; font-size: 13px; }
+  .wide { grid-column: 1 / -1; }
+  .wide .pic { height: 360px; }
+  a { color: #1849d6; }
+  button.view { margin-top: 8px; border: 1px solid #111; background: #fff; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  #modal { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; z-index: 9; }
+  #modal div { background: #fff; width: min(900px, 92vw); height: min(640px, 86vh); border-radius: 10px; overflow: hidden; position: relative; }
+  #modal iframe { width: 100%; height: 100%; border: 0; }
+  #modal button { position: absolute; right: 8px; top: 8px; z-index: 2; }
+</style>
+</head>
+<body>
+<header>마네킹 후보 모아 보기 · 키·몸무게로 바로 바뀌는가, 보기 좋은가, 써도 되는가</header>
+<main>
+
+<h2>1. 우리가 직접 시험한 것</h2>
+<p class="lead">같은 네 사람(남 175/70, 남 170/90, 여 162/52, 여 165/80)으로 비교합니다.</p>
+<div class="grid">
+  <div class="card wide">
+    <div class="pic row"><img src="shots/anny-m175-70.jpg"><img src="shots/anny-m170-90.jpg"><img src="shots/anny-f162-52.jpg"><img src="shots/anny-f165-80.jpg"></div>
+    <div class="body"><h3>Anny 그대로</h3>
+      <span class="tag ok">키·몸무게 즉시 반영 (15ms)</span><span class="tag ok">Apache 2.0</span><span class="tag no">사람 몸 그대로라 처짐·주름이 보임</span>
+      <p>실제 사람 몸을 재현하는 모델이라 정확하지만, 매장 마네킹 느낌은 없습니다.</p></div>
+  </div>
+  <div class="card wide">
+    <div class="pic row"><img src="shots/anny-smooth-m175-70.jpg"><img src="shots/anny-smooth-m170-90.jpg"><img src="shots/anny-smooth-f162-52.jpg"><img src="shots/anny-smooth-f165-80.jpg"></div>
+    <div class="body"><h3>Anny + 몸 전체 매끈하게</h3>
+      <span class="tag ok">즉시 반영</span><span class="tag ok">0원</span><span class="tag mid">주름은 줄지만 몸 비율은 그대로</span>
+      <p>표면을 다듬어 잔주름과 근육 굴곡을 지웠습니다. 조금 더 마네킹 같지만 체형 자체는 Anny와 같습니다.</p></div>
+  </div>
+  <div class="card wide">
+    <div class="pic"><img src="shots/anny-ai-compare.png"></div>
+    <div class="body"><h3>Anny 윤곽 → AI가 매장 마네킹으로 그림 (남 170/90, 1장)</h3>
+      <span class="tag ok">사진처럼 보임</span><span class="tag ok">배 나온 체형도 살아 있음</span><span class="tag mid">윤곽 일치 71%</span><span class="tag mid">1장 55원, 12초</span>
+      <p>왼쪽: Anny 몸. 가운데: AI 결과. 오른쪽: AI 결과 위에 Anny 윤곽(빨간 선)을 겹친 것. 배는 잘 따라갔지만 어깨·팔·허벅지는 AI가 더 날씬하게 그렸습니다.
+        회색 음영 그림을 그대로 줬을 때는 AI가 입력을 거의 그대로 돌려줘서, 초록 윤곽만 주는 방식으로 바꿨습니다.</p></div>
+  </div>
+  <div class="card">
+    <div class="pic"><img src="../v2-m-beige.png"></div>
+    <div class="body"><h3>지금 쓰는 AI 사진 마네킹 (남자)</h3>
+      <span class="tag ok">보기 좋음</span><span class="tag no">체형 4종 고정</span><p>키·몸무게는 그림을 늘려서 맞추는 방식.</p></div>
+  </div>
+  <div class="card">
+    <div class="pic"><img src="../v2-mp-beige.png"></div>
+    <div class="body"><h3>지금 쓰는 AI 사진 마네킹 (남자 배 나옴)</h3>
+      <span class="tag ok">보기 좋음</span><span class="tag no">체형 4종 고정</span></div>
+  </div>
+  <div class="card">
+    <div class="pic"><img src="../v2-f-beige.png"></div>
+    <div class="body"><h3>지금 쓰는 AI 사진 마네킹 (여자)</h3>
+      <span class="tag ok">보기 좋음</span><span class="tag no">체형 4종 고정</span></div>
+  </div>
+  <div class="card">
+    <div class="pic"><img src="../v2-fp-beige.png"></div>
+    <div class="body"><h3>지금 쓰는 AI 사진 마네킹 (여자 통통)</h3>
+      <span class="tag ok">보기 좋음</span><span class="tag no">체형 4종 고정</span></div>
+  </div>
+</div>
+
+<h2>2. 키·몸무게로 몸을 만들어 주는 라이브러리</h2>
+<p class="lead">찾아본 것 전부입니다. 웹에서 바로 쓸 수 있고 라이선스가 괜찮은 건 Anny가 거의 유일했습니다.</p>
+<div class="grid">
+  <div class="card">
+    <div class="pic"><img src="shots/anny-m175-70.jpg"></div>
+    <div class="body"><h3>Anny (NAVER LABS)</h3>
+      <span class="tag ok">Apache 2.0</span><span class="tag ok">웹에서 즉시</span><span class="tag no">사람 같은 몸</span>
+      <p>지금 시험 중인 것. MakeHuman 몸 데이터를 바탕으로 만들었습니다. <a href="https://pypi.org/project/anny/" target="_blank">PyPI</a></p></div>
+  </div>
+  <div class="card">
+    <div class="pic"><img src="shots/anny-f162-52.jpg"></div>
+    <div class="body"><h3>MakeHuman / MPFB 2 (블렌더)</h3>
+      <span class="tag ok">몸 데이터 CC0</span><span class="tag mid">프로그램은 GPL</span><span class="tag no">블렌더 안에서만</span>
+      <p>Anny의 원본 데이터라 생김새가 Anny와 거의 같습니다(그림은 Anny). 미리 몇 가지 체형을 뽑아 두는 용도는 가능하지만 웹에서 바로 바꾸기는 어렵습니다.
+      <a href="https://github.com/makehumancommunity/mpfb2" target="_blank">GitHub</a> · <a href="https://static.makehumancommunity.org/about/license.html" target="_blank">라이선스</a></p></div>
+  </div>
+  <div class="card">
+    <div class="pic cover"><img src="https://www.cgchannel.com/wp-content/uploads/2025/03/250321_CharMorph_FreeBlender3DCharacterGenerator_main.jpg"></div>
+    <div class="body"><h3>CharMorph (블렌더)</h3>
+      <span class="tag mid">코드 GPLv3, 기본 몸 CC0</span><span class="tag no">블렌더 안에서만</span><span class="tag no">캐릭터용</span>
+      <p>MB-Lab 후속. 게임·애니 캐릭터를 만드는 도구라 마네킹 느낌과는 거리가 있습니다.
+      <a href="https://www.cgchannel.com/2025/03/check-out-new-open-source-3d-character-generator-charmorph/" target="_blank">소개 글</a></p></div>
+  </div>
+  <div class="card">
+    <div class="pic" style="font-size:13px;color:#777;padding:20px;text-align:center">로그인해야 볼 수 있어 그림 없음</div>
+    <div class="body"><h3>SMPL / Meshcapade (Body Visualizer)</h3>
+      <span class="tag no">비상업 연구용 라이선스</span><span class="tag no">로그인·유료 크레딧</span>
+      <p>키·몸무게·둘레로 몸을 만드는 가장 유명한 모델. bodyvisualizer.com도 지금은 Meshcapade 로그인 화면으로 넘어갑니다. 모양은 Anny와 비슷한 사람 몸입니다.
+      <a href="https://medium.com/meshcapade/measurements-meet-imagination-creating-accurate-3d-avatars-with-meshcapades-api-9a6ec5029793" target="_blank">API 소개</a></p></div>
+  </div>
+  <div class="card">
+    <div class="pic"><img src="https://boytchev.github.io/mannequin.js/docs/snapshots/example-figure-types.jpg"></div>
+    <div class="body"><h3>mannequin.js</h3>
+      <span class="tag ok">웹(three.js)</span><span class="tag no">GPL-3.0</span><span class="tag no">체형 조절 없음</span>
+      <p>관절 인형. 부위 크기만 바꿀 수 있고 키·몸무게 개념은 없습니다.
+      <a href="https://boytchev.github.io/mannequin.js/docs/userguide.html" target="_blank">문서</a></p></div>
+  </div>
+  <div class="card">
+    <div class="pic"><img src="https://boytchev.github.io/mannequin.js/docs/snapshots/example-custom-sizes.jpg"></div>
+    <div class="body"><h3>mannequin.js 부위 크기 바꾸기 예시</h3>
+      <p>머리·팔 크기를 바꾼 예시. 옷 입히기용 몸으로는 맞지 않습니다.</p></div>
+  </div>
+  <div class="card">
+    <div class="pic" style="font-size:13px;color:#777;padding:20px;text-align:center">제외</div>
+    <div class="body"><h3>MB-Lab, Daz, MetaHuman, Ready Player Me</h3>
+      <span class="tag no">못 씀</span>
+      <p>MB-Lab은 만든 몸까지 AGPL이 붙고, Daz·MetaHuman은 웹 앱에 쓰려면 별도 라이선스가 필요하며, Ready Player Me는 서비스를 종료했습니다.</p></div>
+  </div>
+</div>
+
+<h2>3. 이미 잘 만들어진 매장 마네킹 3D 모델 (Sketchfab, 무료 다운로드)</h2>
+<p class="lead">모양이 고정된 모델입니다. 키·몸무게로 바뀌지는 않지만 Anny 몸에 맞춰 늘리는 방법(아래 정리)을 쓸 수 있습니다. "3D로 보기"를 누르면 돌려 볼 수 있습니다.</p>
+<div class="grid" id="sf"></div>
+
+<div id="modal"><div><button onclick="closeM()">닫기</button><iframe id="mf" allow="autoplay; fullscreen; xr-spatial-tracking"></iframe></div></div>
+</main>
+<script type="module">
+const SF = await (await fetch('sketchfab.json')).json();
+document.getElementById('sf').innerHTML = SF.map((m) => `
+  <div class="card"><div class="pic cover"><img src="${m.thumb}"></div>
+  <div class="body"><h3>${m.name}</h3><span class="tag ok">CC BY (출처 표기)</span><p>만든 사람: ${m.by}</p>
+  <button class="view" data-uid="${m.uid}">3D로 보기</button> <a href="https://sketchfab.com/3d-models/${m.uid}" target="_blank">페이지</a></div></div>`).join('');
+document.querySelectorAll('button.view').forEach((b) => b.onclick = () => { document.getElementById('mf').src = `https://sketchfab.com/models/${b.dataset.uid}/embed?autostart=1&ui_infos=0`; document.getElementById('modal').style.display = 'flex'; });
+window.closeM = () => { document.getElementById('mf').src = ''; document.getElementById('modal').style.display = 'none'; };
+</script>
+</body>
+</html>
