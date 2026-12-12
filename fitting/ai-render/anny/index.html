@@ -36,6 +36,7 @@
 </div>
 <script type="module">
 import * as THREE from './three.module.js';
+import { makeShell } from './shell.js';
 
 const VER = new URLSearchParams(location.search).get('data') || ''; // ?data=-v1 이면 예전(보통 비율) 몸
 const meta = await (await fetch(`body${VER}.json`)).json();
@@ -44,6 +45,9 @@ const BODY_SMOOTH = Number(new URLSearchParams(location.search).get('smooth')) |
 const MANNEQUIN_HEAD = new URLSearchParams(location.search).get('face') !== '1'; // 얼굴을 매끈한 마네킹 머리로
 const FACES = new Uint16Array(await (await fetch('faces.bin')).arrayBuffer());
 const NV = meta.nv, S = NV * 3;
+const REG = new Uint8Array(await (await fetch('regions.bin')).arrayBuffer());
+const shell = makeShell(FACES, NV, REG);
+const SHELL = new URLSearchParams(location.search).get('shell') !== '0'; // ?shell=0 이면 Anny 사람 몸 그대로
 const gridIdx = (gi, wi, hi) => ((gi * 3 + wi) * 2 + hi) * S;
 const deltaIdx = (gi, li) => (12 + gi * meta.locals.length + li) * S;
 
@@ -70,7 +74,7 @@ function blend() {
     const v = L[name]; if (!v) return;
     for (let gi = 0; gi < 2; gi++) { const c = cg[gi] * v; if (!c) continue; const o = deltaIdx(gi, li); for (let i = 0; i < S; i++) pos[i] += c * BODY[o + i]; }
   });
-  if (MANNEQUIN_HEAD) smoothHead();
+  if (SHELL) shell(pos); else if (MANNEQUIN_HEAD) smoothHead();
   // Anny는 z가 위, -y가 앞. three.js는 y가 위, +z가 앞이 되게 바꾸고 발바닥을 0에 맞춘다
   let minZ = Infinity; for (let i = 2; i < S; i += 3) minZ = Math.min(minZ, pos[i]);
   for (let i = 0; i < S; i += 3) { const x = pos[i], y = pos[i + 1], z = pos[i + 2]; geo.attributes.position.array[i] = x; geo.attributes.position.array[i + 1] = z - minZ; geo.attributes.position.array[i + 2] = -y; }
@@ -129,14 +133,17 @@ function solve(cm, kg) {
 const view = document.getElementById('view');
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(devicePixelRatio); view.append(renderer.domElement);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0xf2f2f2);
 const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10); cam.position.set(0, 1.0, 4); cam.lookAt(0, 1.0, 0);
 scene.add(new THREE.HemisphereLight(0xffffff, 0xd8d0c8, 1.4));
+const rim = new THREE.DirectionalLight(0xffffff, 0.9); rim.position.set(0.5, 2, -3); scene.add(rim); // 뒤에서 오는 빛으로 윤곽을 살린다
 const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(-1.5, 2.5, 3); scene.add(key);
 const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(2, 1, 2); scene.add(fill);
 const geo = new THREE.BufferGeometry();
 geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(S), 3)); geo.setIndex(new THREE.BufferAttribute(FACES, 1));
-const mats = { beige: new THREE.MeshStandardMaterial({ color: 0xe8d4bf, roughness: 0.75, metalness: 0 }), green: new THREE.MeshBasicMaterial({ color: 0x00ff00 }) };
+const mats = { beige: SHELL ? new THREE.MeshPhysicalMaterial({ color: 0xf1dfcb, roughness: 0.55, metalness: 0, clearcoat: 0.3, clearcoatRoughness: 0.4 }) // 매장 마네킹 같은 반무광 플라스틱
+    : new THREE.MeshStandardMaterial({ color: 0xe8d4bf, roughness: 0.75, metalness: 0 }), green: new THREE.MeshBasicMaterial({ color: 0x00ff00, toneMapped: false }) };
 const mesh = new THREE.Mesh(geo, mats.beige); scene.add(mesh);
 const floor = new THREE.Mesh(new THREE.CircleGeometry(0.5, 48), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.06 })); floor.rotation.x = -Math.PI / 2; floor.scale.set(1, 0.35, 1); scene.add(floor);
 function resize() {
