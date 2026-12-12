@@ -9,9 +9,12 @@
 </head>
 <body>
   <header class="top">
-    <h1>입어봄 피팅룸 <span>데모</span></h1>
+    <h1>입어봄<span>데모</span></h1>
     <p>장바구니 옷을 누르면 내 체형 마네킹에 실측 크기대로 입혀집니다.</p>
   </header>
+  <nav class="subnav" aria-label="화면">
+    <span aria-current="page">피팅룸</span>
+  </nav>
 
   <main class="layout">
     <section class="panel body-panel" aria-labelledby="body-title">
@@ -25,9 +28,9 @@
         </label>
         <fieldset class="body-type">
           <legend>체형</legend>
-          <label><input type="radio" name="bodyType" value="slim"> 마른 편</label>
-          <label><input type="radio" name="bodyType" value="normal"> 보통</label>
-          <label><input type="radio" name="bodyType" value="chubby"> 통통한 편</label>
+          <label><input type="radio" name="bodyType" value="slim"><span>마른 편</span></label>
+          <label><input type="radio" name="bodyType" value="normal"><span>보통</span></label>
+          <label><input type="radio" name="bodyType" value="chubby"><span>통통한 편</span></label>
         </fieldset>
         <details>
           <summary>세부 치수 (알면 입력)</summary>
