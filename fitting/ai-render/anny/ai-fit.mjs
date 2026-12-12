@@ -16,9 +16,9 @@ if (!existsSync(`${base}-mask.png`)) execFileSync('node', ['silhouette.mjs', sex
 if (!existsSync(`${base}-raw.png`)) {
   await gen({
     images: [`${base}-mask.png`, STYLE[sex]], out: `${base}-raw.png`,
-    prompt: `The first image is a flat green silhouette: the EXACT body outline of a ${cm} cm, ${kg} kg ${sex === 'm' ? 'man' : 'woman'}. Follow its left and right edges at every height: shoulders, arms, belly, waist, hips, thighs and calves must be exactly as wide as the silhouette. This is a plus-size body: keep the full belly, wide hips and thick thighs and upper arms, do not slim or idealize anything. Keep the top of the head and the soles of the feet on the same rows, and keep the body centered where it is. Completely repaint the silhouette: nothing green may remain.
+    prompt: `The first image is a flat green silhouette: the EXACT body outline of a ${cm} cm, ${kg} kg ${sex === 'm' ? 'man' : 'woman'}. Follow its left and right edges at every height: shoulders, arms, belly, waist, hips, thighs and calves must be exactly as wide as the silhouette. Keep everything as wide as the silhouette, including belly, hips, thighs and upper arms: do not slim or idealize anything. These are average Korean (East Asian) adult proportions: the head is as large as the silhouette's head (about 1/7.3 of the height, larger than a typical Western mannequin head) and the legs are as long as in the silhouette, not longer. Keep the top of the head and the soles of the feet on the same rows, and keep the body centered where it is. Completely repaint the silhouette: nothing green may remain.
 The second image shows the visual style only (ignore its body shape).
-Render a photorealistic product photo of a plus-size retail display ${sex === 'm' ? 'male' : 'female'} mannequin with exactly that body: smooth seamless matte light-beige fiberglass, featureless egg-shaped head with no face, no ears, no hair, ${sex === 'm' ? 'no nipples' : 'smooth molded chest with no nipples'}, relaxed hands with fingers together, both feet flat on the floor, arms hanging like the silhouette. Soft even studio lighting, plain light-gray background, soft floor shadow. No clothes, no stand, no text.`,
+Render a photorealistic product photo of a retail display ${sex === 'm' ? 'male' : 'female'} mannequin with exactly that body: smooth seamless matte light-beige fiberglass, featureless egg-shaped head with no face, no ears, no hair, ${sex === 'm' ? 'no nipples' : 'smooth molded chest with no nipples'}, relaxed hands with fingers together, both feet flat on the floor, arms hanging like the silhouette. Soft even studio lighting, plain light-gray background, soft floor shadow. No clothes, no stand, no text.`,
   });
 }
 
@@ -57,13 +57,26 @@ const runs = (img, test, y) => {
   for (let x = 0; x <= W; x++) { const on = x < W && test(img.data, (y * W + x) * 4); if (on && st < 0) st = x; if (!on && st >= 0) { if (x - st >= 3) r.push([st, x]); st = -1; } }
   return r;
 };
-const headEnd = M.y0 + (M.y1 - M.y0) * 0.13; // 머리는 맞추지 않는다 (윤곽은 사람 머리, AI는 달걀 머리)
+// 머리: 윤곽은 귀가 튀어나온 사람 머리라 줄마다 맞추면 울퉁불퉁해진다.
+// 이마 높이(머리의 20%)에서 폭 비율을 하나 구해 머리 전체를 그 비율로 가로로 키운다 (모양은 AI 그대로)
+const headLen = (M.y1 - M.y0) / 7.25, headEnd = M.y0 + headLen; // 두신지수 7.25
+const outerOf = (img, f, y) => { const r = runs(img, f, y); return r.length ? [r[0][0], r[r.length - 1][1]] : null; };
+let headScale = 1;
+{
+  const y = Math.round(M.y0 + headLen * 0.2), m0 = outerOf(mask, isMask, y), a0 = outerOf(al, isFig, y);
+  if (m0 && a0) headScale = Math.min(1.6, Math.max(0.8, (m0[1] - m0[0]) / (a0[1] - a0[0])));
+  console.log(`머리 폭 ${headScale.toFixed(2)}배`);
+}
 const srcX = new Float32Array(W * H), good = new Uint8Array(H), body = new Uint8Array(H);
 for (let y = 0; y < H; y++) {
   for (let x = 0; x < W; x++) srcX[y * W + x] = x;
-  const ra = runs(al, isFig, y), rm = runs(mask, isMask, y);
-  if (!ra.length || !rm.length || y <= headEnd) continue;
+  const ra = runs(al, isFig, y); let rm = runs(mask, isMask, y);
+  if (!ra.length || !rm.length) continue;
   body[y] = 1;
+  if (y <= headEnd) { // 머리 줄은 바깥 폭만 맞춘다
+    const a0 = [ra[0][0], ra[ra.length - 1][1]], c = (a0[0] + a0[1]) / 2, hw = (a0[1] - a0[0]) / 2 * headScale;
+    rm = [[c - hw, c + hw]]; ra.splice(0, ra.length, a0);
+  }
   if (ra.length !== rm.length) continue; // 구간 짝이 안 맞는 줄은 아래에서 위아래 줄로 채운다
   const kOut = [0, ...rm.flat(), W - 1], kSrc = [0, ...ra.flat(), W - 1];
   let bad = false;
@@ -91,8 +104,7 @@ const sig = 4, rad = 10, K = Array.from({ length: 2 * rad + 1 }, (_, i) => Math.
 const sm = new Float32Array(W * H);
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   let acc = 0; for (let i = -rad; i <= rad; i++) acc += K[i + rad] * srcX[Math.min(H - 1, Math.max(0, y + i)) * W + x];
-  const blend = Math.min(1, Math.max(0, (y - headEnd) / 25)); // 목에서 25px 동안 서서히
-  sm[y * W + x] = x + (acc / Ks - x) * blend;
+  sm[y * W + x] = acc / Ks;
 }
 const fit = { width: W, height: H, data: new Uint8ClampedArray(W * H * 4) };
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) sample(al, sm[y * W + x], y, fit.data, (y * W + x) * 4);

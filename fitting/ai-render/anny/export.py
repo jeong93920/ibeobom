@@ -4,7 +4,14 @@ import anny, roma, torch, json, numpy as np, warnings, sys; warnings.filterwarni
 out_dir = sys.argv[1]
 m = anny.Anny(local_changes='default', extrapolate_phenotypes=True)
 B = m.bone_labels; n = len(B); AGE = 2 / 3  # 2/3 = 젊은 성인
-PROP = 0.0  # 0 = 이상적 비율(마네킹처럼 긴 다리, 작은 머리), 기본 0.5
+PROP = 0.5  # 보통 비율 (0은 서양 마네킹 같은 이상적 비율)
+# 한국인 비율: 사이즈코리아 8차 조사의 두신지수(키÷머리 길이) 7.25, 다리 길이 비율(샅높이÷키) 45.3%에 맞춘 값 (korean.py로 찾음)
+HEADS = ['head-scale-vert-incr', 'head-scale-horiz-incr', 'head-scale-depth-incr']; LEGS = ['measure-upperleg-height-incr', 'measure-lowerleg-height-incr']
+KOREAN = {0: {**{n: 0.0 for n in HEADS}, **{n: -0.6 for n in LEGS}}, 1: {**{n: 0.3 for n in HEADS}, **{n: -0.1 for n in LEGS}}}
+def korean(g, k, loc=None):  # 성별 g의 한국인 기본값에 loc를 더한다 (k명 한꺼번에)
+    out = {n: torch.full((k,), v) for n, v in KOREAN[int(g)].items()}
+    for n, v in (loc or {}).items(): out[n] = out.get(n, torch.zeros(k)) + v
+    return out
 rv = torch.zeros(n, 3)
 rv[B.index('upperarm01.L')] = torch.tensor([0., 43., 0.]); rv[B.index("upperarm01.R")] = torch.tensor([0., -43., 0.])  # 팔 내린 자세 (마네킹처럼 몸에 가깝게)
 rv[B.index('upperleg01.L')] = torch.tensor([0., 7., 0.]); rv[B.index("upperleg01.R")] = torch.tensor([0., -7., 0.])  # 다리 모으기 (곧고 나란하게)
@@ -14,7 +21,7 @@ def body(ph, loc=None):
     k = len(next(iter(ph.values())))
     pp = POSE.expand(k, -1, -1, -1).to(m.template_vertices.dtype)
     ph = {**ph, 'age': torch.full((k,), AGE), 'proportions': torch.full((k,), PROP)}
-    o = m(pose_parameters=pp, phenotype_kwargs=ph, local_changes_kwargs=loc or {})
+    o = m(pose_parameters=pp, phenotype_kwargs=ph, local_changes_kwargs=korean(float(ph['gender'][0]), k, loc))
     return o['vertices'].float().numpy(), o['rest_vertices']
 G, W, H = [0., 1.], [0., .5, 1.], [0., 1.]
 grid = []
@@ -34,7 +41,7 @@ for g in G:
 a = anny.Anthropometry(m); hs = np.linspace(0, 1, 21); ws = np.linspace(-1, 3, 33); table = {}
 for g in G:
     hh, ww = np.meshgrid(hs, ws, indexing='ij'); k = hh.size
-    o = m(phenotype_kwargs={'gender': torch.full((k,), g), 'age': torch.full((k,), AGE), 'proportions': torch.full((k,), PROP), 'height': torch.tensor(hh.ravel()), 'weight': torch.tensor(ww.ravel())})
+    o = m(phenotype_kwargs={'gender': torch.full((k,), g), 'age': torch.full((k,), AGE), 'proportions': torch.full((k,), PROP), 'height': torch.tensor(hh.ravel()), 'weight': torch.tensor(ww.ravel())}, local_changes_kwargs=korean(g, k))
     r = a(o['rest_vertices']); table[int(g)] = {'cm': (r['height'] * 100).reshape(21, 33).tolist(), 'kg': r['mass'].reshape(21, 33).tolist()}
 # 기본 범위보다 무거운 몸: 몸무게 값은 WMAX에서 멈추고, 허리·배·엉덩이·허벅지·가슴을 키워서(E) 몸무게를 맞춘다
 WMAX = 1.1; ES = np.linspace(0, 2, 9)
@@ -43,7 +50,7 @@ table2 = {}
 for g in G:
     hh, ee = np.meshgrid(hs, ES, indexing='ij'); k = hh.size
     loc = {LOCALS[name]: torch.tensor(ee.ravel() * f) for name, f in EXTRA[int(g)].items()}
-    o = m(phenotype_kwargs={'gender': torch.full((k,), g), 'age': torch.full((k,), AGE), 'proportions': torch.full((k,), PROP), 'height': torch.tensor(hh.ravel()), 'weight': torch.full((k,), WMAX)}, local_changes_kwargs=loc)
+    o = m(phenotype_kwargs={'gender': torch.full((k,), g), 'age': torch.full((k,), AGE), 'proportions': torch.full((k,), PROP), 'height': torch.tensor(hh.ravel()), 'weight': torch.full((k,), WMAX)}, local_changes_kwargs=korean(g, k, loc))
     r = a(o['rest_vertices']); table2[int(g)] = {'cm': (r['height'] * 100).reshape(21, 9).tolist(), 'kg': r['mass'].reshape(21, 9).tolist()}
 data = np.concatenate([np.stack(grid), np.stack(deltas)]).astype(np.float32)
 data.tofile(f'{out_dir}/body.bin'); m.faces.numpy().astype(np.uint16).tofile(f'{out_dir}/faces.bin')
