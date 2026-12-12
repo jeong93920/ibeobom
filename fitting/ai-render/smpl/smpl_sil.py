@@ -61,29 +61,7 @@ def forward(M, beta, pose=None, hs=None):
         G.append(T if i == 0 else G[M['par'][i]] @ T)
     G = torch.stack([g - torch.cat([torch.zeros(4, 3, dtype=v.dtype), (g @ torch.cat([J[i], torch.zeros(1, dtype=v.dtype)]))[:, None]], 1) for i, g in enumerate(G)])
     T = torch.einsum('vj,jab->vab', M['W'], G)
-    v = torch.einsum('vab,vb->va', T, torch.cat([v, torch.ones(len(v), 1, dtype=v.dtype)], 1))[:, :3]
-    return curl_hands(M, v) if CURL else v
-
-# 손: SMPL에는 손가락 관절이 없어 손가락이 쫙 펴져 있다. 마네킹 손처럼 손가락을 손바닥 쪽으로 살짝 말아 준다.
-# 손 관절(22, 23)보다 KNUCK 만큼 앞부터 손가락 길이를 따라 일정하게 굽힌다 (끝으로 갈수록 많이, 원호를 따라).
-CURL, KNUCK, KAPPA, SQUEEZE = True, 0.015, 7.0, 0.35  # KAPPA: 1m당 굽는 각(라디안), 손가락 8cm면 끝이 약 30도. SQUEEZE: 손가락 사이를 모으는 정도
-def curl_hands(M, v):
-    J = M['J'] @ v; out = v.clone()
-    for wr, hd in [(20, 22), (21, 23)]:
-        w = M['W'][:, hd]; sel = w > 0.3
-        d = J[hd] - J[wr]; d = d / d.norm()
-        P = v[sel] - J[hd]; P = P - (P @ d)[:, None] * d  # 손 방향을 뺀 퍼짐으로 손바닥 두께 방향을 찾는다
-        n = torch.linalg.eigh(P.T @ P)[1][:, 0]
-        n = n - (n @ d) * d; n = n / n.norm()
-        if n[0] * (0 - J[hd][0]) < 0: n = -n  # 손바닥은 몸(허벅지) 쪽을 본다
-        a = torch.linalg.cross(d, n)
-        o0 = J[hd] + KNUCK * d
-        r = v - o0; s, h, t = r @ d, r @ n, r @ a
-        sp = s.clamp(min=0); phi = KAPPA * sp; R = 1 / KAPPA - h
-        t = t * (1 - SQUEEZE * (s / 0.03).clamp(0, 1))  # 손가락끼리 붙인다 (마네킹 손처럼, 벌어진 갈퀴 모양이 안 되게)
-        new = o0 + (torch.where(s > 0, R * torch.sin(phi), s))[:, None] * d + (torch.where(s > 0, 1 / KAPPA - R * torch.cos(phi), h))[:, None] * n + t[:, None] * a
-        out = out + w[:, None] * (new - v) * (w[:, None] > 0.3)
-    return out
+    return torch.einsum('vab,vb->va', T, torch.cat([v, torch.ones(len(v), 1, dtype=v.dtype)], 1))[:, :3]
 
 def height_mass(M, v):
     a, b, c = v[M['f'][:, 0]], v[M['f'][:, 1]], v[M['f'][:, 2]]
@@ -121,6 +99,8 @@ def pose_mannequin():
     p[13] = torch.tensor([0, 0, -d(15)]); p[14] = torch.tensor([0, 0, d(15)])
     p[16] = torch.tensor([0, -d(8), -d(63)]); p[17] = torch.tensor([0, d(8), d(63)])
     p[18, 1], p[19, 1] = d(-8), d(8)     # 팔꿈치 살짝
+    # 손: SMPL은 손가락 마디가 없어 손 관절(22, 23)을 손바닥 쪽으로 20도 굽힌다. 쫙 편 손이 힘 뺀 손처럼 보인다
+    p[22] = torch.tensor([0, 0, -d(20)]); p[23] = torch.tensor([0, 0, d(20)])
     return p
 
 def render(M, v, out):

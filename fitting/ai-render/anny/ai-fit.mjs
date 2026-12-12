@@ -18,6 +18,17 @@ if (!existsSync(`${base}-parts.png`)) {
   if (SMPL) execFileSync(process.env.PY || 'python3', ['../smpl/smpl_sil.py', sex, cm, kg, base], { stdio: ['ignore', 'inherit', 'ignore'] });
   else execFileSync('node', ['silhouette.mjs', sex === 'm' ? '0' : '1', cm, kg, base]);
 }
+// --shade: 초록 윤곽 대신 SMPL 몸을 회색으로 그린 3D 그림을 주고 그 자세 그대로 마네킹 사진으로 다시 그리게 한다.
+// 팔 벌린 각도·어깨 높이·손 모양이 처음부터 몸과 맞아서, 뒤에서 억지로 늘릴 곳이 줄어든다
+const SHADE = process.argv.includes('--shade');
+if (SHADE && !existsSync(`${base}-raw.png`)) {
+  await gen({
+    images: [`${base}-shade.png`, `../v2-${sex}-beige.png`], out: `${base}-raw.png`,
+    prompt: `The first image is a plain gray 3D render of a ${cm} cm, ${kg} kg ${sex === 'm' ? 'man' : 'woman'} standing in a relaxed pose. Keep EXACTLY its pose, outline and size in the frame: the same head size and position, the same shoulder line, the same angle of the arms away from the torso, the same hand position and the same width at every height (shoulders, arms, chest, belly, waist, hips, thighs, calves). Do not slim, idealize or re-pose anything.
+The second image shows the visual style only (ignore its body shape and pose).
+Repaint the first image as a photorealistic product photo of a retail display ${sex === 'm' ? 'male' : 'female'} mannequin with exactly that body and pose: smooth seamless matte light-beige fiberglass, featureless egg-shaped head with no face, no ears, no hair, ${sex === 'm' ? 'no nipples' : 'smooth molded chest with no nipples'}, relaxed hands with the fingers together, both feet flat on the floor. Soft even studio lighting, plain light-gray background, soft floor shadow. No clothes, no stand, no text.`,
+  });
+}
 if (!existsSync(`${base}-raw.png`)) {
   await gen({
     images: [`${base}-mask.png`, STYLE[sex]], out: `${base}-raw.png`,

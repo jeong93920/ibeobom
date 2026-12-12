@@ -10,7 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FIT = os.path.join(HERE, '..', 'anny', 'fit-smpl')
 OUT = os.path.join(HERE, 'web')
 # 성별마다 마른 사진(a)과 통통한 사진(b). 화면에서는 지금 몸의 BMI로 둘을 섞는다
-BASE = [('f', 'a', 'f160-55', 160, 55), ('f', 'b', 'f160-75', 160, 75), ('m', 'a', 'm175-70', 175, 70), ('m', 'b', 'm175-95', 175, 95)]
+BASE = [('f', 'a', 'f160-55s', 160, 55), ('f', 'b', 'f160-75s', 160, 75), ('m', 'a', 'm175-70s', 175, 70), ('m', 'b', 'm175-95s', 175, 95)]  # s: SMPL 3D 그림을 마네킹 사진으로 다시 그린 것 (ai-fit --shade)
 Wd, Hd, PX = 768, 1344, 1344 / 2.0  # smpl_sil.render 과 같은 화면 (1344px = 2m, 발바닥 y=1290)
 
 def is_fig(a):  # 살구색 마네킹 (ai-fit.mjs 와 같은 기준)
@@ -119,6 +119,20 @@ def cut_hands(M, v, name, sex, ab):
                      'm': float(scale), 'ang': float(np.arctan2(-dpx[1], dpx[0]))}  # 위가 + 인 화면 각도
     return out
 
+def head_profile(M, v, fig, sx, sy, n=40):
+    # 사진 속 달걀 머리의 높이별 반폭(m). 사진 보기에서 SMPL 머리가 이 폭을 넘지 않게 좁혀 귀가 튀어나오지 않게 한다
+    hv = M['W'][:, 15].numpy() > 0.9
+    top, bot = v[hv, 1].max(), v[hv, 1].min(); cxp = int(round(sx[hv].mean()))
+    out = []
+    for t in np.linspace(0, 1, n):
+        row = int(round(1290 - ((top - t * (top - bot)) - v[:, 1].min()) * PX))
+        r = fig[row]; l = cxp; rr = cxp
+        if not r[cxp]: out.append(0.0); continue
+        while l > 0 and r[l - 1]: l -= 1
+        while rr < len(r) - 1 and r[rr + 1]: rr += 1
+        out.append(round(float((rr - l + 1) / 2 / PX), 4))
+    return {'H': float(top - bot), 'hw': out}
+
 meta = {}
 for sex, ab, name, cm, kg in BASE:
     M = S.load(sex); beta, h, m = S.fit(M, cm, kg)
@@ -140,7 +154,10 @@ for sex, ab, name, cm, kg in BASE:
         photo, spots = soften_nipples(photo, fig); print('  가슴 점 지움', spots)
     bg = np.median(photo[~fig & (np.arange(Hd)[:, None] < 200)], 0)
     Image.fromarray(bleed(photo, fig)).save(os.path.join(OUT, f'{sex}-{ab}-photo.png'))
-    meta.setdefault(sex, {})[ab] = {'bmi': round(kg / (cm / 100) ** 2, 2), 'bg': bg.astype(int).tolist(), 'hands': cut_hands(M, v, name, sex, ab)}
+    meta.setdefault(sex, {})[ab] = {'bmi': round(kg / (cm / 100) ** 2, 2), 'bg': bg.astype(int).tolist(), 'hands': cut_hands(M, v, name, sex, ab),
+                                    'head': head_profile(M, v, is_fig(photo), sx, sy)}
+    W15 = M['W'][:, 15].numpy(); hv = np.nonzero(W15 > 0.05)[0]
+    meta[sex]['head_v'] = hv.tolist(); meta[sex]['head_w'] = W15[hv].round(3).tolist()
     am = M['W'].numpy().argmax(1)  # 사진에서 따로 붙이는 손·발 쪽 정점 (자른 선 너머만 화면에서 숨긴다)
     meta[sex]['limb_v'] = {k: np.nonzero(np.isin(am, j))[0].tolist() for k, j in {'L': [18, 20, 22], 'R': [19, 21, 23], 'FL': [4, 7, 10], 'FR': [5, 8, 11]}.items()}
     print(f'{sex}-{ab} {name}: 윤곽 일치 {iou * 100:.1f}% (사진 맞출 때 윤곽 대비), 사진 몸 {fig.mean() * 100:.1f}%, 배경색 {bg.astype(int).tolist()}')
