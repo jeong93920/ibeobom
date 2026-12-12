@@ -43,6 +43,7 @@
 - [데일리 스탠드업](docs/standup.md)
 - [주간 회고](docs/retro.md)
 - [도전과 해결 기록](docs/challenges.md)
+- [발표 준비 체크리스트](docs/presentation.md)
 
 ## 실행 방법
 
