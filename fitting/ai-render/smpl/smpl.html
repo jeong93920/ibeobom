@@ -67,10 +67,11 @@ const HEAD = { key: 'head', label: '머리 크기', unit: '%' };
 const SLX = {
   m: [R(bs('m', 'shoulder'), -4, 4), R(bs('m', 'chest'), -8, 10), R(WAIST, -10, 15), R(bs('m', 'belly'), -6, 10), R(bs('m', 'hip'), -6, 8),
       R(LEGW, -15, 80), R(bs('m', 'arm'), -4, 5), R(bs('m', 'leg'), -5, 5), R(HEAD, -10, 10)],
-  // 여자: 골반 너비, 엉덩이 볼륨 따로. 여자는 골반이 원래 넓어서 다리 굵기를 +60%까지만 (+80%면 엉덩이가 127cm까지 커졌다)
+  // 여자: 골반 너비 따로. 다리는 -30%까지 가늘게 (허벅지 사이가 벌어진다). 여자는 골반이 원래 넓어서 다리 굵기를 +60%까지만 (+80%면 엉덩이가 127cm까지 커졌다)
   f: [R(bs('f', 'shoulder'), -3, 3), R(WAIST, -8, 12), R(bs('f', 'belly'), -5, 8), R(bs('f', 'hipw'), -3, 4),
-      R(bs('f', 'butt'), -2, 3), R(LEGW, -15, 60, '허벅지·다리'), R(bs('f', 'arm'), -3, 4, '팔뚝'), R(bs('f', 'leg'), -5, 5), R(HEAD, -10, 10)],
+      R(LEGW, -30, 60, '허벅지·다리'), R(bs('f', 'arm'), -3, 4, '팔뚝'), R(bs('f', 'leg'), -5, 5), R(HEAD, -10, 10)],
 };
+const STYLE_K = Number(new URLSearchParams(location.search).get('style') ?? 1); // 여자 기본 몸매 세기 (비교용으로 주소에 ?style=0)
 const SKIN = [['#f5dcc9', '밝은'], ['#ecc7a8', '약간 밝은'], ['#ddb08e', '중간'], ['#c8946f', '약간 어두운'], ['#a46d4b', '구릿빛'], ['#6f4632', '어두운']];
 const state = { sex: 'm', cm: 175, kg: 70, skin: SKIN[1][0], green: false, p: {} };
 
@@ -122,7 +123,7 @@ function blend() {
   const H = y1 - y0; // 세부 체형 전의 키: 굵기는 이 키 기준으로 맞춘다
   if (P.head) { const wk = hs * P.head / 100, o = (NB + 1) * S; for (let i = 0; i < S; i++) pos[i] += wk * D[o + i]; }
   // 여자 기본 몸매: 키·몸무게는 그대로, 가슴은 조금 크게, 허리는 잘록하게, 골반·엉덩이는 둥글게
-  if (state.sex === 'f') { const o = PARTS.style_f * S, F = PD.f; for (let i = 0; i < S; i++) pos[i] += F[o + i]; }
+  if (state.sex === 'f') { const o = PARTS.style_f * S, F = PD.f, a = STYLE_K; for (let i = 0; i < S; i++) pos[i] += a * F[o + i]; }
   const vref = volume(pos), href = (() => { let a = Infinity, b = -Infinity; for (let i = 1; i < S; i += 3) { a = Math.min(a, pos[i]); b = Math.max(b, pos[i]); } return b - a; })(); // 세부 체형 전 몸 (몸무게 비교용)
   const PP = PD[state.sex]; for (const x of BSX[state.sex]) { const v = (P[x.key] || 0) / x.bstep; if (!v || x.key === 'thigh' || x.key === 'waist') continue; const o = x.n * S; for (let i = 0; i < S; i++) pos[i] += v * PP[o + i]; }
   base.set(pos);
@@ -149,7 +150,7 @@ function blend() {
     const rb = bin(yref, y0), R = 0.5 * Math.max(sl.hi[rb] - sl.lo[rb], 0.04), above = prof !== undefined;
     for (let i = 0; i < NV; i++) { const wr = w(i, r); if (!wr) continue; const y = base[i * 3 + 1]; let b = bin(y, y0); if (above && b > rb) b = rb;
       const dx = pos[i * 3] - sl.cx[b], dz = pos[i * 3 + 2] - sl.cz[b], d = Math.hypot(dx, dz), cap = d > R ? R / d : 1;
-      const k = s * wr * (Math.sign(dx) === side ? 1 : 0.5) * (prof ? prof(y) : 1) * cap; pos[i * 3] += dx * k; pos[i * 3 + 2] += dz * k; } };
+      const k = s * wr * (Math.sign(dx) === side ? 1 : s < 0 ? 1.4 : 0.5) * (prof ? prof(y) : 1) * cap; pos[i * 3] += dx * k; pos[i * 3 + 2] += dz * k; } };
   if (P.legW) { limb(0, P.legW / 100, Y(L.thigh), legf); limb(1, P.legW / 100, Y(L.thigh), legf);
     // 허벅지가 굵어지면 엉덩이·골반도 조금 (가랑이 높이에서 가장 크게, 바지 허리 높이에서 0 → 허리둘레는 그대로)
     const yw = Y(L.waist), ycr = Y(L.crotch), kh = 0.5 * P.legW / 100;
@@ -171,6 +172,14 @@ function blend() {
 
   // 허리·다리를 직접 바꾼 양을 이웃 점끼리 고르게 퍼뜨린다 (띠나 부위 경계에 턱이 생기지 않게). 체형값으로 바꾼 부분은 원래 매끄러워서 건드리지 않는다
   if (P.waistD || P.legW) { smoothDelta(pos, base, 12); }
+  // 여자 골반·허벅지 위쪽 라인 다듬기: SMPL 여자 몸은 아랫배에 가로 주름, 허리→골반에 턱, 가랑이 바로 아래 허벅지 안쪽이 오목하다.
+  // 그 부분만 모양을 거의 그대로 두는 방식(Taubin)으로 매끄럽게 펴서 오목한 곳을 채우고 라인을 잇는다
+  if (state.sex === 'f') {
+    const yc = Y(L.crotch), yw = Y(L.waist) + 0.03 * H, ylo = yc - 0.13 * H, m = new Float32Array(NV);
+    for (let i = 0; i < NV; i++) { const y = pos[i * 3 + 1]; const a = Math.min(1, Math.max(0, (y - ylo) / (0.05 * H))), b = Math.min(1, Math.max(0, (yw - y) / (0.04 * H)));
+      m[i] = Math.min(1, w(i, 0) + w(i, 1) + w(i, 4)) * (1 - Math.max(w(i, 7), w(i, 8))) * a * a * (3 - 2 * a) * b * b * (3 - 2 * b); }
+    taubin(pos, m, 14);
+  }
   // 키는 입력값 그대로 (전체 크기로 맞춘다)
   let minY = Infinity, maxY = -Infinity, cx = 0; for (let i = 0; i < S; i += 3) { minY = Math.min(minY, pos[i + 1]); maxY = Math.max(maxY, pos[i + 1]); cx += pos[i]; } cx /= NV;
   const k = state.cm / 100 / (maxY - minY), kw = state.cm / 100 / H, p = geo.attributes.position.array;
@@ -196,6 +205,17 @@ function smoothDelta(pos, base, iters) {
     dl.set(dl2);
   }
   for (let i = 0; i < S; i++) pos[i] = base[i] + dl[i];
+}
+// 모양은 거의 그대로 두고 울퉁불퉁한 것만 편다 (한 번 줄이고 한 번 되돌려서 전체가 쪼그라들지 않는다). m은 정점마다 0~1 세기
+const tp = new Float32Array(S);
+function taubin(pos, m, iters) {
+  for (let it = 0; it < iters * 2; it++) {
+    const lam = it % 2 ? -0.53 : 0.5;
+    for (let i = 0; i < NV; i++) { const a = NBR.off[i], b = NBR.off[i + 1], k = lam * m[i]; if (!k) { tp[i * 3] = pos[i * 3]; tp[i * 3 + 1] = pos[i * 3 + 1]; tp[i * 3 + 2] = pos[i * 3 + 2]; continue; }
+      let x = 0, y = 0, z = 0; for (let q = a; q < b; q++) { const j = NBR.idx[q] * 3; x += pos[j]; y += pos[j + 1]; z += pos[j + 2]; } const n = b - a;
+      tp[i * 3] = pos[i * 3] + k * (x / n - pos[i * 3]); tp[i * 3 + 1] = pos[i * 3 + 1] + k * (y / n - pos[i * 3 + 1]); tp[i * 3 + 2] = pos[i * 3 + 2] + k * (z / n - pos[i * 3 + 2]); }
+    pos.set(tp);
+  }
 }
 function cutZ(v, y) { const z = []; for (let i = 0; i < NV; i++) if (w(i, 4) > 0.5 && Math.abs(v[i * 3 + 1] - y) < 0.008) z.push(v[i * 3 + 2]); return z.length ? z : [0]; }
 
