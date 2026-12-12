@@ -52,6 +52,8 @@ create table public.products (
   cutout_image_path text,
   options jsonb not null default '[]'::jsonb,
   size_table jsonb,
+  -- pending: 링크만 받아 상품 번호만 아는 상태(정보 대기 중), ready: 이름·이미지·실측표까지 있음
+  info_status text not null default 'ready' check (info_status in ('pending', 'ready')),
   updated_at timestamptz default now(),
   unique (shop, shop_product_id)
 );
