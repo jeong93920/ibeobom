@@ -4,5 +4,8 @@
   "workspaces": [
     "shared",
     "web"
-  ]
+  ],
+  "scripts": {
+    "test:parser": "node --test --no-warnings 'server/parser/*.test.ts'"
+  }
 }
