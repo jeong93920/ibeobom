@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>AI 렌더 시험 비교</title>
+<link rel="icon" href="data:,">
+<style>
+  body { font-family: -apple-system, 'Apple SD Gothic Neo', sans-serif; margin: 24px; color: #222; background: #fafafa; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 32px 0 8px; }
+  p.note { color: #666; font-size: 13px; margin: 4px 0 12px; }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+  figure { margin: 0; background: #fff; border: 1px solid #e3e3e3; border-radius: 8px; padding: 8px; }
+  figure img, figure canvas { display: block; height: 420px; width: auto; }
+  figcaption { font-size: 12px; color: #555; margin-top: 6px; max-width: 240px; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .controls button { border: 1px solid #ccc; background: #fff; border-radius: 16px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
+  .controls button.on { background: #222; color: #fff; border-color: #222; }
+  table { border-collapse: collapse; font-size: 13px; background: #fff; }
+  td, th { border: 1px solid #e3e3e3; padding: 6px 10px; text-align: left; }
+</style>
+</head>
+<body>
+<h1>AI 렌더 시험 (Gemini 2.5 Flash Image, Vertex AI)</h1>
+<p class="note">옷마다 한 번씩 마네킹에 입혀 두고, 원래 마네킹과 달라진 부분만 잘라 옷 레이어로 씁니다. 아래 갈아입히기는 API를 다시 부르지 않고 브라우저에서 레이어만 겹친 결과입니다.</p>
+
+<h2>1. 갈아입히기 (미리 렌더한 레이어 겹치기)</h2>
+<div class="controls" id="controls"></div>
+<div class="row">
+  <figure><canvas id="stage"></canvas><figcaption>레이어 겹친 결과 (즉시 바뀜)</figcaption></figure>
+  <figure><img src="combo-waffle-cinch.png"><figcaption>참고: 와플 상의 + 신치백 바지를 한 번에 생성한 것. 겹치기 결과와 비교용</figcaption></figure>
+  <figure><iframe src="http://127.0.0.1:5174/" style="width:360px;height:420px;border:0"></iframe><figcaption>지금 방식 (2D 겹치기 데모)</figcaption></figure>
+</div>
+
+<h2>2. 상품 사진과 렌더 결과</h2>
+<div class="row" id="pairs"></div>
+
+<h2>3. 시간과 비용</h2>
+<table id="cost"></table>
+<p class="note">비용은 Vertex AI 공개 단가 기준 추정치입니다. 출력 이미지 1장 1,290토큰, 출력 100만 토큰당 $30 → 장당 약 $0.039 (약 55원).</p>
+
+<script>
+const ITEMS = [
+  { key: 'waffle', cat: 'top', name: '와플 버튼 긴소매 (무신사, 모델컷 입력)', src: 'https://image.msscdn.net/images/goods_img/20220830/2754627/2754627_1_500.jpg' },
+  { key: 'crew', cat: 'top', name: '크루넥 긴소매 (무신사, 모델컷만 있음)', src: 'https://image.msscdn.net/images/goods_img/20200514/1446348/1446348_17049484666627_500.jpg' },
+  { key: 'cinch', cat: 'bottom', name: '신치백 워시드 팬츠 (29CM)', src: 'https://img.29cm.co.kr/item/202611/11f1e3e1e29b215aaa2d753fa639a778.jpg' },
+  { key: 'calf', cat: 'bottom', name: '카프 셔링 데님 (29CM)', src: 'https://img.29cm.co.kr/item/202509/11f0936c94fee886be1789743232b3a9.jpg' },
+];
+const load = (src) => new Promise((ok, no) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = no; i.src = src; });
+function pixels(img) {
+  const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const x = c.getContext('2d'); x.drawImage(img, 0, 0); return x.getImageData(0, 0, c.width, c.height);
+}
+// 초록 마네킹에 입힌 렌더에서 옷만 남긴다: 배경과 같은 픽셀, 초록(마네킹과 그 그림자) 픽셀을 빼고 남은 것이 옷
+function extractLayer(base, dressed) {
+  const { width: w, height: h } = base; const a = base.data, b = dressed.data;
+  const isGreen = (r, g, bb) => g > r * 1.12 && g > bb * 1.12 && g - Math.max(r, bb) > 18;
+  const m = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    const r = b[i*4], g = b[i*4+1], bb = b[i*4+2];
+    const d = Math.max(Math.abs(a[i*4]-r), Math.abs(a[i*4+1]-g), Math.abs(a[i*4+2]-bb));
+    m[i] = d > 30 && !isGreen(r, g, bb) ? 1 : 0;
+  }
+  let cur = m;
+  for (let pass = 0; pass < 2; pass++) {
+    const out = new Uint8Array(w * h);
+    for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
+      let s = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) s += cur[(y+dy)*w + x+dx];
+      out[y*w+x] = s >= 13 ? 1 : 0;
+    }
+    cur = out;
+  }
+  const img = new ImageData(w, h);
+  for (let i = 0; i < w * h; i++) {
+    const r = b[i*4], bb = b[i*4+2];
+    img.data[i*4] = r; img.data[i*4+2] = bb;
+    img.data[i*4+1] = Math.min(b[i*4+1], Math.max(r, bb) + 6); // 가장자리 초록 번짐 제거
+    img.data[i*4+3] = cur[i] ? 255 : 0;
+  }
+  const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(img, 0, 0);
+  const soft = document.createElement('canvas'); soft.width = w; soft.height = h;
+  const sx = soft.getContext('2d'); sx.filter = 'blur(0.8px)'; sx.drawImage(c, 0, 0);
+  soft.mask = cur; soft.w = w; soft.h = h;
+  return soft;
+}
+// 상의를 바지 위로 꺼내 입은 경우: 상의 밑단(가운데 기준)보다 위에 있는 바지 픽셀은 가린다
+function clipUnder(bottom, top) {
+  const { w, h } = top; const cx = Math.round(w / 2);
+  let hem = 0; for (let y = 0; y < h; y++) if (top.mask[y*w + cx]) hem = y;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'); x.drawImage(bottom, 0, 0); x.clearRect(0, 0, w, hem - 4);
+  return c;
+}
+(async () => {
+  const BODIES = [
+    { key: 'std', name: '기본 마네킹', beige: 'base-beige.png', green: 'base-green.png', layer: (k) => `green-${k}.png` },
+    { key: 'photo', name: '사진 기반 (배 나온 남성)', beige: 'mq-photo-d-beige.png', green: 'mq-photo-d-green.png', layer: (k) => `mq-photo-d-${k}.png` },
+    { key: 'input', name: '입력 기반 (158cm 통통 여성)', beige: 'mq-input-a-beige.png', green: 'mq-input-a-green.png', layer: (k) => `mq-input-a-${k}.png` },
+  ];
+  const bodies = {};
+  for (const b of BODIES) {
+    const base = pixels(await load(b.green));
+    const layers = {};
+    for (const it of ITEMS) layers[it.key] = extractLayer(base, pixels(await load(b.layer(it.key))));
+    bodies[b.key] = { img: await load(b.beige), layers, w: base.width, h: base.height };
+  }
+  let body = 'std';
+  const stage = document.getElementById('stage');
+  const worn = { top: 'waffle', bottom: 'cinch' };
+  function draw() {
+    const B = bodies[body]; stage.width = B.w; stage.height = B.h;
+    const x = stage.getContext('2d'); x.drawImage(B.img, 0, 0);
+    if (worn.bottom) x.drawImage(worn.top ? clipUnder(B.layers[worn.bottom], B.layers[worn.top]) : B.layers[worn.bottom], 0, 0);
+    if (worn.top) x.drawImage(B.layers[worn.top], 0, 0);
+    document.querySelectorAll('#controls button[data-cat]').forEach((btn) => btn.classList.toggle('on', worn[btn.dataset.cat] === btn.dataset.key));
+    document.querySelectorAll('#controls button[data-body]').forEach((btn) => btn.classList.toggle('on', btn.dataset.body === body));
+  }
+  const ctl = document.getElementById('controls');
+  for (const b of BODIES) {
+    const btn = document.createElement('button'); btn.textContent = b.name; btn.dataset.body = b.key;
+    btn.onclick = () => { body = b.key; draw(); };
+    ctl.append(btn);
+  }
+  ctl.append(document.createElement('br'));
+  for (const it of ITEMS) {
+    const btn = document.createElement('button'); btn.textContent = it.name.split(' (')[0]; btn.dataset.key = it.key; btn.dataset.cat = it.cat;
+    btn.onclick = () => { worn[it.cat] = worn[it.cat] === it.key ? null : it.key; draw(); };
+    ctl.append(btn);
+  }
+  draw();
+
+  const pairs = document.getElementById('pairs');
+  for (const it of ITEMS) {
+    pairs.insertAdjacentHTML('beforeend', `<figure><img src="${it.src}" style="height:220px"><img src="dressed-${it.key}.png" style="height:420px"><figcaption>${it.name}</figcaption></figure>`);
+  }
+
+  const log = (await (await fetch('log.tsv')).text()).trim().split('\n').map((l) => l.split('\t'))
+    .filter((r) => /dressed|green-|combo|mq-/.test(r[2]));
+  const t = document.getElementById('cost');
+  t.innerHTML = '<tr><th>결과</th><th>걸린 시간</th><th>입력 토큰</th><th>출력 토큰</th><th>추정 비용</th></tr>' +
+    log.map((r) => `<tr><td>${r[2]}</td><td>${r[3]}초</td><td>${r[4]}</td><td>${r[5]}</td><td>약 ${Math.round((r[4]*0.3/1e6 + r[5]*30/1e6) * 1450)}원</td></tr>`).join('');
+})();
+</script>
+</body>
+</html>

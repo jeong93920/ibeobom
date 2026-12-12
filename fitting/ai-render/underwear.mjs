@@ -1,0 +1,5 @@
+import { gen } from './gen.mjs';
+const keep = 'Keep the mannequin pose, body shape, silhouette, size, position in the frame, camera angle, lighting and white background EXACTLY the same, pixel-aligned. Change nothing else.';
+const color = 'plain light nude-beige (#E6D3BE), matte thick cotton, no lace, no logos';
+await gen({ images: ['base-beige.png'], prompt: `Edit this mannequin for a family-friendly clothing website. Make the chest completely smooth and abstract (no nipples at all). Dress it in modest basic underwear in ${color}: a thick padded sports bra top with smooth molded cups (no nipple shape, no visible contours), and modest boy-short style underwear shorts with a flat smooth front and full coverage (no crotch contour or cameltoe, like loose shorts). ${keep}`, out: 'uw-female2.png' });
+await gen({ images: ['mq-photo-b-beige.png'], prompt: `Edit this male mannequin for a family-friendly clothing website. Make the chest completely smooth and abstract (no nipples at all). Dress it only in modest boxer shorts in ${color}, slightly loose, with a flat smooth front (no bulge, no contour). No top. ${keep}`, out: 'uw-male2.png' });
