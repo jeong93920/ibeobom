@@ -26,12 +26,13 @@
     <label class="row"><span>키</span><input id="hr" type="range" min="140" max="200" step="1" value="175"><span><input id="hn" type="number" value="175"> cm</span></label>
     <label class="row"><span>몸무게</span><input id="wr" type="range" min="35" max="140" step="1" value="70"><span><input id="wn" type="number" value="70"> kg</span></label>
     <p class="note" id="info"></p>
-    <h2>세부 체형 <small style="font-weight:400;color:#777">가운데가 그 키·몸무게의 보통 몸</small></h2>
+    <h2>세부 체형 <small style="font-weight:400;color:#777">하나를 움직이면 그 부위만 바뀝니다</small></h2>
     <div id="parts"></div>
+    <p class="note" id="size" style="color:#333"></p>
     <button id="reset" style="margin-top:6px;border:1px solid #ccc;background:#fff;padding:6px 10px;cursor:pointer;font:inherit;font-size:12px">세부 체형 초기화</button>
     <h2>보기</h2>
     <div class="seg" id="look"><button data-m="beige">마네킹</button><button data-m="human">사람</button><button data-m="green">초록 (옷 입히기용)</button></div>
-    <p class="note">몸 모양: 키·몸무게에서 가장 흔한 SMPL 몸 (실제 사람 스캔으로 만든 모델). 머리는 한국인 평균(키의 1/7.25), 다리는 키의 47%로 맞췄습니다. 세부 체형을 바꿔도 키는 그대로입니다.</p>
+    <p class="note">몸 모양: 키·몸무게에서 가장 흔한 SMPL 몸 (실제 사람 스캔으로 만든 모델). 머리는 한국인 평균(키의 1/7.25), 다리는 키의 약 47%로 맞췄습니다. 세부 체형은 그 부위만 직접 늘리고 줄이며, 키는 그대로입니다 (다리를 늘리면 윗몸이 그만큼 위아래로 짧아지고, 굵기는 그대로).</p>
     <p class="note" id="perf"></p>
   </div>
   <div id="view"></div>
@@ -44,9 +45,20 @@ const FACES = new Uint16Array(await (await fetch('web/faces.bin')).arrayBuffer()
 const NV = T.nv, S = NV * 3, NB = T.nb;
 const DATA = {}; // 성별마다 [기본 몸, 체형 방향 NB개, 머리 방향] (마네킹 자세로 미리 돌려 둔 것)
 for (const s of ['m', 'f']) DATA[s] = new Float32Array(await (await fetch(`web/${s}.bin`)).arrayBuffer());
-const PARTS = await (await fetch('web/parts.json')).json(); // 부위만 바뀌는 방향 (키·다른 부위 치수는 그대로)
-const PD = {}; for (const s of ['m', 'f']) PD[s] = new Float32Array(await (await fetch(`web/${s}-parts.bin`)).arrayBuffer());
-const SL = [...PARTS.sliders, { key: 'head', label: '머리 크기', step: 4, unit: '%' }];
+const PARTS = await (await fetch('web/parts.json')).json();
+const REG = {}; for (const s of ['m', 'f']) REG[s] = new Uint8Array(await (await fetch(`web/${s}-regions.bin`)).arrayBuffer());
+const NR = PARTS.regions.length; // 0 다리왼 1 다리오른 2 팔왼 3 팔오른 4 몸통 5 쇄골왼 6 쇄골오른 7 팔전체왼 8 팔전체오른 9 다리전체
+// 세부 체형: 슬라이더마다 그 부위만 직접 바꾼다. 값은 실제 cm나 % 그대로
+const SL = [
+  { key: 'shoulder', label: '어깨 넓이', min: -4, max: 8, step: 0.5, unit: 'cm' },
+  { key: 'torso', label: '몸통 두께', min: -4, max: 10, step: 0.5, unit: 'cm' },
+  { key: 'waist', label: '허리둘레', min: -10, max: 30, step: 1, unit: 'cm' },
+  { key: 'belly', label: '배', min: -3, max: 12, step: 0.5, unit: 'cm' },
+  { key: 'leg', label: '다리 굵기', min: -15, max: 80, step: 1, unit: '%' },
+  { key: 'arm', label: '팔 두께', min: -15, max: 60, step: 1, unit: '%' },
+  { key: 'head', label: '머리 크기', min: -12, max: 12, step: 1, unit: '%' },
+  { key: 'legLen', label: '다리 길이', min: -6, max: 8, step: 0.5, unit: 'cm' },
+];
 const state = { sex: 'm', cm: 175, kg: 70, look: 'beige', p: Object.fromEntries(SL.map((x) => [x.key, 0])) };
 
 // 키·몸무게 → 체형값: 5cm·5kg 간격 표를 이어서 읽는다
@@ -58,20 +70,116 @@ function lookup() {
   return { beta: Array.from({ length: NB }, (_, k) => mix((p, q) => tab.beta[p][q][k])), hs: mix((p, q) => tab.hs[p][q]) };
 }
 
-const pos = new Float32Array(S);
-let lastBeta = null;
-function blend() {
-  const D = DATA[state.sex], { beta, hs } = lookup(); lastBeta = beta;
-  pos.set(D.subarray(0, S));
-  const c = [...beta, hs * (1 + state.p.head * 0.04) - 1]; // 머리 크기 슬라이더 1단계 = 4%
-  for (let k = 0; k < c.length; k++) { const w = c[k]; if (!w) continue; const o = (k + 1) * S; for (let i = 0; i < S; i++) pos[i] += w * D[o + i]; }
-  const P = PD[state.sex]; PARTS.sliders.forEach((x, n) => { const w = state.p[x.key]; if (!w) return; const o = n * S; for (let i = 0; i < S; i++) pos[i] += w * P[o + i]; });
-  // 키는 입력값 그대로 (머리를 키우거나 근사로 생긴 오차를 전체 크기로 맞춘다)
-  let minY = Infinity, maxY = -Infinity, cx = 0; for (let i = 0; i < S; i += 3) { minY = Math.min(minY, pos[i + 1]); maxY = Math.max(maxY, pos[i + 1]); cx += pos[i]; } cx /= NV;
-  const k = state.cm / 100 / (maxY - minY), p = geo.attributes.position.array;
-  for (let i = 0; i < S; i += 3) { p[i] = (pos[i] - cx) * k; p[i + 1] = (pos[i + 1] - minY) * k; p[i + 2] = pos[i + 2] * k; }
-  geo.attributes.position.needsUpdate = true; geo.computeVertexNormals();
+const BIN = 0.01, NBIN = 260;
+const w = (i, r) => REG[state.sex][i * NR + r] / 255;
+// 부위 r의 높이 1cm 단면마다 중심과 좌우 끝 (비어 있는 단면은 가까운 단면으로 채우고 살짝 다듬는다)
+function slices(v, r, y0, thr = 0.5) {
+  const sx = new Float64Array(NBIN), sz = new Float64Array(NBIN), n = new Float64Array(NBIN), lo = new Float64Array(NBIN).fill(Infinity), hi = new Float64Array(NBIN).fill(-Infinity);
+  for (let i = 0; i < NV; i++) {
+    if (w(i, r) < thr) continue; const b = Math.min(NBIN - 1, Math.max(0, Math.floor((v[i * 3 + 1] - y0) / BIN)));
+    sx[b] += v[i * 3]; sz[b] += v[i * 3 + 2]; n[b]++; lo[b] = Math.min(lo[b], v[i * 3]); hi[b] = Math.max(hi[b], v[i * 3]);
+  }
+  const cx = new Float64Array(NBIN), cz = new Float64Array(NBIN), has = [];
+  for (let b = 0; b < NBIN; b++) if (n[b]) { cx[b] = sx[b] / n[b]; cz[b] = sz[b] / n[b]; has.push(b); }
+  if (!has.length) return null;
+  for (let b = 0, k = 0; b < NBIN; b++) { if (n[b]) continue; while (k < has.length - 1 && Math.abs(has[k + 1] - b) <= Math.abs(has[k] - b)) k++; cx[b] = cx[has[k]]; cz[b] = cz[has[k]]; }
+  const sm = (a) => a.map((_, b) => { let t = 0, c = 0; for (let d = -2; d <= 2; d++) if (a[b + d] !== undefined) { t += a[b + d]; c++; } return t / c; });
+  return { cx: sm(cx), cz: sm(cz), lo, hi, n, ymin: has[0], ymax: has[has.length - 1] };
 }
+const bin = (y, y0) => Math.min(NBIN - 1, Math.max(0, Math.floor((y - y0) / BIN)));
+function hull(pts) { // 줄자 둘레 = xz 단면의 볼록 껍질 둘레
+  if (pts.length < 3) return 0; pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+  for (const p of pts) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (const p of [...pts].reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  const h = lo.slice(0, -1).concat(up.slice(0, -1)); let L = 0; for (let i = 0; i < h.length; i++) { const a = h[i], b = h[(i + 1) % h.length]; L += Math.hypot(a[0] - b[0], a[1] - b[1]); } return L;
+}
+const cut = (v, r, y, side = 0) => { const out = []; for (let i = 0; i < NV; i++) if (w(i, r) > 0.5 && Math.abs(v[i * 3 + 1] - y) < 0.008 && (!side || Math.sign(v[i * 3]) === side)) out.push([v[i * 3], v[i * 3 + 2]]); return out; };
+function volume(v) { let s = 0; for (let f = 0; f < FACES.length; f += 3) { const a = FACES[f] * 3, b = FACES[f + 1] * 3, c = FACES[f + 2] * 3;
+  s += v[a] * (v[b + 1] * v[c + 2] - v[b + 2] * v[c + 1]) - v[a + 1] * (v[b] * v[c + 2] - v[b + 2] * v[c]) + v[a + 2] * (v[b] * v[c + 1] - v[b + 1] * v[c]); } return Math.abs(s / 6); }
+
+const pos = new Float32Array(S), base = new Float32Array(S);
+let lastBeta = null, M = {};
+function blend() {
+  const D = DATA[state.sex], { beta, hs } = lookup(), P = state.p, L = PARTS[state.sex]; lastBeta = beta;
+  pos.set(D.subarray(0, S));
+  const c = [...beta, hs - 1];
+  for (let k = 0; k < c.length; k++) { const wk = c[k]; if (!wk) continue; const o = (k + 1) * S; for (let i = 0; i < S; i++) pos[i] += wk * D[o + i]; }
+  let y0 = Infinity, y1 = -Infinity; for (let i = 1; i < S; i += 3) { y0 = Math.min(y0, pos[i]); y1 = Math.max(y1, pos[i]); }
+  const H = y1 - y0; // 세부 체형 전의 키: 굵기는 이 키 기준으로 맞춘다
+  if (P.head) { const wk = hs * P.head / 100, o = (NB + 1) * S; for (let i = 0; i < S; i++) pos[i] += wk * D[o + i]; }
+  base.set(pos);
+  const Y = (n) => pos[n * 3 + 1], g = (y, m, s) => Math.exp(-(((y - m) / s) ** 2) / 2);
+  const T0 = slices(pos, 4, y0), body0 = slices(pos, 4, y0, 0.3);
+
+  // 몸통 두께: 가슴 쪽만 앞뒤로 (허리 아래로 갈수록 0) → 가슴 높이에서 정확히 +값cm
+  if (P.torso) {
+    const yb = Y(L.belly), yc = Y(L.chest), bc = bin(yc, y0), d0 = Math.max(...cutZ(pos, yc)) - Math.min(...cutZ(pos, yc)), f = P.torso / 100 / d0;
+    for (let i = 0; i < NV; i++) { const wt = w(i, 4); if (!wt) continue; const y = pos[i * 3 + 1], up = Math.min(1, Math.max(0, (y - yb) / (yc - yb)));
+      const t = up * up * (3 - 2 * up), b = bin(y, y0); pos[i * 3 + 2] += (pos[i * 3 + 2] - T0.cz[b]) * f * t * wt; }
+  }
+  // 허리둘레(바지 허리): 그 높이 띠만 둥글게 → 허리 높이에서 정확히 +값cm
+  if (P.waist) {
+    const yw = Y(L.waist), c0 = hull(cut(pos, 4, yw)), f = P.waist / 100 / c0, sg = 0.045 * H;
+    for (let i = 0; i < NV; i++) { const wt = w(i, 4); if (!wt) continue; const y = pos[i * 3 + 1], b = bin(y, y0), k = f * g(y, yw, sg) * wt;
+      pos[i * 3] += (pos[i * 3] - T0.cx[b]) * k; pos[i * 3 + 2] += (pos[i * 3 + 2] - T0.cz[b]) * k; }
+  }
+  // 배: 앞쪽 가운데만 앞으로 → 배꼽 위 가장 나온 곳이 정확히 +값cm
+  if (P.belly) {
+    const yb = Y(L.belly), bb = bin(yb, y0), half = (T0.hi[bb] - T0.lo[bb]) / 2, zf = Math.max(...cutZ(pos, yb)) - T0.cz[bb];
+    for (let i = 0; i < NV; i++) { const wt = w(i, 4); if (!wt) continue; const y = pos[i * 3 + 1], b = bin(y, y0);
+      const fz = Math.min(1, Math.max(0, (pos[i * 3 + 2] - T0.cz[b]) / zf)), fx = g(pos[i * 3] - T0.cx[b], 0, 0.45 * half);
+      pos[i * 3 + 2] += (P.belly / 100) * g(y, yb, (y < yb ? 0.026 : 0.032) * H) * fz * fz * (3 - 2 * fz) * fx * wt; }
+  }
+  // 다리·팔 굵기: 그 부위 단면 중심에서 둥글게 (안쪽은 덜 늘려서 서로 덜 겹치게)
+  // 다리는 높이마다 붙는 살이 다르다: 허벅지 100%, 무릎 60%, 종아리 75%, 발목 30% (가랑이 높이를 1로)
+  const LEGF = [[0, 0.3], [0.1, 0.3], [0.3, 0.75], [0.5, 0.6], [0.68, 1], [1, 1]], ycr0 = Y(L.crotch);
+  const legf = (y) => { const t = (y - y0) / (ycr0 - y0); for (let j = 1; j < LEGF.length; j++) if (t <= LEGF[j][0]) { const [a, fa] = LEGF[j - 1], [b, fb] = LEGF[j], u = (t - a) / (b - a), e = u * u * (3 - 2 * u); return fa + (fb - fa) * e; } return 1; };
+  // 굵기: 부위의 중심선에서 바깥으로. 위쪽 끝(골반·어깨에 붙는 곳)은 단면이 엉뚱하니 기준 높이의 중심선을 쓰고,
+  // 한 점이 밀리는 거리는 그 부위 반지름만큼까지만 (엉덩이 바깥이 선반처럼 튀어나오지 않게)
+  const limb = (r, s, yref, prof) => { const sl = slices(base, r, y0); if (!sl) return; const side = Math.sign(sl.cx[Math.round((sl.ymin + sl.ymax) / 2)]);
+    const rb = bin(yref, y0), R = 0.5 * Math.max(sl.hi[rb] - sl.lo[rb], 0.04), above = prof !== undefined;
+    for (let i = 0; i < NV; i++) { const wr = w(i, r); if (!wr) continue; const y = base[i * 3 + 1]; let b = bin(y, y0); if (above && b > rb) b = rb;
+      const dx = pos[i * 3] - sl.cx[b], dz = pos[i * 3 + 2] - sl.cz[b], d = Math.hypot(dx, dz), cap = d > R ? R / d : 1;
+      const k = s * wr * (Math.sign(dx) === side ? 1 : 0.5) * (prof ? prof(y) : 1) * cap; pos[i * 3] += dx * k; pos[i * 3 + 2] += dz * k; } };
+  if (P.leg) { limb(0, P.leg / 100, Y(L.thigh), legf); limb(1, P.leg / 100, Y(L.thigh), legf);
+    // 허벅지가 굵어지면 엉덩이·골반도 조금 (가랑이 높이에서 가장 크게, 바지 허리 높이에서 0 → 허리둘레는 그대로)
+    const yw = Y(L.waist), ycr = Y(L.crotch), kh = 0.5 * P.leg / 100;
+    for (let i = 0; i < NV; i++) { const wt = w(i, 4) * (1 - Math.max(w(i, 7), w(i, 8))); if (!wt) continue; const y = pos[i * 3 + 1];
+      const u = Math.min(1, Math.max(0, (yw - y) / (yw - ycr))), t = u * u * (3 - 2 * u), b = bin(y, y0), k = kh * t * wt;
+      pos[i * 3] += (pos[i * 3] - T0.cx[b]) * k; pos[i * 3 + 2] += (pos[i * 3 + 2] - T0.cz[b]) * k; } }
+  if (P.arm) { limb(2, P.arm / 100, Y(L.arm)); limb(3, P.arm / 100, Y(L.arm)); }
+  // 어깨 넓이 + 몸이 굵어져 팔에 닿으면 팔을 그만큼 바깥으로
+  const body1 = slices(pos, 4, y0, 0.3), legs = [slices(base, 0, y0), slices(pos, 0, y0), slices(base, 1, y0), slices(pos, 1, y0)];
+  for (const [r, cr] of [[7, 5], [8, 6]]) {
+    const A = slices(base, r, y0); if (!A) continue; const side = Math.sign(A.cx[Math.round((A.ymin + A.ymax) / 2)]);
+    let push = 0;
+    for (let b = A.ymin; b <= A.ymax; b++) {
+      const ext = (s) => s && s.n[b] ? (side > 0 ? s.hi[b] : -s.lo[b]) : -Infinity;
+      push = Math.max(push, ext(body1) - ext(body0), Math.max(ext(legs[1]), ext(legs[3])) - Math.max(ext(legs[0]), ext(legs[2])));
+    }
+    if (P.arm > 0) { const Ab = slices(base, r - 5, y0), Ap = slices(pos, r - 5, y0); if (Ab && Ap) for (let b = Ab.ymin; b <= Ab.ymax; b++) if (Ab.n[b]) push = Math.max(push, side > 0 ? Ab.lo[b] - Ap.lo[b] : Ap.hi[b] - Ab.hi[b]); }
+    const dx = side * (P.shoulder / 200 + (isFinite(push) ? Math.max(0, push) : 0));
+    for (let i = 0; i < NV; i++) { const k = w(i, r) + 0.5 * w(i, cr) * (P.shoulder ? 1 : 0); if (k) pos[i * 3] += dx * k; }
+  }
+  // 다리 길이: 가랑이 아래만 늘리고 윗몸은 그대로 위로
+  const yc = Y(L.crotch);
+  if (P.legLen) { const Ll = yc - y0, vv = P.legLen / 100 / (state.cm / 100 / H), s = vv * H / (H - Ll - vv); // 키를 다시 맞춘 뒤에도 다리가 정확히 +값cm
+    for (let i = 0; i < NV; i++) { const wl = w(i, 9), y = pos[i * 3 + 1]; pos[i * 3 + 1] += s * (wl * (Math.min(y, yc) - y0) / Ll + (1 - wl)); } }
+
+  // 키는 입력값 그대로 (전체 크기로 맞춘다)
+  let minY = Infinity, maxY = -Infinity, cx = 0; for (let i = 0; i < S; i += 3) { minY = Math.min(minY, pos[i + 1]); maxY = Math.max(maxY, pos[i + 1]); cx += pos[i]; } cx /= NV;
+  const k = state.cm / 100 / (maxY - minY), kw = state.cm / 100 / H, p = geo.attributes.position.array;
+  for (let i = 0; i < S; i += 3) { p[i] = (pos[i] - cx) * kw; p[i + 1] = (pos[i + 1] - minY) * k; p[i + 2] = pos[i + 2] * kw; }
+  geo.attributes.position.needsUpdate = true; geo.computeVertexNormals();
+
+  // 지금 몸의 치수 (줄자로 재듯이)
+  const yy = (n) => p[n * 3 + 1], k0 = state.cm / 100 / H, hb = (() => { let a = Infinity, b = -Infinity; for (let i = 1; i < S; i += 3) { a = Math.min(a, base[i]); b = Math.max(b, base[i]); } return b - a; })();
+  const zs = cutZ(p, yy(L.chest));
+  M = { waist: hull(cut(p, 4, yy(L.waist))) * 100, thigh: hull(cut(p, 0, yy(L.thigh))) * 100, arm: hull(cut(p, 2, yy(L.arm))) * 100,
+    chest: (Math.max(...zs) - Math.min(...zs)) * 100, leg: yy(L.crotch) * 100, kg: state.kg * volume(p) / (volume(base) * k0 ** 2 * (state.cm / 100 / hb)) };
+}
+function cutZ(v, y) { const z = []; for (let i = 0; i < NV; i++) if (w(i, 4) > 0.5 && Math.abs(v[i * 3 + 1] - y) < 0.008) z.push(v[i * 3 + 2]); return z.length ? z : [0]; }
 
 // 장면: 정면 고정 카메라 (Anny 뷰어와 같은 조명·색)
 const view = document.getElementById('view');
@@ -95,8 +203,10 @@ function draw() {
   const t0 = performance.now(); blend(); mesh.material = mats[state.look]; floor.visible = state.look !== 'green';
   scene.background.set(state.look === 'green' ? 0xffffff : 0xf2f2f2); renderer.render(scene, cam);
   const bmi = state.kg / (state.cm / 100) ** 2, far = Math.max(...lastBeta.map(Math.abs));
-  const dkg = PARTS.sliders.reduce((a, x) => a + state.p[x.key] * x['kg_' + state.sex], 0);
-  document.getElementById('info').innerHTML = `BMI ${bmi.toFixed(1)}` + (Math.abs(dkg) >= 0.5 ? ` · 세부 체형으로 몸무게 약 ${dkg > 0 ? '+' : ''}${dkg.toFixed(1)}kg` : '') + (far > 4 ? ` · <span class="warn">드문 키·몸무게 조합이라 몸이 덜 자연스러울 수 있어요</span>` : '');
+  document.getElementById('info').innerHTML = `BMI ${bmi.toFixed(1)}` + (far > 4 ? ` · <span class="warn">드문 키·몸무게 조합이라 몸이 덜 자연스러울 수 있어요</span>` : '');
+  const dkg = M.kg - state.kg;
+  document.getElementById('size').innerHTML = `허리 <b>${M.waist.toFixed(0)}cm</b> (바지 ${Math.round(M.waist / 2.54)}인치) · 허벅지 ${M.thigh.toFixed(0)}cm · 팔 ${M.arm.toFixed(0)}cm<br>가슴 두께 ${M.chest.toFixed(0)}cm · 다리 ${M.leg.toFixed(0)}cm (키의 ${(M.leg / state.cm * 100).toFixed(1)}%)`
+    + (Math.abs(dkg) >= 0.3 ? `<br>세부 체형대로면 몸무게 약 <b>${M.kg.toFixed(1)}kg</b> (${dkg > 0 ? '+' : ''}${dkg.toFixed(1)})` : '');
   document.getElementById('perf').textContent = `몸 계산 + 그리기 ${Math.round(performance.now() - t0)}ms · 정점 ${NV.toLocaleString()}개`;
   document.querySelectorAll('#sex button').forEach((b) => b.classList.toggle('on', b.dataset.s === state.sex));
   document.querySelectorAll('#look button').forEach((b) => b.classList.toggle('on', b.dataset.m === state.look));
@@ -116,9 +226,9 @@ document.querySelectorAll('#look button').forEach((b) => b.onclick = () => { sta
 const rows = [];
 for (const x of SL) {
   const row = document.createElement('label'); row.className = 'row';
-  row.innerHTML = `<span>${x.label}</span><input type="range" min="-5" max="5" step="0.5" value="0"><output>보통</output>`;
+  row.innerHTML = `<span>${x.label}</span><input type="range" min="${x.min}" max="${x.max}" step="${x.step}" value="0"><output>보통</output>`;
   const input = row.querySelector('input'), out = row.querySelector('output');
-  const show = () => { const v = state.p[x.key] * x.step; out.textContent = !v ? '보통' : `${v > 0 ? '+' : ''}${+v.toFixed(1)}${x.unit || 'cm'}`; };
+  const show = () => { const v = state.p[x.key]; out.textContent = !v ? '보통' : `${v > 0 ? '+' : ''}${v}${x.unit}`; };
   input.oninput = () => { state.p[x.key] = Number(input.value); show(); redraw(); };
   rows.push(() => { input.value = 0; state.p[x.key] = 0; show(); });
   document.getElementById('parts').append(row);
