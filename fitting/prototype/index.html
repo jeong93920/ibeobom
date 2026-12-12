@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>입어봄 시제품 - 마네킹에 옷 입히기</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header><h1>입어봄 시제품 (#4)</h1><span>마네킹 + 배경 제거 + 실측 비율</span></header>
+  <main>
+    <section class="panel">
+      <h2>내 체형</h2>
+      <label>키 (cm) <input id="height" type="number" value="175" min="140" max="200" /></label>
+      <label>몸무게 (kg) <input id="weight" type="number" value="68" min="35" max="130" /></label>
+      <label>체형
+        <select id="bodyType">
+          <option value="slim">마름</option>
+          <option value="normal" selected>보통</option>
+          <option value="chubby">통통</option>
+        </select>
+      </label>
+      <details>
+        <summary>세부 치수 (선택)</summary>
+        <label>어깨너비 (cm) <input id="shoulder" type="number" placeholder="자동" /></label>
+        <label>허리둘레 (cm) <input id="waist" type="number" placeholder="자동" /></label>
+      </details>
+      <label class="check"><input id="showGuides" type="checkbox" checked /> 기준선 보기</label>
+    </section>
+
+    <section class="stage">
+      <svg id="stage" xmlns="http://www.w3.org/2000/svg"></svg>
+    </section>
+
+    <section class="panel" id="garments"></section>
+  </main>
+
+  <template id="garmentTpl">
+    <div class="garment">
+      <h3></h3>
+      <div class="row">
+        <button data-act="sample">샘플 옷</button>
+        <label class="file">파일 <input type="file" accept="image/*" data-act="file" /></label>
+      </div>
+      <div class="row">
+        <input type="text" placeholder="이미지 주소 붙여넣기" data-act="url" />
+        <button data-act="loadUrl">불러오기</button>
+      </div>
+      <label>배경 제거
+        <select data-act="method">
+          <option value="simple">단색 배경 지우기</option>
+          <option value="ai">AI 모델</option>
+        </select>
+      </label>
+      <div class="thumbs"><canvas class="orig"></canvas><canvas class="cut"></canvas></div>
+      <p class="status"></p>
+      <label class="stack">실측표 (cm, 단면)
+        <textarea data-act="sizes"></textarea>
+      </label>
+      <div class="sizes"></div>
+      <label class="check"><input type="checkbox" data-act="worn" checked /> 입히기</label>
+      <p class="check-width"></p>
+    </div>
+  </template>
+
+  <script type="module">
+    import { makeBody, mannequinSvg, viewBox } from './mannequin.js';
+    import { loadImage, removeBgSimple, removeBgAi, cropToContent, sampleGarment } from './cutout.js';
+    import { placeGarment, widthCheck, LAYER_ORDER } from './fitting.js';
+
+    const $ = (id) => document.getElementById(id);
+    const num = (id) => Number($(id).value) || undefined;
+
+    const garments = {
+      top: {
+        category: 'top', title: '상의',
+        sizes: { M: { length: 70, shoulder: 48, chest: 56 }, L: { length: 72, shoulder: 50, chest: 58 }, XL: { length: 74, shoulder: 52, chest: 60 } },
+        size: 'M', worn: true,
+      },
+      bottom: {
+        category: 'bottom', title: '하의',
+        sizes: { M: { length: 100, waist: 40 }, L: { length: 102, waist: 42 } },
+        size: 'M', worn: true,
+      },
+    };
+
+    function render() {
+      const body = makeBody({
+        height: num('height') ?? 175,
+        weight: num('weight') ?? 68,
+        bodyType: $('bodyType').value,
+        shoulder: num('shoulder'),
+        waist: num('waist'),
+      });
+      const svg = $('stage');
+      svg.setAttribute('viewBox', viewBox(body));
+      let clothes = '';
+      for (const key of LAYER_ORDER) {
+        const g = garments[key];
+        const note = g.el.querySelector('.check-width');
+        note.textContent = '';
+        if (!g.image || !g.worn) continue;
+        try {
+          const p = placeGarment(body, g, g.size);
+          clothes += `<image href="${g.image}" x="${p.x}" y="${p.y}" width="${p.width}" height="${p.height}" preserveAspectRatio="none" />`;
+          const w = widthCheck(g, g.size, p);
+          if (w) note.textContent = `이미지 비율로 그린 폭 ${w.fromImage.toFixed(1)}cm (실측 ${w.key} ${w.measured}cm, 소매 포함이라 상의는 더 넓게 나옴)`;
+        } catch (e) {
+          note.textContent = e.message;
+        }
+      }
+      svg.innerHTML = mannequinSvg(body) + `<g class="clothes">${clothes}</g>`;
+      svg.classList.toggle('hide-guides', !$('showGuides').checked);
+    }
+
+    function drawThumb(canvas, src) {
+      canvas.width = 120;
+      canvas.height = 140;
+      const s = Math.min(canvas.width / src.width, canvas.height / src.height);
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(src, (canvas.width - src.width * s) / 2, (canvas.height - src.height * s) / 2, src.width * s, src.height * s);
+    }
+
+    async function process(g, source) {
+      const status = g.el.querySelector('.status');
+      const method = g.el.querySelector('[data-act=method]').value;
+      try {
+        const img = source instanceof HTMLCanvasElement ? source : await loadImage(source);
+        drawThumb(g.el.querySelector('.orig'), img);
+        status.textContent = method === 'ai' ? 'AI 모델 준비 중... (처음엔 오래 걸림)' : '처리 중...';
+        const t0 = performance.now();
+        const cut = method === 'ai' ? await removeBgAi(img, (p) => (status.textContent = `AI 모델 ${p}`)) : removeBgSimple(img);
+        const { canvas, aspect } = cropToContent(cut);
+        drawThumb(g.el.querySelector('.cut'), canvas);
+        g.image = canvas.toDataURL('image/png');
+        g.aspect = aspect;
+        status.textContent = `${method === 'ai' ? 'AI 모델' : '단색 배경 지우기'} ${Math.round(performance.now() - t0)}ms`;
+        render();
+      } catch (e) {
+        status.textContent = e.message;
+      }
+    }
+
+    function sizeButtons(g) {
+      const box = g.el.querySelector('.sizes');
+      box.innerHTML = '';
+      for (const s of Object.keys(g.sizes)) {
+        const b = document.createElement('button');
+        b.textContent = s;
+        b.classList.toggle('on', s === g.size);
+        b.onclick = () => { g.size = s; sizeButtons(g); render(); };
+        box.append(b);
+      }
+    }
+
+    for (const g of Object.values(garments)) {
+      const el = $('garmentTpl').content.firstElementChild.cloneNode(true);
+      g.el = el;
+      el.querySelector('h3').textContent = g.title;
+      const sizesBox = el.querySelector('[data-act=sizes]');
+      sizesBox.value = JSON.stringify(g.sizes);
+      sizesBox.addEventListener('change', () => {
+        try {
+          g.sizes = JSON.parse(sizesBox.value);
+          if (!g.sizes[g.size]) g.size = Object.keys(g.sizes)[0];
+          sizeButtons(g);
+          render();
+        } catch {
+          el.querySelector('.status').textContent = '실측표 형식이 맞지 않습니다';
+        }
+      });
+      el.querySelector('[data-act=sample]').onclick = () => process(g, sampleGarment(g.category));
+      el.querySelector('[data-act=file]').onchange = (e) => {
+        const file = e.target.files[0];
+        if (file) process(g, URL.createObjectURL(file));
+      };
+      el.querySelector('[data-act=loadUrl]').onclick = () => {
+        const url = el.querySelector('[data-act=url]').value.trim();
+        if (url) process(g, url);
+      };
+      el.querySelector('[data-act=worn]').onchange = (e) => { g.worn = e.target.checked; render(); };
+      sizeButtons(g);
+      $('garments').append(el);
+    }
+
+    document.querySelectorAll('.panel:first-child input, .panel:first-child select').forEach((el) => el.addEventListener('input', render));
+    render();
+  </script>
+</body>
+</html>
