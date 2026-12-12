@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>입어봄 피팅룸 데모</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>입어봄 피팅룸 <span>데모</span></h1>
+    <p>장바구니 옷을 누르면 내 체형 마네킹에 실측 크기대로 입혀집니다.</p>
+  </header>
+
+  <main class="layout">
+    <section class="panel body-panel" aria-labelledby="body-title">
+      <h2 id="body-title">내 체형</h2>
+      <form id="body-form" novalidate>
+        <label><span class="label-text">키 <span class="unit">cm</span></span>
+          <input name="heightCm" type="number" inputmode="decimal" min="140" max="200" step="0.5" required>
+        </label>
+        <label><span class="label-text">몸무게 <span class="unit">kg</span></span>
+          <input name="weightKg" type="number" inputmode="decimal" min="35" max="130" step="0.5" required>
+        </label>
+        <fieldset class="body-type">
+          <legend>체형</legend>
+          <label><input type="radio" name="bodyType" value="slim"> 마른 편</label>
+          <label><input type="radio" name="bodyType" value="normal"> 보통</label>
+          <label><input type="radio" name="bodyType" value="chubby"> 통통한 편</label>
+        </fieldset>
+        <details>
+          <summary>세부 치수 (알면 입력)</summary>
+          <label><span class="label-text">어깨너비 <span class="unit">cm</span></span>
+            <input name="shoulderCm" type="number" inputmode="decimal" min="30" max="60" step="0.5" placeholder="자동">
+          </label>
+          <label><span class="label-text">허리둘레 <span class="unit">cm</span></span>
+            <input name="waistCircumferenceCm" type="number" inputmode="decimal" min="50" max="140" step="0.5" placeholder="자동">
+          </label>
+        </details>
+        <p id="body-error" class="error" role="alert" hidden></p>
+      </form>
+      <label class="check"><input id="guides" type="checkbox" checked> 기준선 보기</label>
+      <button id="undress" type="button" class="ghost">모두 벗기기</button>
+    </section>
+
+    <section class="panel stage-panel" aria-labelledby="stage-title">
+      <h2 id="stage-title" class="sr-only">마네킹</h2>
+      <div id="stage" class="stage"></div>
+      <ul id="worn-info" class="worn-info" aria-live="polite"></ul>
+    </section>
+
+    <section class="panel cart-panel" aria-labelledby="cart-title">
+      <div class="cart-head">
+        <h2 id="cart-title">장바구니</h2>
+        <button id="add-open" type="button" class="ghost">옷 추가</button>
+      </div>
+      <ul id="cart" class="cart"></ul>
+    </section>
+  </main>
+
+  <dialog id="picker" aria-labelledby="picker-title">
+    <form method="dialog">
+      <h2 id="picker-title">입힐 사진 고르기</h2>
+      <p class="hint">옷만 찍힌 사진(단독컷)을 고르면 가장 잘 맞습니다. 모델이 입은 사진을 고르면 사람까지 같이 입혀질 수 있어요.</p>
+      <ul id="picker-list" class="picker-list"></ul>
+      <label class="upload">내 사진 올리기 <input id="picker-file" type="file" accept="image/*"></label>
+      <div class="actions"><button value="cancel" class="ghost">닫기</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="add" aria-labelledby="add-title">
+    <form id="add-form" method="dialog" novalidate>
+      <h2 id="add-title">옷 추가</h2>
+      <label>이름 <input name="name" required maxlength="60" placeholder="예: 내 청바지"></label>
+      <label>종류
+        <select name="category">
+          <option value="top">상의</option>
+          <option value="bottom">하의</option>
+          <option value="outer">아우터</option>
+        </select>
+      </label>
+      <label><span class="label-text">이미지 주소 <span class="unit">한 줄에 하나</span></span>
+        <textarea name="images" rows="3" placeholder="https://image.msscdn.net/..."></textarea>
+      </label>
+      <label><span class="label-text">실측 <span class="unit">한 줄에 "사이즈 총장 가슴단면(하의는 허리단면)"</span></span>
+        <textarea name="sizes" rows="3" placeholder="M 70 56&#10;L 72 58"></textarea>
+      </label>
+      <label class="upload">또는 사진 파일 <input name="file" type="file" accept="image/*"></label>
+      <p id="add-error" class="error" role="alert" hidden></p>
+      <div class="actions">
+        <button value="cancel" class="ghost" formnovalidate>취소</button>
+        <button id="add-submit" value="ok">추가</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
