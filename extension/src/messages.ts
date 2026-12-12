@@ -1,0 +1,15 @@
+// 쇼핑몰 화면(content script)과 백그라운드가 주고받는 메시지
+import type { ImportRequest } from '../../server/parser/types.ts';
+
+export const IMPORT_MESSAGE = 'ibeobom:import';
+
+export interface ImportMessage {
+  type: typeof IMPORT_MESSAGE;
+  body: ImportRequest;
+}
+
+export interface ImportResult {
+  // 0이면 서버에 닿지 못함 (서버가 꺼져 있거나 주소가 틀림)
+  status: number;
+  data: { error?: { code: string; message: string } } | null;
+}
