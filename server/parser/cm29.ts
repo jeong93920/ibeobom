@@ -1,0 +1,76 @@
+// 29CM 상품 페이지 읽기 (#8)
+// 29CM은 robots.txt가 상품 페이지 수집을 허용해서(#3) 링크만 받아도 서버가 페이지를 받아 읽는다.
+// 화면 스크립트 글자에서 읽는 부분은 확장 프로그램(extension/src/shops/cm29.ts)과 같이 쓴다.
+import { basicsFromLd, findProductLd, isSameProduct, uniqueOptions } from './page-read.ts';
+import { ImportError, type PagePayload, type ProductRef } from './types.ts';
+
+export type FetchLike = (input: URL, init: RequestInit) => Promise<Response>;
+
+const TIMEOUT_MS = 8000;
+const MAX_HTML_BYTES = 3 * 1024 * 1024;
+const USER_AGENT = 'ibeobom/0.1 (+https://github.com/jeong93920/ibeobom)';
+
+// 29CM 옵션은 페이지 안 스크립트(self.__next_f.push)에 글자로 들어 있다.
+// 예: \"optionItemName\":\"사이즈\",\"optionItemValue\":\"00S\"
+export function cm29Options(scriptTexts: string[]): string[] {
+  const re = /\\?"optionItemName\\?"\s*:\s*\\?"([^"\\]*)\\?"\s*,\s*\\?"optionItemValue\\?"\s*:\s*\\?"([^"\\]+)\\?"/g;
+  const groups = new Map<string, string[]>();
+  for (const text of scriptTexts) {
+    for (const m of text.matchAll(re)) {
+      const list = groups.get(m[1]) ?? [];
+      list.push(m[2]);
+      groups.set(m[1], list);
+    }
+  }
+  const keys = [...groups.keys()];
+  const sizeKey = keys.find((k) => /사이즈|size/i.test(k)) ?? (keys.length === 1 ? keys[0] : undefined);
+  return sizeKey ? uniqueOptions(groups.get(sizeKey)!) : [];
+}
+
+// HTML에서 JSON-LD 스크립트 내용만 꺼낸다
+export function ldScriptsFromHtml(html: string): string[] {
+  const re = /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+  return [...html.matchAll(re)].map((m) => m[1]);
+}
+
+// 29CM 상품 페이지 HTML → 화면 정보. 실측표는 대부분 상세 이미지라 서버에서는 읽지 않는다.
+// 옵션이 두 개 이상(컬러 + 사이즈)인 상품은 페이지가 옵션을 나중에 불러와서 options가 빈다.
+export function parse29cmHtml(html: string, productId: string): PagePayload {
+  const ld = findProductLd(ldScriptsFromHtml(html));
+  if (!ld) throw new Error('29CM 페이지에서 상품 정보를 찾지 못함');
+  const basics = basicsFromLd(ld);
+  if (!isSameProduct(basics.idText, productId)) throw new Error('29CM 페이지의 상품 번호가 다름');
+  return {
+    name: basics.name,
+    brand: basics.brand,
+    price: basics.price,
+    images: basics.images,
+    categoryText: basics.categoryText,
+    options: cm29Options([html]),
+    sizeTable: null,
+  };
+}
+
+// 29CM 상품 페이지를 한 번 받아 읽는다. 다른 주소로 넘어가면(리다이렉트) 따라가지 않고 실패로 본다.
+export async function fetch29cm(ref: ProductRef, fetchFn: FetchLike = fetch): Promise<PagePayload> {
+  const url = new URL(ref.canonicalUrl);
+  if (ref.shop !== '29cm' || url.hostname !== 'www.29cm.co.kr' || url.protocol !== 'https:') {
+    throw new ImportError('UNSUPPORTED_SHOP', '29CM 상품만 서버에서 읽을 수 있어요.');
+  }
+
+  const res = await fetchFn(url, {
+    redirect: 'manual',
+    headers: { 'user-agent': USER_AGENT, accept: 'text/html' },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (res.status === 404) {
+    throw new ImportError('NOT_PRODUCT_PAGE', '29CM에서 이 상품을 찾을 수 없어요. 판매가 끝났거나 링크가 틀렸을 수 있어요.');
+  }
+  if (res.status !== 200) throw new Error(`29CM 응답 ${res.status}`);
+  const length = Number(res.headers.get('content-length') ?? 0);
+  if (length > MAX_HTML_BYTES) throw new Error('29CM 페이지가 너무 큼');
+
+  const html = await res.text();
+  if (html.length > MAX_HTML_BYTES) throw new Error('29CM 페이지가 너무 큼');
+  return parse29cmHtml(html, ref.productId);
+}

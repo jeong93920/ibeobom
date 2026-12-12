@@ -1,5 +1,6 @@
-// 쇼핑몰과 상관없이 쓰는 읽기 도구. DOM 없이 테스트할 수 있게 문자열·객체만 다룬다.
-import type { MeasurementBasis, RawSizeTable } from '../../../server/parser/types.ts';
+// 쇼핑몰 화면 읽기 공통 도구. DOM 없이 문자열·객체만 다뤄서
+// 확장 프로그램(화면에서 읽기)과 서버(29CM 페이지 받아 읽기)가 같이 쓴다.
+import type { MeasurementBasis, RawSizeTable } from './types.ts';
 
 type Json = Record<string, unknown>;
 

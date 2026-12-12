@@ -7,6 +7,7 @@ import {
   type ProductRef,
   type RawSizeTable,
 } from './types.ts';
+import { fetch29cm } from './cm29.ts';
 import { isShortLink, resolveShortLink } from './short-link.ts';
 import { extractUrl, isShopHost, parseProductUrl } from './url.ts';
 
@@ -71,9 +72,9 @@ function checkSizeTable(table: unknown): RawSizeTable | null {
 // 화면의 카테고리 경로("상의 > 반소매 티셔츠")로 대략적인 종류를 정한다.
 export function guessCategory(categoryText: string | undefined, name: string): ProductCategory {
   const text = `${categoryText ?? ''} ${name}`;
-  if (/아우터|코트|자켓|재킷|패딩|점퍼|블루종|가디건|카디건/.test(text)) return 'outer';
+  if (/아우터|코트|자켓|재킷|패딩|점퍼|블루종|가디건|카디건|플리스|후리스/.test(text)) return 'outer';
   if (/바지|팬츠|하의|슬랙스|데님|스커트|쇼츠|레깅스/.test(text)) return 'bottom';
-  if (/상의|티셔츠|셔츠|니트|스웨터|후드|맨투맨|스웨트|블라우스|탑|민소매/.test(text)) return 'top';
+  if (/상의|티셔츠|셔츠|니트|스웨터|후드|맨투맨|스웨트|블라우스|탑|민소매|풀오버/.test(text)) return 'top';
   return 'other';
 }
 
@@ -127,9 +128,26 @@ export interface ImportResult {
   selectedSize: string;
 }
 
+function readyProduct(ref: ProductRef, page: PagePayload): ImportedProduct {
+  return {
+    info_status: 'ready',
+    shop: ref.shop,
+    shop_product_id: ref.productId,
+    url: ref.canonicalUrl,
+    name: page.name,
+    brand: page.brand,
+    price: page.price,
+    images: page.images,
+    category: guessCategory(page.categoryText, page.name),
+    options: page.options,
+    size_table: page.sizeTable,
+  };
+}
+
 // POST /api/products/import 요청을 products 테이블에 넣을 값으로 바꾼다.
 // - 확장 프로그램이 화면에서 읽은 정보(page)가 있으면 그대로 "ready"
-// - 링크만 있으면 "pending" (무신사는 서버가 페이지를 열면 안 되고, 29CM 서버 수집은 #8에서 붙임)
+// - 29CM 링크만 있으면 서버가 29CM 페이지를 받아 읽어서 "ready" (#8). 실패하면 "pending"
+// - 무신사 링크만 있으면 "pending" (서버가 무신사 페이지를 열면 안 됨, #3)
 export async function buildImport(body: unknown, fetchFn?: FetchLike): Promise<ImportResult> {
   if (typeof body !== 'object' || body === null) {
     throw new ImportError('INVALID_REQUEST', '요청 형식이 올바르지 않아요.');
@@ -142,25 +160,21 @@ export async function buildImport(body: unknown, fetchFn?: FetchLike): Promise<I
   const ref = await resolveProductRef(req.url, fetchFn);
   const selectedSize = typeof req.selectedSize === 'string' ? req.selectedSize.trim() : '';
 
-  if (req.page === undefined) {
-    return { product: pendingProduct(ref), selectedSize };
+  if (req.page !== undefined) {
+    return { product: readyProduct(ref, checkPagePayload(req.page)), selectedSize };
   }
 
-  const page = checkPagePayload(req.page);
-  return {
-    product: {
-      info_status: 'ready',
-      shop: ref.shop,
-      shop_product_id: ref.productId,
-      url: ref.canonicalUrl,
-      name: page.name,
-      brand: page.brand,
-      price: page.price,
-      images: page.images,
-      category: guessCategory(page.categoryText, page.name),
-      options: page.options,
-      size_table: page.sizeTable,
-    },
-    selectedSize,
-  };
+  if (ref.shop === '29cm') {
+    try {
+      const page = checkPagePayload(await fetch29cm(ref, fetchFn));
+      return { product: readyProduct(ref, page), selectedSize };
+    } catch (e) {
+      // 상품이 없는 경우 등 사용자에게 알려야 하는 오류는 그대로 돌려준다
+      if (e instanceof ImportError) throw e;
+      // 그 밖에 29CM 페이지를 못 읽으면 담기는 실패시키지 않고 "정보 대기 중"으로 담는다
+      console.warn('[import] 29CM 페이지 읽기 실패, 정보 대기 중으로 담음', ref.productId, e instanceof Error ? e.message : e);
+    }
+  }
+
+  return { product: pendingProduct(ref), selectedSize };
 }

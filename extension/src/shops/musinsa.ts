@@ -1,7 +1,7 @@
 // 무신사 상품 화면 읽기. 무신사 화면이 바뀌면 이 파일만 고친다.
 // 서버는 무신사에 요청하지 않는다 (#3). 사용자가 이미 연 화면에서만 읽는다.
 import type { PagePayload } from '../../../server/parser/types.ts';
-import { basicsFromLd, buildSizeTable, findProductLd, isSameProduct, uniqueOptions } from './common.ts';
+import { basicsFromLd, buildSizeTable, findProductLd, isSameProduct, uniqueOptions } from '../../../server/parser/page-read.ts';
 
 type Json = Record<string, unknown>;
 
