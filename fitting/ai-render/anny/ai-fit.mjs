@@ -8,15 +8,20 @@ import { gen } from '../gen.mjs';
 import { readPng, writePng } from '../png.mjs';
 
 const [name, sex, cm, kg] = process.argv.slice(2);
-const DIR = 'fit'; mkdirSync(DIR, { recursive: true });
+// --smpl: 몸 윤곽을 Anny 대신 SMPL로 만든다 (로컬 전용. SMPL 파일은 라이선스상 밖으로 내보내지 않는다)
+const SMPL = process.argv.includes('--smpl');
+const DIR = SMPL ? 'fit-smpl' : 'fit'; mkdirSync(DIR, { recursive: true });
 const base = `${DIR}/${name}`;
 const STYLE = { m: 'sil-m170-90-ai-mask.png', f: '../v2-f-beige.png' };
 
-if (!existsSync(`${base}-mask.png`)) execFileSync('node', ['silhouette.mjs', sex === 'm' ? '0' : '1', cm, kg, base]);
+if (!existsSync(`${base}-parts.png`)) {
+  if (SMPL) execFileSync(process.env.PY || 'python3', ['../smpl/smpl_sil.py', sex, cm, kg, base], { stdio: ['ignore', 'inherit', 'ignore'] });
+  else execFileSync('node', ['silhouette.mjs', sex === 'm' ? '0' : '1', cm, kg, base]);
+}
 if (!existsSync(`${base}-raw.png`)) {
   await gen({
     images: [`${base}-mask.png`, STYLE[sex]], out: `${base}-raw.png`,
-    prompt: `The first image is a flat green silhouette: the EXACT body outline of a ${cm} cm, ${kg} kg ${sex === 'm' ? 'man' : 'woman'}. Follow its left and right edges at every height: shoulders, arms, belly, waist, hips, thighs and calves must be exactly as wide as the silhouette. Keep everything as wide as the silhouette, including belly, hips, thighs and upper arms: do not slim or idealize anything. These are average Korean (East Asian) adult proportions: the head is as large as the silhouette's head (about 1/7.3 of the height, larger than a typical Western mannequin head) and the legs are as long as in the silhouette, not longer. Keep the top of the head and the soles of the feet on the same rows, and keep the body centered where it is. Completely repaint the silhouette: nothing green may remain.
+    prompt: `The first image is a flat green silhouette: the EXACT body outline of a ${cm} cm, ${kg} kg ${sex === 'm' ? 'man' : 'woman'}. Follow its left and right edges at every height: shoulders, arms, belly, waist, hips, thighs and calves must be exactly as wide as the silhouette. Keep everything as wide as the silhouette, including belly, hips, thighs and upper arms: do not slim or idealize anything. These are average Korean (East Asian) adult proportions: the head is as large as the silhouette's head (about 1/6.8 of the height, larger than a typical Western mannequin head) and the legs are as long as in the silhouette, not longer. Keep the top of the head and the soles of the feet on the same rows, and keep the body centered where it is. Completely repaint the silhouette: nothing green may remain.
 The second image shows the visual style only (ignore its body shape).
 Render a photorealistic product photo of a retail display ${sex === 'm' ? 'male' : 'female'} mannequin with exactly that body: smooth seamless matte light-beige fiberglass, featureless egg-shaped head with no face, no ears, no hair, ${sex === 'm' ? 'no nipples' : 'smooth molded chest with no nipples'}, relaxed hands with fingers together, both feet flat on the floor, arms hanging like the silhouette. Soft even studio lighting, plain light-gray background, soft floor shadow. No clothes, no stand, no text.`,
   });
@@ -24,7 +29,7 @@ Render a photorealistic product photo of a retail display ${sex === 'm' ? 'male'
 
 const isFig = (d, i) => d[i] - d[i + 2] > 14 && !(d[i] > 245 && d[i + 1] > 245 && d[i + 2] > 245); // 살구색 마네킹
 const isMask = (d, i) => d[i] === 0 && d[i + 1] === 255;
-const mask = readPng(`${base}-mask.png`), raw = readPng(`${base}-raw.png`);
+const mask = readPng(`${base}-mask.png`), raw = readPng(`${base}-raw.png`), parts = readPng(`${base}-parts.png`);
 const W = mask.width, H = mask.height;
 
 function box(img, test) {
@@ -40,10 +45,15 @@ function sample(img, sx, sy, out, o) {
 }
 function iou(img) {
   let I = 0, U = 0;
-  for (let i = 0; i < W * H * 4; i += 4) { const a = isMask(mask.data, i), b = isFig(img.data, i); if (a && b) I++; if (a || b) U++; }
+  for (let i = 0; i < W * H; i++) { const a = tmask[i], b = isFig(img.data, i * 4); if (a && b) I++; if (a || b) U++; }
   return I / U;
 }
 
+const runs = (img, test, y) => {
+  const r = []; let st = -1;
+  for (let x = 0; x <= W; x++) { const on = x < W && test(img.data, (y * W + x) * 4); if (on && st < 0) st = x; if (!on && st >= 0) { if (x - st >= 3) r.push([st, x]); st = -1; } }
+  return r;
+};
 // 1단계: 발바닥·정수리·가운데 맞추기 (크기는 위아래 길이로)
 const A = box(raw, isFig), M = box(mask, isMask);
 const s = (M.y1 - M.y0) / (A.y1 - A.y0), cxA = (A.x0 + A.x1) / 2, cxM = (M.x0 + M.x1) / 2;
@@ -52,35 +62,75 @@ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) sample(raw, cxA + (x - c
 
 // 2단계: 높이마다 좌우 맞추기. 한 줄에서 몸이 있는 구간(팔|몸통|팔, 다리|다리)을 찾아
 // AI 구간 경계를 윤곽 구간 경계로 옮기는 지도를 만들고, 위아래로 부드럽게 이은 뒤 다시 그린다
-const runs = (img, test, y) => {
-  const r = []; let st = -1;
-  for (let x = 0; x <= W; x++) { const on = x < W && test(img.data, (y * W + x) * 4); if (on && st < 0) st = x; if (!on && st >= 0) { if (x - st >= 3) r.push([st, x]); st = -1; } }
-  return r;
-};
+// 1.5단계: 머리 길이 맞추기. 목(가장 가는 줄)을 찾아 정수리~목은 윤곽 머리 길이에, 목~발은 나머지에 맞춘다
+const outerW = (img, f, y) => { const r = runs(img, f, y); return r.length ? r[r.length - 1][1] - r[0][0] : 0; };
+const neckRow = (img, f) => { let best = -1, bw = 1e9; for (let y = Math.round(M.y0 + (M.y1 - M.y0) * 0.09); y <= M.y0 + (M.y1 - M.y0) * 0.2; y++) { const w = outerW(img, f, y); if (w > 0 && w < bw) { bw = w; best = y; } } return best; };
+const nA = neckRow(al, isFig), nM = neckRow(mask, isMask);
+{
+  const src = { ...al, data: al.data.slice() };
+  for (let y = 0; y < H; y++) {
+    const sy = y <= nM ? M.y0 + (y - M.y0) * (nA - M.y0) / (nM - M.y0) : nA + (y - nM) * (M.y1 - nA) / (M.y1 - nM);
+    for (let x = 0; x < W; x++) sample(src, x, sy, al.data, (y * W + x) * 4);
+  }
+  console.log(`머리 길이 ${((nM - M.y0) / (nA - M.y0)).toFixed(2)}배`);
+}
 // 머리: 윤곽은 귀가 튀어나온 사람 머리라 줄마다 맞추면 울퉁불퉁해진다.
-// 이마 높이(머리의 20%)에서 폭 비율을 하나 구해 머리 전체를 그 비율로 가로로 키운다 (모양은 AI 그대로)
-const headLen = (M.y1 - M.y0) / 7.25, headEnd = M.y0 + headLen; // 두신지수 7.25
-const outerOf = (img, f, y) => { const r = runs(img, f, y); return r.length ? [r[0][0], r[r.length - 1][1]] : null; };
+// 이마 높이에서 폭 비율을 하나 구해 머리 전체를 그 비율로 가로로 키운다 (모양은 AI 그대로)
+const headEnd = nM;
 let headScale = 1;
 {
-  const y = Math.round(M.y0 + headLen * 0.2), m0 = outerOf(mask, isMask, y), a0 = outerOf(al, isFig, y);
-  if (m0 && a0) headScale = Math.min(1.6, Math.max(0.8, (m0[1] - m0[0]) / (a0[1] - a0[0])));
+  const y = Math.round(M.y0 + (nM - M.y0) * 0.25), m0 = outerW(mask, isMask, y), a0 = outerW(al, isFig, y);
+  if (m0 && a0) headScale = Math.min(1.6, Math.max(0.8, m0 / a0));
   console.log(`머리 폭 ${headScale.toFixed(2)}배`);
+}
+// 몸: 팔과 나머지 몸을 따로 그린 그림(parts)에서 줄마다 목표 구간을 만든다.
+// 무거운 몸은 팔이 몸통에 파묻혀 정면에서 몸통 옆선이 가려지므로, 몸통은 가려진 부분까지 넣은 폭을 쓰고
+// 팔은 자기 두께 그대로 몸통 바깥(GAP 띄워서)에 둔다. AI 그림에서 팔이 떨어져 보이는 줄에만 쓴다.
+const GAP = 5, PD = parts.data;
+const tmask = new Uint8Array(W * H); // 최종 목표 윤곽 (일치율·확인용)
+function target(y, armsApart) {
+  const aL = [1e9, -1], aR = [1e9, -1], g = []; let st = -1, any0 = 1e9, any1 = -1;
+  for (let x = 0; x <= W; x++) {
+    const i = (y * W + x) * 4, arm = x < W && PD[i] > 127, bod = x < W && PD[i + 1] > 127;
+    if (arm || bod) { any0 = Math.min(any0, x); any1 = Math.max(any1, x + 1); }
+    if (arm) { const s2 = x < cxM ? aL : aR; s2[0] = Math.min(s2[0], x); s2[1] = Math.max(s2[1], x + 1); }
+    if (bod && st < 0) st = x; if (!bod && st >= 0) { if (x - st >= 3) g.push([st, x]); st = -1; }
+  }
+  if (any1 < 0) return [];
+  if (!armsApart || !g.length) return runs(parts, (d, i) => d[i] > 127 || d[i + 1] > 127, y);
+  const out = [];
+  if (SMPL) { // SMPL은 팔이 어깨 근처에서만 몸통에 겹친다: 밀어내지 않고 보이는 경계(팔 안쪽 선)를 몸통 시작으로 쓴다
+    const gg = g.map((r) => [...r]);
+    if (aL[1] >= 0) { gg[0][0] = Math.max(gg[0][0], aL[1]); out.push(aL); }
+    if (aR[1] >= 0) gg[gg.length - 1][1] = Math.min(gg[gg.length - 1][1], aR[0]);
+    out.push(...gg.filter((r) => r[1] > r[0])); if (aR[1] >= 0) out.push(aR);
+    return out;
+  }
+  if (aL[1] >= 0) { const r = Math.min(aL[1], g[0][0] - GAP); out.push([r - (aL[1] - aL[0]), r]); }
+  out.push(...g);
+  if (aR[1] >= 0) { const l = Math.max(aR[0], g[g.length - 1][1] + GAP); out.push([l, l + (aR[1] - aR[0])]); }
+  return out;
 }
 const srcX = new Float32Array(W * H), good = new Uint8Array(H), body = new Uint8Array(H);
 for (let y = 0; y < H; y++) {
   for (let x = 0; x < W; x++) srcX[y * W + x] = x;
-  const ra = runs(al, isFig, y); let rm = runs(mask, isMask, y);
-  if (!ra.length || !rm.length) continue;
-  body[y] = 1;
-  if (y <= headEnd) { // 머리 줄은 바깥 폭만 맞춘다
+  let ra = runs(al, isFig, y), rm;
+  if (y <= headEnd) { // 머리 줄은 바깥 폭만 같은 비율로
+    if (!ra.length) continue;
     const a0 = [ra[0][0], ra[ra.length - 1][1]], c = (a0[0] + a0[1]) / 2, hw = (a0[1] - a0[0]) / 2 * headScale;
-    rm = [[c - hw, c + hw]]; ra.splice(0, ra.length, a0);
+    rm = [[c - hw, c + hw]]; ra = [a0];
+  } else {
+    rm = target(y, ra.length >= 3);
+    if (rm.length) for (const [l, r] of rm) for (let x = Math.max(0, Math.round(l)); x < Math.min(W, Math.round(r)); x++) tmask[y * W + x] = 1;
+    if (!ra.length || !rm.length) continue;
+    if (ra.length === 1 && rm.length > 1) rm = [[rm[0][0], rm[rm.length - 1][1]]];
   }
+  body[y] = 1;
+  if (y <= headEnd) for (const [l, r] of rm) for (let x = Math.max(0, Math.round(l)); x < Math.min(W, Math.round(r)); x++) tmask[y * W + x] = 1;
   if (ra.length !== rm.length) continue; // 구간 짝이 안 맞는 줄은 아래에서 위아래 줄로 채운다
   const kOut = [0, ...rm.flat(), W - 1], kSrc = [0, ...ra.flat(), W - 1];
   let bad = false;
-  for (let k = 1; k < kOut.length - 2; k++) { const r = (kOut[k + 1] - kOut[k] + 1) / (kSrc[k + 1] - kSrc[k] + 1); if (r < 0.4 || r > 2.5) bad = true; }
+  for (let k = 1; k < kOut.length - 2; k++) { const r = (kOut[k + 1] - kOut[k] + 1) / (kSrc[k + 1] - kSrc[k] + 1); if (r < 0.3 || r > 3) bad = true; }
   if (bad) continue;
   good[y] = 1; let k = 0;
   for (let x = 0; x < W; x++) {
@@ -113,7 +163,7 @@ writePng(`${base}-fit.png`, fit);
 // 확인용: [AI 원본 + 윤곽선] [맞춘 결과 + 윤곽선] [맞춘 결과]
 const cmp = { width: W * 3, height: H, data: new Uint8ClampedArray(W * 3 * H * 4) };
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-  const i = (y * W + x) * 4, edge = isMask(mask.data, i) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !isMask(mask.data, ((y + dy) * W + x + dx) * 4));
+  const i = (y * W + x) * 4, edge = tmask[y * W + x] && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !tmask[(y + dy) * W + x + dx]);
   [al, fit, fit].forEach((im, k) => { const o = (y * W * 3 + k * W + x) * 4; cmp.data.set(im.data.subarray(i, i + 4), o); if (edge && k < 2) cmp.data.set([255, 0, 0, 255], o); });
 }
 writePng(`${base}-cmp.png`, cmp);

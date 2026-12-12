@@ -1,0 +1,5 @@
+# SMPL 모델 파일과 그 결과물은 라이선스상 남에게 줄 수 없다: 코드만 올린다
+*
+!.gitignore
+!smpl_sil.py
+!README.md
