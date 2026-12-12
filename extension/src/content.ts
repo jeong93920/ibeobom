@@ -1,5 +1,6 @@
 // 무신사·29CM 화면에 "피팅룸에 담기" 버튼을 붙인다.
-// 쇼핑몰의 원래 장바구니 버튼이나 화면은 건드리지 않고, 화면 오른쪽 아래에 따로 띄운다.
+// 쇼핑몰의 원래 장바구니 버튼이나 화면은 건드리지 않고, 화면 왼쪽 아래(상품 사진 쪽)에 따로 띄운다.
+// 오른쪽 아래는 무신사 사이즈 선택 칸을 가려서 왼쪽으로 옮겼다.
 import type { PagePayload } from '../../server/parser/types.ts';
 import { parseProductUrl } from '../../server/parser/url.ts';
 import { SERVER_URL } from './config.ts';
@@ -9,12 +10,12 @@ import { readMusinsa, readMusinsaSelectedSize } from './shops/musinsa.ts';
 
 const STYLE = `
   :host { all: initial; }
-  .wrap { position: fixed; right: 24px; bottom: 96px; z-index: 2147483647;
+  .wrap { position: fixed; left: 80px; bottom: 24px; z-index: 2147483647;
     font: 14px/1.4 -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; color: #111; }
   button { font: inherit; cursor: pointer; border: 0; }
   .main { background: #111; color: #fff; padding: 12px 18px; border-radius: 999px;
     box-shadow: 0 4px 16px rgba(0,0,0,.2); font-weight: 600; }
-  .panel { position: absolute; right: 0; bottom: 56px; width: 260px; background: #fff;
+  .panel { position: absolute; left: 0; bottom: 56px; width: 260px; background: #fff;
     border-radius: 12px; padding: 16px; box-shadow: 0 8px 28px rgba(0,0,0,.18); }
   .title { font-weight: 700; margin-bottom: 8px; }
   .sizes { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
