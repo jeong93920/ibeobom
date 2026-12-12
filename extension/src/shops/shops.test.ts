@@ -1,0 +1,133 @@
+// 2026-12-13에 무신사·29CM 상품 화면에서 본 모양 그대로 만든 테스트
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { basicsFromLd, buildSizeTable, findProductLd, isSameProduct, parseCm } from './common.ts';
+import { musinsaOptions } from './musinsa.ts';
+import { cm29Options } from './cm29.ts';
+
+test('숫자 읽기', () => {
+  assert.equal(parseCm(' 112 '), 112);
+  assert.equal(parseCm('40.5'), 40.5);
+  assert.equal(parseCm('70cm'), 70);
+  assert.equal(parseCm('사이즈를 직접 입력해주세요'), null);
+  assert.equal(parseCm(''), null);
+});
+
+test('무신사 실측표: 숫자 줄 + 위쪽 사이즈 이름', () => {
+  const headers = ['1\n총장', '2\n허리단면', '3\n엉덩이단면', '4\n허벅지단면', '5\n밑위', '6\n밑단단면'];
+  const rows = [
+    ['사이즈를 직접 입력해주세요'],
+    ['112', '37', '54', '36', '40', '23'],
+    ['113', '39', '56', '37', '40.5', '24'],
+    ['114', '41', '58', '38', '41', '25'],
+    ['115', '43', '60', '39', '41.5', '26'],
+  ];
+  const t = buildSizeTable(headers, rows, ['S', 'M', 'L', 'XL']);
+  assert.ok(t);
+  assert.deepEqual(
+    t.rows.map((r) => r.size),
+    ['S', 'M', 'L', 'XL'],
+  );
+  assert.deepEqual(t.rows[1].measurements[0], { name: '총장', value: 113 });
+  assert.deepEqual(t.rows[1].measurements[1], { name: '허리단면', value: 39, basis: 'flat' });
+  assert.equal(t.rows[1].measurements[4].value, 40.5);
+});
+
+test('일반 실측표: 첫 칸이 사이즈 이름', () => {
+  const t = buildSizeTable(
+    ['사이즈', '총장', '가슴둘레'],
+    [
+      ['S', '70', '100'],
+      ['M', '72', '104'],
+      ['', '', ''],
+    ],
+  );
+  assert.deepEqual(t, {
+    unit: 'cm',
+    rows: [
+      { size: 'S', measurements: [{ name: '총장', value: 70 }, { name: '가슴둘레', value: 100, basis: 'circumference' }] },
+      { size: 'M', measurements: [{ name: '총장', value: 72 }, { name: '가슴둘레', value: 104, basis: 'circumference' }] },
+    ],
+  });
+});
+
+test('읽을 줄이 없으면 null', () => {
+  assert.equal(buildSizeTable(['', '', ''], [['', '', '']]), null);
+});
+
+test('JSON-LD @graph에서 상품 정보', () => {
+  const ld = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'BreadcrumbList', itemListElement: [] },
+      {
+        '@type': 'Product',
+        name: '다잉 코튼 백 로고 와이드 카고 팬츠[블랙]',
+        brand: { '@type': 'Brand', name: '스켈리웩', alternateName: 'SCALLYWAG' },
+        category: '바지 > 코튼 팬츠',
+        image: [
+          'https://image.msscdn.net/images/goods_img/20261104/7708109/7708109_1_500.jpg',
+          'https://image.msscdn.net/images/goods_img/20261104/7708109/7708109_1_500.jpg',
+        ],
+        offers: { '@type': 'Offer', price: 59000 },
+        url: 'https://www.musinsa.com/products/7708109',
+      },
+    ],
+  });
+  const p = findProductLd(['깨진 글자', ld]);
+  assert.ok(p);
+  const b = basicsFromLd(p);
+  assert.equal(b.brand, '스켈리웩');
+  assert.equal(b.price, 59000);
+  assert.equal(b.images.length, 1);
+  assert.equal(b.categoryText, '바지 > 코튼 팬츠');
+  assert.ok(isSameProduct(b.idText, '7708109'));
+  assert.ok(!isSameProduct(b.idText, '770810'));
+});
+
+test('29CM JSON-LD 이미지 객체', () => {
+  const b = basicsFromLd({
+    '@type': 'Product',
+    name: '그래픽 반팔 티셔츠',
+    brand: { name: '오니츠카 타이거' },
+    image: [{ '@type': 'ImageObject', contentUrl: 'https://img.29cm.co.kr/item/202611/a.jpg' }],
+    offers: { price: 150000 },
+    '@id': 'urn:29cm:product:4383477',
+  });
+  assert.deepEqual(b.images, ['https://img.29cm.co.kr/item/202611/a.jpg']);
+  assert.ok(isSameProduct(b.idText, '4383477'));
+});
+
+test('무신사 옵션: 사이즈 묶음만, 삭제된 값 제외', () => {
+  const dehydrated = {
+    queries: [
+      { state: { data: { data: { category: { categoryDepth1Title: '바지' } } } } },
+      {
+        state: {
+          data: {
+            data: {
+              basic: [
+                { name: '색상', optionValues: [{ name: '블랙' }] },
+                {
+                  name: '사이즈',
+                  optionValues: [{ name: 'S' }, { name: 'M' }, { name: 'L', isDeleted: true }, { name: 'XL' }],
+                },
+              ],
+            },
+          },
+        },
+      },
+    ],
+  };
+  assert.deepEqual(musinsaOptions(dehydrated), ['S', 'M', 'XL']);
+  assert.deepEqual(musinsaOptions(null), []);
+});
+
+test('29CM 옵션: 스크립트 글자에서 사이즈 값', () => {
+  const script =
+    'self.__next_f.push([1,"5b:{\\"optionId\\":57513196,\\"isSoldOut\\":false,\\"optionName\\":\\"[사이즈]00S\\",\\"optionItemName\\":\\"사이즈\\",\\"optionItemValue\\":\\"00S\\"}\\n' +
+    '5c:{\\"optionId\\":57513197,\\"optionItemName\\":\\"사이즈\\",\\"optionItemValue\\":\\"00M\\"}"])';
+  // 같은 정보가 두 번 들어 있어도 한 번만
+  assert.deepEqual(cm29Options([script, script]), ['00S', '00M']);
+  assert.deepEqual(cm29Options(['아무것도 없음']), []);
+});

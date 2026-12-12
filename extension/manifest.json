@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "입어봄 - 피팅룸에 담기",
+  "version": "0.1.0",
+  "description": "무신사·29CM 상품 페이지에서 옷을 입어봄 피팅룸 장바구니에 담습니다.",
+  "background": {
+    "service_worker": "dist/background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.musinsa.com/*", "https://www.29cm.co.kr/*"],
+      "js": ["dist/content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "host_permissions": ["http://localhost:3000/*"]
+}
