@@ -48,6 +48,8 @@
 <script type="module">
 import * as THREE from '../anny/three.module.js';
 
+// 데이터는 매번 바뀌었는지 확인하고 받는다 (사파리가 예전 데이터를 그대로 써서 새 슬라이더가 없다고 화면이 안 뜬 적이 있음)
+const fetch = (u) => window.fetch(u, { cache: 'no-cache' });
 const T = await (await fetch('web/table.json')).json();
 const FACES = new Uint16Array(await (await fetch('web/faces.bin')).arrayBuffer());
 const NV = T.nv, S = NV * 3, NB = T.nb;
@@ -60,7 +62,7 @@ const PD = {}; for (const s of ['m', 'f']) PD[s] = new Float32Array(await (await
 // 세부 체형: 어깨·가슴·허리·배·엉덩이·팔·다리 길이는 SMPL 체형값으로 (그 치수만 바뀌고 키는 그대로, 몸이 자연스럽다)
 // 다리 굵기만 체형값으로는 많이 못 늘려서 화면에서 다리만 직접 굵게 한다
 const BSX = {}; for (const s of ['m', 'f']) BSX[s] = PARTS['sliders_' + s].map((x, n) => ({ ...x, n, bstep: x.step, unit: 'cm' }));
-const bs = (s, k) => BSX[s].find((x) => x.key === k);
+const bs = (s, k) => BSX[s].find((x) => x.key === k) || { key: k, label: k, missing: true };
 // 슬라이더 범위: 가운데는 그 키·몸무게에서 가장 흔한 몸이라, 양 끝은 키·몸무게가 같은 사람끼리 실제로 날 만한 차이까지만.
 // 살은 빠지는 쪽보다 붙는 쪽으로 차이가 커서 늘리는 쪽을 더 넓게 두고, 끝값에서도 몸이 자연스러운지 화면으로 확인했다.
 // 슬라이더 칸은 모두 -10~10이고 가운데(0)가 보통. 왼쪽 끝 = lo, 오른쪽 끝 = hi
@@ -94,6 +96,7 @@ const TYPES = {
     ['웨이브', '상체가 가늘고 허리가 잘록하며 골반·허벅지에 볼륨이 있는 몸', { shoulder: -3, underbust: -4, waistD: -5, belly: -3, hipw: 3, legW: 1, arm: -4 }],
   ],
 };
+for (const s of ['m', 'f']) SLX[s] = SLX[s].filter((x) => !x.missing);
 const STYLE_K = Number(new URLSearchParams(location.search).get('style') ?? 1); // 여자 기본 몸매 세기 (비교용으로 주소에 ?style=0)
 const SKIN = [['#f5dcc9', '밝은'], ['#ecc7a8', '약간 밝은'], ['#ddb08e', '중간'], ['#c8946f', '약간 어두운'], ['#a46d4b', '구릿빛'], ['#6f4632', '어두운']];
 const state = { sex: 'm', cm: 175, kg: 70, skin: SKIN[1][0], p: {} };
