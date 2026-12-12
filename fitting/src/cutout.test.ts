@@ -123,3 +123,12 @@ test('여러 장 중 단독컷을 고르고, 없으면 null', () => {
   assert.equal(pickFlatLay([modelShot(), modelShot()]).index, null);
   assert.equal(pickFlatLay([]).index, null);
 });
+
+test('옷 테두리의 배경과 섞인 픽셀은 반투명하게 만든다', () => {
+  const img = flatLay();
+  fillRect(img, 24, 20, 1, 80, [200, 200, 205]); // 왼쪽 테두리에 흰색과 섞인 줄
+  const r = removeSolidBackground(img);
+  const a = alphaAt(r.image, 24, 60);
+  assert.ok(a > 0 && a < 255, `테두리 알파 ${a}`);
+  assert.equal(alphaAt(r.image, 30, 60), 255); // 안쪽은 그대로
+});
