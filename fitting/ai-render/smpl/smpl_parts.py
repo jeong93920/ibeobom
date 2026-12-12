@@ -41,6 +41,11 @@ def measures(M, v):  # 차렷이 아닌 기본 T자 몸에서 잰다 (팔이 옆
         'belly': circ(sl(J[3, 1] - 0.02, torso)),
         'hip': circ(hp),
         'thigh': circ(sl(J[1, 1] - 0.14, dom == 1)),
+        # 다리는 한 곳만 묶으면 위아래가 몰래 변해서 (팔을 줄이면 종아리가 줄던 문제) 여러 높이를 같이 잰다
+        'thigh2': circ(sl(J[1, 1] + 0.65 * (J[4, 1] - J[1, 1]), dom == 1)),
+        'knee': circ(sl(J[4, 1], np.isin(dom, [1, 4]))),
+        'calf': circ(sl(J[4, 1] + 0.3 * (J[7, 1] - J[4, 1]), dom == 4)),
+        'ankle': circ(sl(J[4, 1] + 0.8 * (J[7, 1] - J[4, 1]), dom == 4)),
         'arm': hull_len(arm[:, [1, 2]]) * 100,
         'leg': crotch * 100,
         'kg': abs((a * np.cross(b, c)).sum() / 6) * S.DENSITY,
@@ -60,11 +65,14 @@ SLIDERS = {
     'f': [('shoulder', '어깨너비', 1, []), ('underbust', '가슴둘레', 2, ['bust']), ('belly', '배', 2, ['waist']),
           ('hipw', '골반 너비', 1, ['hip']), ('arm', '팔뚝', 1, []), ('leg', '다리 길이', 1.5, [])],
 }
-KEYS = {'m': ['height', 'shoulder', 'chest', 'waist', 'belly', 'hip', 'thigh', 'arm', 'leg'],
-        'f': ['height', 'shoulder', 'bust', 'underbust', 'waist', 'belly', 'hip', 'hipw', 'butt', 'thigh', 'arm', 'leg']}
+LEGS = ['thigh2', 'knee', 'calf', 'ankle']
+KEYS = {'m': ['height', 'shoulder', 'chest', 'waist', 'belly', 'hip', 'thigh', 'arm', 'leg'] + LEGS,
+        'f': ['height', 'shoulder', 'bust', 'underbust', 'waist', 'belly', 'hip', 'hipw', 'butt', 'thigh', 'arm', 'leg'] + LEGS}
 # 슬라이더 하나를 움직일 때 다른 치수가 따라오는 정도. 몸에서 위아래로 가까울수록 많이 따라온다
 # (가슴을 줄이면 허리·배도 조금 줄어야 배만 나와 보이지 않는다). 거리 0.5 → 50%, 1 → 40%, 1.5 → 30%, 2 → 20%, 3 이상 → 0
-POS = {'shoulder': 0, 'arm': 0.5, 'chest': 1, 'bust': 1, 'underbust': 1.5, 'waist': 2, 'belly': 2.5, 'hip': 3, 'hipw': 3, 'butt': 3, 'thigh': 3.5}
+POS = {'shoulder': 0, 'arm': 0.5, 'chest': 1, 'bust': 1, 'underbust': 1.5, 'waist': 2, 'belly': 2.5, 'hip': 3, 'hipw': 3, 'butt': 3, 'thigh': 3.5,
+       'thigh2': 3.9, 'knee': 4.3, 'calf': 4.7, 'ankle': 5.2}
+UPPER = ['shoulder', 'chest', 'underbust', 'bust', 'arm']  # 다리와 상관없는 위쪽 부위
 def follow(a, b):
     if a not in POS or b not in POS: return 0.0
     return max(0.0, 0.6 - 0.2 * abs(POS[a] - POS[b]))
@@ -88,6 +96,7 @@ for sex in ['m', 'f']:
         Jm[:, k] = [(mp[q] - mn[q]) / 2 for q in keys]
     print(sex, '평균 몸', {q: round(float(m0[q]), 1) for q in keys})
     pose = S.pose_mannequin(); P0 = S.forward(M, z, pose)
+    legw = M['W'].numpy()[:, [1, 2, 4, 5, 7, 8, 10, 11]].sum(1)  # 다리 관절에 붙은 정도 (0~1)
     dirs, sl = [], []
     def least(targets):  # 조건을 만족하는 가장 작은 체형값 변화 = 실제 사람에게 가장 흔한 변화
         rows = [i for i, q in enumerate(keys) if q in targets]
@@ -113,6 +122,8 @@ for sex in ['m', 'f']:
             elif q in ('height', 'leg') or name == 'leg': targets[q] = 0.0
             else: targets[q] = follow(name, q) * nat[i]
         got = solve(targets, f'{label} +{step}cm')
+        if name in UPPER:  # 위쪽 부위 슬라이더는 다리를 전혀 안 건드리게 (골반 아래로 갈수록 0, 관절 가중치라 경계가 부드럽다)
+            dirs[-1] = dirs[-1] * (1 - legw)[:, None]
         sl.append({'key': name, 'label': label, 'step': step, 'kg': round(float(got[-1]), 3)})
     meta['sliders_' + sex] = sl; bust_dy[sex] = M['bust_dy']
     if sex == 'f': solve(STYLE_F, '여자 기본 몸매'); meta['style_f'] = len(dirs) - 1
