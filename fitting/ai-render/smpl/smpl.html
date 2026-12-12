@@ -40,8 +40,6 @@
     <h2>피부톤</h2>
     <div id="skin" class="sw"></div>
     <label class="note" style="display:flex;align-items:center;gap:8px;margin-top:8px">직접 고르기 <input id="skinc" type="color" style="width:40px;height:24px;border:0;padding:0;background:none"></label>
-    <label class="note" style="display:flex;align-items:center;gap:6px"><input id="green" type="checkbox"> 초록으로 보기 (옷 입히기용)</label>
-    <label class="note" style="display:flex;align-items:center;gap:6px"><input id="side" type="checkbox"> 옆에서 보기 (배가 나온 정도는 옆에서 보인다)</label>
     <p class="note">몸 모양: 키·몸무게에서 가장 흔한 SMPL 몸 (실제 사람 스캔으로 만든 모델). 머리는 한국인 평균(키의 1/7.25), 다리는 키의 약 47%로 맞췄습니다. 여자는 가슴·허리·골반이 더 여자 몸매답게 기본으로 들어가 있습니다 (키·몸무게는 그대로). 세부 체형을 바꿔도 키는 그대로입니다.</p>
     <p class="note" id="perf"></p>
   </div>
@@ -72,10 +70,10 @@ const LEGW = { key: 'legW', label: '다리 굵기', unit: '%' };     // 하체�
 const HEAD = { key: 'head', label: '머리 크기', unit: '%' };
 const SLX = {
   m: [R(bs('m', 'shoulder'), -4, 4), R(bs('m', 'chest'), -8, 10), R(WAIST, -10, 15), R(bs('m', 'belly'), -12, 20), R(bs('m', 'hip'), -6, 8),
-      R(LEGW, -15, 80), R(bs('m', 'arm'), -4, 5), R(bs('m', 'leg'), -5, 5), R(HEAD, -10, 10)],
-  // 여자: 가슴둘레는 몸통 둘레(가슴 크기는 자연스럽게 따라옴), 골반 너비 따로. 다리는 -45%까지 가늘게 (허벅지 사이가 벌어진다). 여자는 골반이 원래 넓어서 다리 굵기를 +60%까지만 (+80%면 엉덩이가 127cm까지 커졌다)
+      R(LEGW, -35, 80), R(bs('m', 'arm'), -4, 5), R(bs('m', 'leg'), -5, 5), R(HEAD, -10, 10)],
+  // 여자: 가슴둘레는 몸통 둘레(가슴 크기는 자연스럽게 따라옴), 골반 너비 따로. 다리는 -50%까지 가늘게 (허벅지 사이가 벌어진다). 여자는 골반이 원래 넓어서 다리 굵기를 +60%까지만 (+80%면 엉덩이가 127cm까지 커졌다)
   f: [R(bs('f', 'shoulder'), -3, 3), R(bs('f', 'underbust'), -6, 8), R(WAIST, -8, 12), R(bs('f', 'belly'), -10, 16), R(bs('f', 'hipw'), -3, 4),
-      R(LEGW, -45, 60, '허벅지·다리'), R(bs('f', 'arm'), -3, 4, '팔뚝'), R(bs('f', 'leg'), -5, 5), R(HEAD, -10, 10)],
+      R(LEGW, -50, 60, '허벅지·다리'), R(bs('f', 'arm'), -3, 4, '팔뚝'), R(bs('f', 'leg'), -5, 5), R(HEAD, -10, 10)],
 };
 // 체형 종류: 세부 체형 슬라이더 칸(-10~10)을 한 번에 맞춘다. 키·몸무게, 다리 길이, 머리 크기는 그대로.
 // 근육형은 넣지 않는다. 값은 양 끝까지 가지 않게 (끝은 직접 조절할 때 쓰라고) 대부분 ±7 안쪽으로
@@ -83,23 +81,22 @@ const TYPES = {
   // 남자는 5개만 (일자는 보통과 차이가 작고, 하체 튼튼은 다리 굵기 슬라이더로 충분해서 뺐다)
   m: [
     ['보통', '그 키·몸무게에서 가장 흔한 몸', {}],
-    ['마른', '어깨·몸통·팔다리가 모두 가는 몸', { shoulder: -3, chest: -5, waistD: -5, belly: -5, hip: -3, legW: -5, arm: -5 }],
+    ['마른', '어깨·몸통·팔다리가 모두 가는 몸', { shoulder: -6, chest: -8, waistD: -7, belly: -8, hip: -6, legW: -8, arm: -8 }],
     ['어깨 넓은', '어깨가 넓고 허리·골반이 좁은 몸', { shoulder: 7, chest: 3, waistD: -4, belly: -4, hip: -3, legW: -2 }],
     ['배 나온', '팔다리는 그대로고 배가 앞으로 둥글게 나온 몸', { chest: 2, waistD: 5, belly: 7, legW: -2, arm: -1 }],
     ['통통', '전체적으로 고르게 살이 붙은 몸', { shoulder: 1, chest: 4, waistD: 4, belly: 3, hip: 4, legW: 4, arm: 4 }],
   ],
-  // 여자는 흔히 쓰는 골격 유형(스트레이트·웨이브·내추럴)에 보통·마른만. 허리둘레는 여자에선 가장 잘록한 곳이라 굴곡을 직접 정한다
+  // 여자는 보통·마른에 흔히 쓰는 골격 유형 스트레이트·웨이브만 (내추럴은 뺐다). 허리둘레는 여자에선 가장 잘록한 곳이라 굴곡을 직접 정한다
   f: [
     ['보통', '그 키·몸무게에서 가장 흔한 몸', {}],
-    ['마른', '어깨·몸통·팔다리가 모두 가는 몸', { shoulder: -3, underbust: -5, waistD: -4, belly: -6, hipw: -3, legW: -6, arm: -6 }],
+    ['마른', '어깨·몸통·팔다리가 모두 가는 몸', { shoulder: -5, underbust: -7, waistD: -5, belly: -8, hipw: -5, legW: -8, arm: -8 }],
     ['스트레이트', '상체에 볼륨이 있고 허리 굴곡이 적은 일자형, 하체는 날씬한 몸', { shoulder: 2, underbust: 4, waistD: 6, hipw: -3, legW: -3, arm: 2 }],
     ['웨이브', '상체가 가늘고 허리가 잘록하며 골반·허벅지에 볼륨이 있는 몸', { shoulder: -3, underbust: -4, waistD: -5, belly: -3, hipw: 5, legW: 4, arm: -4 }],
-    ['내추럴', '어깨가 넓고 뼈대가 큰, 굴곡이 크지 않은 몸', { shoulder: 7, underbust: 2, waistD: 3, hipw: 1, legW: -1 }],
   ],
 };
 const STYLE_K = Number(new URLSearchParams(location.search).get('style') ?? 1); // 여자 기본 몸매 세기 (비교용으로 주소에 ?style=0)
 const SKIN = [['#f5dcc9', '밝은'], ['#ecc7a8', '약간 밝은'], ['#ddb08e', '중간'], ['#c8946f', '약간 어두운'], ['#a46d4b', '구릿빛'], ['#6f4632', '어두운']];
-const state = { sex: 'm', cm: 175, kg: 70, skin: SKIN[1][0], green: false, side: false, p: {} };
+const state = { sex: 'm', cm: 175, kg: 70, skin: SKIN[1][0], p: {} };
 
 // 키·몸무게 → 체형값: 5cm·5kg 간격 표를 이어서 읽는다
 function lookup() {
@@ -177,17 +174,22 @@ function blend() {
   // 다리 굵기: 단면 중심에서 둥글게 (안쪽은 덜 늘려서 서로 덜 겹치게)
   // 다리는 높이마다 붙는 살이 다르다: 발목 30%, 종아리 70%, 무릎 78%, 허벅지 100% (가랑이 높이를 1로). 무릎을 더 적게 하면 무릎만 잘록해 보였다
   const LEGF = [[0, 0.3], [0.1, 0.35], [0.3, 0.7], [0.5, 0.78], [0.7, 1], [1, 1]], ycr0 = Y(L.crotch);
-  const legf = (y) => { const t = (y - y0) / (ycr0 - y0); for (let j = 1; j < LEGF.length; j++) if (t <= LEGF[j][0]) { const [a, fa] = LEGF[j - 1], [b, fb] = LEGF[j], u = (t - a) / (b - a), e = u * u * (3 - 2 * u); return fa + (fb - fa) * e; } return 1; };
+  // 가늘게 할 때는 살이 주로 허벅지에서 빠진다: 발목 15%, 종아리 40%, 무릎 50%, 허벅지 100% (똑같이 빼면 종아리·무릎이 막대처럼 됐다)
+  const LEGN = [[0, 0.15], [0.1, 0.2], [0.3, 0.4], [0.5, 0.5], [0.75, 0.95], [1, 1]], LP = P.legW < 0 ? LEGN : LEGF;
+  const legf = (y) => { const t = (y - y0) / (ycr0 - y0); for (let j = 1; j < LP.length; j++) if (t <= LP[j][0]) { const [a, fa] = LP[j - 1], [b, fb] = LP[j], u = (t - a) / (b - a), e = u * u * (3 - 2 * u); return fa + (fb - fa) * e; } return 1; };
   // 굵기: 부위의 중심선에서 바깥으로. 위쪽 끝(골반·어깨에 붙는 곳)은 단면이 엉뚱하니 기준 높이의 중심선을 쓰고,
   // 한 점이 밀리는 거리는 그 부위 반지름만큼까지만 (엉덩이 바깥이 선반처럼 튀어나오지 않게)
   const limb = (r, s, yref, prof) => { const sl = slices(base, r, y0); if (!sl) return; const side = Math.sign(sl.cx[Math.round((sl.ymin + sl.ymax) / 2)]);
     const rb = bin(yref, y0), R = 0.5 * Math.max(sl.hi[rb] - sl.lo[rb], 0.04), above = prof !== undefined;
     for (let i = 0; i < NV; i++) { const wr = w(i, r); if (!wr) continue; const y = base[i * 3 + 1]; let b = bin(y, y0); if (above && b > rb) b = rb;
-      const dx = pos[i * 3] - sl.cx[b], dz = pos[i * 3 + 2] - sl.cz[b], d = Math.hypot(dx, dz), cap = d > R ? R / d : 1;
-      const k = s * wr * (Math.sign(dx) === side ? 1 : s < 0 ? 1.4 : 0.5) * (prof ? prof(y) : 1) * cap; pos[i * 3] += dx * k; pos[i * 3 + 2] += dz * k; } };
+      const dx = pos[i * 3] - sl.cx[b], dz = pos[i * 3 + 2] - sl.cz[b], d = Math.hypot(dx, dz), cap = s > 0 && d > R ? R / d : 1; // 줄일 때는 바깥 허벅지도 끝까지 줄어야 해서 제한 없음
+      // 줄일 때 한 점이 줄어드는 한도: 바깥 50%, 안쪽 70% (안쪽을 더 줄여야 허벅지 사이가 벌어진다)
+      // 줄일 때 기준 높이(허벅지 위쪽)보다 위는 골반 쪽으로 갈수록 서서히 덜 줄인다 (확 줄이면 가랑이 높이에 턱이 생겼다)
+      const fade = s < 0 && above && y > yref ? Math.max(0, 1 - (y - yref) / 0.1) ** 2 : 1;
+      const inner = Math.sign(dx) !== side, k = fade * Math.max(s < 0 ? (inner ? -0.7 : -0.5) : -1, s * wr * (inner ? (s < 0 ? 1.4 : 0.5) : 1) * (prof ? prof(y) : 1) * cap); pos[i * 3] += dx * k; pos[i * 3 + 2] += dz * k; } };
   if (P.legW) { limb(0, P.legW / 100, Y(L.thigh), legf); limb(1, P.legW / 100, Y(L.thigh), legf);
     // 허벅지가 굵어지면 엉덩이·골반도 조금 (가랑이 높이에서 가장 크게, 바지 허리 높이에서 0 → 허리둘레는 그대로)
-    const yw = Y(L.waist), ycr = Y(L.crotch), kh = (P.legW > 0 ? 0.5 : 0.25) * P.legW / 100; // 다리를 많이 가늘게 해도 골반은 덜 줄게
+    const yw = Y(L.waist), ycr = Y(L.crotch), kh = (P.legW > 0 ? 0.5 : 0.2) * P.legW / 100; // 가늘게 할 때 골반은 조금만 (살이 빠져도 골반뼈는 그대로라 많이 줄이면 몸통이 통처럼 됐다)
     for (let i = 0; i < NV; i++) { const wt = w(i, 4) * (1 - Math.max(w(i, 7), w(i, 8))); if (!wt) continue; const y = pos[i * 3 + 1];
       const u = Math.min(1, Math.max(0, (yw - y) / (yw - ycr))), t = u * u * (3 - 2 * u), b = bin(y, y0), k = kh * t * wt;
       pos[i * 3] += (pos[i * 3] - T0.cx[b]) * k; pos[i * 3 + 2] += (pos[i * 3 + 2] - T0.cz[b]) * k; } }
@@ -205,7 +207,8 @@ function blend() {
   }
 
   // 허리·다리를 직접 바꾼 양을 이웃 점끼리 고르게 퍼뜨린다 (띠나 부위 경계에 턱이 생기지 않게). 체형값으로 바꾼 부분은 원래 매끄러워서 건드리지 않는다
-  if (P.waistD || P.legW) { smoothDelta(pos, base, 12); }
+  // (많이 퍼뜨리면 둥근 다리에서 안쪽으로 미는 방향끼리 상쇄돼 다리가 덜 가늘어진다. 가랑이 턱은 limb에서 서서히 줄여서 막는다)
+  if (P.waistD || P.legW) { smoothDelta(pos, base, P.legW < 0 ? 20 : 12); }
   // 여자 골반·허벅지 위쪽 라인 다듬기: SMPL 여자 몸은 아랫배에 가로 주름, 허리→골반에 턱, 가랑이 바로 아래 허벅지 안쪽이 오목하다.
   // 그 부분만 모양을 거의 그대로 두는 방식(Taubin)으로 매끄럽게 펴서 오목한 곳을 채우고 라인을 잇는다
   if (state.sex === 'f') {
@@ -265,15 +268,14 @@ const key = new THREE.DirectionalLight(0xffffff, 2.3); key.position.set(-1.5, 2.
 const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(2, 1, 2); scene.add(fill);
 const geo = new THREE.BufferGeometry();
 geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(S), 3)); geo.setIndex(new THREE.BufferAttribute(FACES, 1));
-const mats = { skin: new THREE.MeshStandardMaterial({ color: SKIN[1][0], roughness: 0.7, metalness: 0 }), green: new THREE.MeshBasicMaterial({ color: 0x00ff00, toneMapped: false }) };
+const mats = { skin: new THREE.MeshStandardMaterial({ color: SKIN[1][0], roughness: 0.7, metalness: 0 }) };
 const mesh = new THREE.Mesh(geo, mats.skin); scene.add(mesh);
 const floor = new THREE.Mesh(new THREE.CircleGeometry(0.5, 48), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.06 })); floor.rotation.x = -Math.PI / 2; floor.scale.set(1, 0.35, 1); scene.add(floor);
 function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h); const half = 1.05, a = w / h; Object.assign(cam, { left: -half * a, right: half * a, top: half, bottom: -half }); cam.updateProjectionMatrix(); }
 addEventListener('resize', () => { resize(); draw(); }); resize();
 
 function draw() {
-  const t0 = performance.now(); blend(); mats.skin.color.set(state.skin); mesh.material = state.green ? mats.green : mats.skin; mesh.rotation.y = state.side ? Math.PI / 2 : 0; floor.visible = !state.green;
-  scene.background.set(state.green ? 0xffffff : 0xf2f2f2); renderer.render(scene, cam);
+  const t0 = performance.now(); blend(); mats.skin.color.set(state.skin); renderer.render(scene, cam);
   const bmi = state.kg / (state.cm / 100) ** 2, far = Math.max(...lastBeta.map(Math.abs));
   document.getElementById('info').innerHTML = `BMI ${bmi.toFixed(1)}` + (far > 4 ? ` · <span class="warn">드문 키·몸무게 조합이라 몸이 덜 자연스러울 수 있어요</span>` : '');
   const dkg = M.kg - state.kg;
@@ -297,8 +299,6 @@ document.querySelectorAll('#sex button').forEach((b) => b.onclick = () => {
 for (const [c, name] of SKIN) { const b = document.createElement('button'); b.dataset.c = c; b.title = name; b.style.background = c; b.onclick = () => { state.skin = c; document.getElementById('skinc').value = c; redraw(); }; document.getElementById('skin').append(b); }
 document.getElementById('skinc').value = state.skin;
 document.getElementById('skinc').oninput = (e) => { state.skin = e.target.value; redraw(); };
-document.getElementById('green').onchange = (e) => { state.green = e.target.checked; redraw(); };
-document.getElementById('side').onchange = (e) => { state.side = e.target.checked; redraw(); };
 let rows = [];
 function markType(name) {
   document.querySelectorAll('#types button').forEach((b) => b.classList.toggle('on', b.textContent === name));
