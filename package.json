@@ -1,0 +1,8 @@
+{
+  "name": "ibeobom",
+  "private": true,
+  "workspaces": [
+    "shared",
+    "web"
+  ]
+}
