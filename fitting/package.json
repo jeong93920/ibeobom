@@ -1,0 +1,16 @@
+{
+  "name": "@ibeobom/fitting",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "피팅룸: 마네킹 치수와 그리기, 옷 겹치기",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test \"src/**/*.test.ts\""
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}
