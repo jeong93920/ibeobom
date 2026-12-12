@@ -66,7 +66,7 @@ const bs = (s, k) => BSX[s].find((x) => x.key === k);
 // 살은 빠지는 쪽보다 붙는 쪽으로 차이가 커서 늘리는 쪽을 더 넓게 두고, 끝값에서도 몸이 자연스러운지 화면으로 확인했다.
 // 슬라이더 칸은 모두 -10~10이고 가운데(0)가 보통. 왼쪽 끝 = lo, 오른쪽 끝 = hi
 const R = (x, lo, hi, label) => ({ ...x, label: label || x.label, lo, hi });
-const WAIST = { key: 'waistD', label: '허리둘레', unit: 'cm' }; // 바지 허리, 옆·뒤로만 (배 앞쪽은 그대로)
+const WAIST = { key: 'waistD', label: '허리둘레', unit: 'cm' }; // 남자는 바지 허리, 여자는 가장 잘록한 곳. 옆·뒤로만 (배 앞쪽은 그대로)
 const LEGW = { key: 'legW', label: '다리 굵기', unit: '%' };     // 하체가 굵은 체형까지 넉넉하게
 const HEAD = { key: 'head', label: '머리 크기', unit: '%' };
 const SLX = {
@@ -88,14 +88,13 @@ const TYPES = {
     ['배 나온', '팔다리는 그대로고 배·허리에 살이 붙은 몸', { chest: 2, waistD: 6, belly: 7, legW: -2, arm: -1 }],
     ['통통', '전체적으로 고르게 살이 붙은 몸', { shoulder: 1, chest: 4, waistD: 4, belly: 4, hip: 4, legW: 4, arm: 4 }],
   ],
+  // 여자는 흔히 쓰는 골격 유형(스트레이트·웨이브·내추럴)에 보통·마른만. 허리둘레는 여자에선 가장 잘록한 곳이라 굴곡을 직접 정한다
   f: [
     ['보통', '그 키·몸무게에서 가장 흔한 몸', {}],
-    ['마른', '어깨·몸통·팔다리가 모두 가는 몸', { shoulder: -3, underbust: -5, waistD: -5, belly: -6, hipw: -3, legW: -6, arm: -6 }],
-    ['스트레이트', '상체에 볼륨이 있고 허리 굴곡이 적으며 하체는 날씬한 몸', { shoulder: 2, underbust: 5, waistD: 4, belly: 1, hipw: -3, legW: -3, arm: 2 }],
-    ['웨이브', '상체가 가늘고 허리가 잘록하며 골반·허벅지에 볼륨이 있는 몸', { shoulder: -3, underbust: -4, waistD: -6, belly: -3, hipw: 5, legW: 4, arm: -4 }],
-    ['내추럴', '어깨가 넓고 뼈대가 큰, 굴곡이 크지 않은 몸', { shoulder: 7, underbust: 2, waistD: 2, hipw: 1, legW: -1 }],
-    ['하체 통통', '상체는 가늘고 골반·허벅지가 굵은 몸', { shoulder: -2, underbust: -3, arm: -2, hipw: 6, legW: 6 }],
-    ['배 나온', '팔다리는 그대로고 배·허리에 살이 붙은 몸', { underbust: 3, waistD: 6, belly: 7, legW: -2 }],
+    ['마른', '어깨·몸통·팔다리가 모두 가는 몸', { shoulder: -3, underbust: -5, waistD: -4, belly: -6, hipw: -3, legW: -6, arm: -6 }],
+    ['스트레이트', '상체에 볼륨이 있고 허리 굴곡이 적은 일자형, 하체는 날씬한 몸', { shoulder: 2, underbust: 4, waistD: 6, hipw: -3, legW: -3, arm: 2 }],
+    ['웨이브', '상체가 가늘고 허리가 잘록하며 골반·허벅지에 볼륨이 있는 몸', { shoulder: -3, underbust: -4, waistD: -5, belly: -3, hipw: 5, legW: 4, arm: -4 }],
+    ['내추럴', '어깨가 넓고 뼈대가 큰, 굴곡이 크지 않은 몸', { shoulder: 7, underbust: 2, waistD: 3, hipw: 1, legW: -1 }],
   ],
 };
 const STYLE_K = Number(new URLSearchParams(location.search).get('style') ?? 1); // 여자 기본 몸매 세기 (비교용으로 주소에 ?style=0)
@@ -140,7 +139,7 @@ function volume(v) { let s = 0; for (let f = 0; f < FACES.length; f += 3) { cons
   s += v[a] * (v[b + 1] * v[c + 2] - v[b + 2] * v[c + 1]) - v[a + 1] * (v[b] * v[c + 2] - v[b + 2] * v[c]) + v[a + 2] * (v[b] * v[c + 1] - v[b + 1] * v[c]); } return Math.abs(s / 6); }
 
 const pos = new Float32Array(S), base = new Float32Array(S);
-let lastBeta = null, M = {};
+let lastBeta = null, M = {}, WN = 0; // WN: 여자 허리에서 가장 잘록한 곳의 정점 (치수 재기용)
 function blend() {
   const D = DATA[state.sex], { beta, hs } = lookup(), P = state.p, L = PARTS[state.sex]; lastBeta = beta;
   pos.set(D.subarray(0, S));
@@ -157,14 +156,22 @@ function blend() {
   const Y = (n) => pos[n * 3 + 1], g = (y, m, s) => Math.exp(-(((y - m) / s) ** 2) / 2);
   const T0 = slices(pos, 4, y0), body0 = slices(pos, 4, y0, 0.3);
 
-  // 허리둘레(바지 허리): 그 높이 띠를 옆과 뒤로만 늘린다. 배 앞쪽은 그대로 → 허리를 바꿔도 배는 안 움직인다
+  // 여자 허리에서 가장 잘록한 곳: 바지 허리와 가슴 사이에서 몸통 폭이 가장 좁은 높이 (배꼽보다 위).
+  // 바지 허리 높이는 그보다 한참 아래라, 거기를 늘려도 잘록한 곳은 거의 그대로였다
+  const ywN = (() => { const a = bin(Y(L.waist), y0), b = bin(Y(L.bust), y0), wd = (j) => T0.n[j] ? T0.hi[j] - T0.lo[j] : Infinity;
+    let best = a, bv = Infinity; for (let j = a + 1; j < b - 2; j++) { const v = (wd(j - 1) + wd(j) + wd(j + 1)) / 3; if (v < bv) { bv = v; best = j; } }
+    const y = y0 + (best + 0.5) * BIN; let bi = 0, bd = Infinity; for (let i = 0; i < NV; i++) { if (w(i, 4) < 0.5) continue; const d = Math.abs(pos[i * 3 + 1] - y) - Math.abs(pos[i * 3]) * 0.01; if (d < bd) { bd = d; bi = i; } }
+    WN = bi; return y; })();
+  // 허리둘레: 그 높이 띠를 옆과 뒤로만 늘린다. 배 앞쪽은 그대로 → 허리를 바꿔도 배는 안 움직인다
+  // 남자는 바지 허리 높이, 여자는 가장 잘록한 곳 (여자는 잘록한 굴곡 전체가 바뀌게 띠를 조금 넓게)
   if (P.waistD) {
-    const yw = Y(L.waist), bw = bin(yw, y0), sg = 0.04 * H, ring = cut(pos, 4, yw), c0 = hull(ring.map((q) => [...q]));
+    // 여자는 가슴 쪽(위)으로는 좁게, 골반 쪽(아래)으로는 넓게: 가슴은 그대로 두고 허리~골반 곡선만 바뀌게
+    const fem = state.sex === 'f', yw = fem ? ywN : Y(L.waist), bw = bin(yw, y0), sg = (fem ? 0.05 : 0.04) * H, sgUp = (fem ? 0.028 : 0.04) * H, ring = cut(pos, 4, yw), c0 = hull(ring.map((q) => [...q]));
     const grow = (q, k) => [T0.cx[bw] + (q[0] - T0.cx[bw]) * (1 + k), q[1] < T0.cz[bw] ? T0.cz[bw] + (q[1] - T0.cz[bw]) * (1 + k) : q[1]];
     const circ = (k) => hull(ring.map((q) => grow(q, k)));
     let ka = 0, ca = c0, kb = P.waistD / 100 / c0 * 1.5, cb = circ(kb); // 할선법으로 허리 높이 둘레가 정확히 +값cm 되는 배율을 찾는다
     for (let it = 0; it < 4 && Math.abs(cb - ca) > 1e-6; it++) { const kn = kb + (c0 + P.waistD / 100 - cb) * (kb - ka) / (cb - ca); ka = kb; ca = cb; kb = kn; cb = circ(kb); }
-    for (let i = 0; i < NV; i++) { const wt = w(i, 4) * (1 - Math.max(w(i, 7), w(i, 8))); if (!wt) continue; const y = pos[i * 3 + 1], b = bin(y, y0), k = kb * g(y, yw, sg) * wt;
+    for (let i = 0; i < NV; i++) { const wt = w(i, 4) * (1 - Math.max(w(i, 7), w(i, 8))); if (!wt) continue; const y = pos[i * 3 + 1], b = bin(y, y0), k = kb * g(y, yw, y > yw ? sgUp : sg) * wt;
       pos[i * 3] += (pos[i * 3] - T0.cx[b]) * k; if (pos[i * 3 + 2] < T0.cz[b]) pos[i * 3 + 2] += (pos[i * 3 + 2] - T0.cz[b]) * k; }
   }
   // 다리 굵기: 단면 중심에서 둥글게 (안쪽은 덜 늘려서 서로 덜 겹치게)
@@ -217,7 +224,7 @@ function blend() {
   const yy = (n) => p[n * 3 + 1], k0 = state.cm / 100 / H;
   const zs = cutZ(p, yy(L.chest));
   const cutR = (v, rs, y) => { const out = []; for (let i = 0; i < NV; i++) if (rs.reduce((a, r) => a + w(i, r), 0) > 0.5 && Math.abs(v[i * 3 + 1] - y) < 0.008) out.push([v[i * 3], v[i * 3 + 2]]); return out; };
-  M = { bust: hull(cut(p, 4, yy(L.bust))) * 100, hip: hull(cutR(p, [0, 1, 4], yy(L.hip))) * 100, waist: hull(cut(p, 4, yy(L.waist))) * 100, thigh: hull(cut(p, 0, yy(L.thigh), 0, 0.02)) * 100, arm: hull(cut(p, 2, yy(L.arm), 0, 0.02)) * 100,
+  M = { bust: hull(cut(p, 4, yy(L.bust))) * 100, hip: hull(cutR(p, [0, 1, 4], yy(L.hip))) * 100, waist: hull(cut(p, 4, yy(L.waist))) * 100, waistN: hull(cut(p, 4, yy(WN))) * 100, thigh: hull(cut(p, 0, yy(L.thigh), 0, 0.02)) * 100, arm: hull(cut(p, 2, yy(L.arm), 0, 0.02)) * 100,
     chest: (Math.max(...zs) - Math.min(...zs)) * 100, leg: yy(L.crotch) * 100, kg: state.kg * volume(p) / (vref * k0 ** 2 * (state.cm / 100 / href)) };
 }
 // 정점 이웃 (면에서 한 번만 만든다)
@@ -270,7 +277,7 @@ function draw() {
   const bmi = state.kg / (state.cm / 100) ** 2, far = Math.max(...lastBeta.map(Math.abs));
   document.getElementById('info').innerHTML = `BMI ${bmi.toFixed(1)}` + (far > 4 ? ` · <span class="warn">드문 키·몸무게 조합이라 몸이 덜 자연스러울 수 있어요</span>` : '');
   const dkg = M.kg - state.kg;
-  document.getElementById('size').innerHTML = (state.sex === 'f' ? `가슴 <b>${M.bust.toFixed(0)}</b> · 허리 <b>${M.waist.toFixed(0)}</b> · 엉덩이 <b>${M.hip.toFixed(0)}cm</b> (허리는 바지 허리, ${Math.round(M.waist / 2.54)}인치)<br>허벅지 ${M.thigh.toFixed(0)}cm · 팔 ${M.arm.toFixed(0)}cm · 다리 ${M.leg.toFixed(0)}cm (키의 ${(M.leg / state.cm * 100).toFixed(1)}%)` : `허리 <b>${M.waist.toFixed(0)}cm</b> (바지 ${Math.round(M.waist / 2.54)}인치) · 허벅지 ${M.thigh.toFixed(0)}cm · 팔 ${M.arm.toFixed(0)}cm<br>가슴 두께 ${M.chest.toFixed(0)}cm · 다리 ${M.leg.toFixed(0)}cm (키의 ${(M.leg / state.cm * 100).toFixed(1)}%)`)
+  document.getElementById('size').innerHTML = (state.sex === 'f' ? `가슴 <b>${M.bust.toFixed(0)}</b> · 허리 <b>${M.waistN.toFixed(0)}</b> · 엉덩이 <b>${M.hip.toFixed(0)}cm</b> (허리는 가장 잘록한 곳, 바지 허리 ${Math.round(M.waist / 2.54)}인치)<br>허벅지 ${M.thigh.toFixed(0)}cm · 팔 ${M.arm.toFixed(0)}cm · 다리 ${M.leg.toFixed(0)}cm (키의 ${(M.leg / state.cm * 100).toFixed(1)}%)` : `허리 <b>${M.waist.toFixed(0)}cm</b> (바지 ${Math.round(M.waist / 2.54)}인치) · 허벅지 ${M.thigh.toFixed(0)}cm · 팔 ${M.arm.toFixed(0)}cm<br>가슴 두께 ${M.chest.toFixed(0)}cm · 다리 ${M.leg.toFixed(0)}cm (키의 ${(M.leg / state.cm * 100).toFixed(1)}%)`)
     + (Math.abs(dkg) >= 0.3 ? `<br>세부 체형대로면 몸무게 약 <b>${M.kg.toFixed(1)}kg</b> (${dkg > 0 ? '+' : ''}${dkg.toFixed(1)})` : '');
   document.getElementById('perf').textContent = `몸 계산 + 그리기 ${Math.round(performance.now() - t0)}ms · 정점 ${NV.toLocaleString()}개`;
   document.querySelectorAll('#sex button').forEach((b) => b.classList.toggle('on', b.dataset.s === state.sex));
