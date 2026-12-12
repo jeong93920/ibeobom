@@ -101,3 +101,26 @@ create table public.votes (
   voter_token text not null,
   created_at timestamptz default now()
 );
+
+-- RLS: 본인 데이터만 보고 고칠 수 있게
+alter table public.users enable row level security;
+alter table public.body_profiles enable row level security;
+alter table public.reference_garments enable row level security;
+alter table public.products enable row level security;
+alter table public.cart_items enable row level security;
+alter table public.closet_items enable row level security;
+alter table public.looks enable row level security;
+alter table public.shares enable row level security;
+alter table public.votes enable row level security;
+
+create policy "본인만" on public.users for all using (auth.uid() = id) with check (auth.uid() = id);
+create policy "본인만" on public.body_profiles for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "본인만" on public.reference_garments for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "본인만" on public.cart_items for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "본인만" on public.closet_items for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "본인만" on public.looks for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy "본인만" on public.shares for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 상품 정보는 로그인한 사람은 읽기만. 넣고 고치는 건 서버(service role 키)에서만
+create policy "로그인하면 읽기" on public.products for select to authenticated using (true);
+-- votes는 P2라 정책 없이 RLS만 켜 둠 (서버에서만 접근)
