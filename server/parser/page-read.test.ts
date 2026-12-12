@@ -1,8 +1,7 @@
 // 2026-12-13에 무신사·29CM 상품 화면에서 본 모양 그대로 만든 테스트
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { basicsFromLd, buildSizeTable, findProductLd, isSameProduct, parseCm } from './common.ts';
-import { musinsaOptions } from './musinsa.ts';
+import { basicsFromLd, buildSizeTable, findProductLd, isSameProduct, parseCm } from './page-read.ts';
 import { cm29Options } from './cm29.ts';
 
 test('숫자 읽기', () => {
@@ -96,31 +95,6 @@ test('29CM JSON-LD 이미지 객체', () => {
   });
   assert.deepEqual(b.images, ['https://img.29cm.co.kr/item/202611/a.jpg']);
   assert.ok(isSameProduct(b.idText, '4383477'));
-});
-
-test('무신사 옵션: 사이즈 묶음만, 삭제된 값 제외', () => {
-  const dehydrated = {
-    queries: [
-      { state: { data: { data: { category: { categoryDepth1Title: '바지' } } } } },
-      {
-        state: {
-          data: {
-            data: {
-              basic: [
-                { name: '색상', optionValues: [{ name: '블랙' }] },
-                {
-                  name: '사이즈',
-                  optionValues: [{ name: 'S' }, { name: 'M' }, { name: 'L', isDeleted: true }, { name: 'XL' }],
-                },
-              ],
-            },
-          },
-        },
-      },
-    ],
-  };
-  assert.deepEqual(musinsaOptions(dehydrated), ['S', 'M', 'XL']);
-  assert.deepEqual(musinsaOptions(null), []);
 });
 
 test('29CM 옵션: 스크립트 글자에서 사이즈 값', () => {

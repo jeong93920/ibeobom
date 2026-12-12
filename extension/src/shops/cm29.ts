@@ -1,25 +1,8 @@
-// 29CM 상품 화면 읽기. 29CM 화면이 바뀌면 이 파일만 고친다.
+// 29CM 상품 화면 읽기. 29CM 화면이 바뀌면 이 파일과 server/parser/cm29.ts를 고친다.
+// 옵션 읽기(cm29Options)는 서버와 같이 쓴다.
 import type { PagePayload } from '../../../server/parser/types.ts';
-import { basicsFromLd, buildSizeTable, findProductLd, isSameProduct, uniqueOptions } from './common.ts';
-
-// 29CM 옵션은 페이지 안 스크립트(self.__next_f.push)에 글자로 들어 있다.
-// 예: \"optionItemName\":\"사이즈\",\"optionItemValue\":\"00S\"
-// 확장 프로그램은 페이지의 변수에 접근할 수 없어서 스크립트 글자를 읽는다.
-export function cm29Options(scriptTexts: string[]): string[] {
-  const values: string[] = [];
-  const re = /\\?"optionItemName\\?"\s*:\s*\\?"([^"\\]*)\\?"\s*,\s*\\?"optionItemValue\\?"\s*:\s*\\?"([^"\\]+)\\?"/g;
-  const groups = new Map<string, string[]>();
-  for (const text of scriptTexts) {
-    for (const m of text.matchAll(re)) {
-      const list = groups.get(m[1]) ?? [];
-      list.push(m[2]);
-      groups.set(m[1], list);
-    }
-  }
-  const sizeKey = [...groups.keys()].find((k) => /사이즈|size/i.test(k)) ?? (groups.size === 1 ? [...groups.keys()][0] : undefined);
-  if (sizeKey) values.push(...groups.get(sizeKey)!);
-  return uniqueOptions(values);
-}
+import { cm29Options } from '../../../server/parser/cm29.ts';
+import { basicsFromLd, buildSizeTable, findProductLd, isSameProduct } from '../../../server/parser/page-read.ts';
 
 function readSizeTable(doc: Document) {
   // 29CM 실측표는 대부분 상세 이미지라 글자 표가 있을 때만 읽는다
