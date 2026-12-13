@@ -14,6 +14,8 @@ export interface ImportResult {
   data: {
     error?: { code: string; message: string };
     product?: { id: string; name: string; brand: string; images: string[]; url: string; info_status: string };
+    // 서버가 장바구니에 저장한 값. 사이즈는 서버가 앞뒤 공백을 지우는 등 보낸 값과 다를 수 있다
+    cartItem?: { id: string; selected_size: string };
   } | null;
 }
 

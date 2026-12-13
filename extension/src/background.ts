@@ -28,9 +28,11 @@ async function sendImport(body: ImportMessage['body']): Promise<ImportResult> {
 }
 
 // 담은 옷을 사이드 패널의 "최근 담은 옷"에 추가한다. 같은 상품·사이즈는 맨 위로 올린다
-async function remember(result: ImportResult, size: string) {
+async function remember(result: ImportResult, sentSize: string) {
   const p = result.data?.product;
   if (!p) return;
+  // 장바구니와 똑같이 보이도록 서버가 저장한 사이즈를 쓴다 (#62 리뷰)
+  const size = result.data?.cartItem?.selected_size ?? sentSize.trim();
   const item: RecentImport = {
     productId: p.id,
     name: p.name,
