@@ -56,12 +56,29 @@ export default function FixForm({ cartItemId, back, product, initial }: FixFormP
   );
   const [imageUrl, setImageUrl] = useState(o.imageUrl ?? product.images[0] ?? '');
   const [size, setSize] = useState(initial.selectedSize);
-  const [values, setValues] = useState<Record<string, string>>(
-    () => toFieldValues(category || 'top', o.measurements).values,
+  // 저장된 실측은 그 실측을 넣은 사이즈가 지금 사이즈일 때만 입력칸에 채운다
+  const savedForThisSize = sameSize(o.measurementsSize ?? '', initial.selectedSize);
+  const [initialFields] = useState(() =>
+    toFieldValues(category || 'top', savedForThisSize ? o.measurements : undefined),
   );
+  const [values, setValues] = useState<Record<string, string>>(initialFields.values);
+  // 입력칸에 없는 항목(다른 옷 종류의 항목 등)은 지우지 않고 저장할 때 같이 보낸다
+  const [others, setOthers] = useState(initialFields.others);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+
+  // 사이즈 목록에서 다른 사이즈를 고르면 입력해 둔 실측을 비운다.
+  // 그대로 두면 이전 사이즈 실측이 새 사이즈 실측으로 저장되어 쇼핑몰 실측표를 덮는다 (#64 리뷰)
+  // 직접 입력하는 사이즈 칸은 사이즈 목록이 없을 때만 나오고, 그때는 덮을 쇼핑몰 실측표도 없어서 비우지 않는다
+  function chooseSize(next: string) {
+    if (!sameSize(next, size)) {
+      setValues({});
+      setOthers([]);
+      setFieldErrors({});
+    }
+    setSize(next);
+  }
 
   const hasShopTable = !!size && product.sizesWithTable.some((s) => sameSize(s, size));
   const shop = SHOP_LABELS[product.shop];
@@ -85,7 +102,8 @@ export default function FixForm({ cartItemId, back, product, initial }: FixFormP
         setError('실측을 확인해 주세요.');
         return;
       }
-      measurements = r.measurements;
+      const names = new Set(r.measurements.map((m) => m.name));
+      measurements = [...r.measurements, ...others.filter((m) => !names.has(m.name))];
     } else {
       setFieldErrors({});
     }
@@ -214,7 +232,7 @@ export default function FixForm({ cartItemId, back, product, initial }: FixFormP
                   key={opt}
                   type="button"
                   aria-pressed={sameSize(opt, size)}
-                  onClick={() => setSize(opt)}
+                  onClick={() => chooseSize(opt)}
                   className={`min-w-12 rounded border px-3 py-1.5 text-sm ${
                     sameSize(opt, size) ? 'border-black bg-black text-white' : 'border-gray-300'
                   }`}

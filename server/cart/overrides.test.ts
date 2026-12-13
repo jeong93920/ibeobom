@@ -26,10 +26,21 @@ test('채운 값을 정리해서 돌려준다', () => {
       category: 'bottom',
       imageUrl: 'https://img/b.jpg',
       measurements: [{ name: '총장', value: 105 }, { name: '허리단면', value: 40, basis: 'flat' }],
+      measurementsSize: 'M',
     },
     // 목록에 있는 표기 그대로
     selectedSize: 'M',
   });
+});
+
+test('실측은 저장되는 사이즈의 것으로 적어 둔다', () => {
+  const m = [{ name: '총장', value: 70 }];
+  // 사이즈를 안 보내면 지금 장바구니 사이즈
+  assert.equal(parseOverrideRequest({ overrides: { measurements: m } }, product, 'L').overrides.measurementsSize, 'L');
+  // 실측이 없으면 적지 않는다
+  assert.equal(parseOverrideRequest({ overrides: {}, selectedSize: 'S' }, product, 'L').overrides.measurementsSize, undefined);
+  // 사용자가 보낸 값은 받지 않는다
+  fails({ overrides: { measurements: m, measurementsSize: 'XL' } });
 });
 
 test('빈 값은 안 채운 것으로 본다 (고친 값 지우기)', () => {

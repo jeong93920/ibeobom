@@ -52,6 +52,7 @@ test('사용자가 채운 값이 상품 값보다 먼저다', () => {
         name: '  와이드 카고 팬츠 ',
         category: 'bottom',
         measurements: [{ name: '총장', value: 105 }, { name: '허리단면', value: 40, basis: 'flat' }],
+        measurementsSize: 'L',
       },
     },
     pending,
@@ -64,6 +65,22 @@ test('사용자가 채운 값이 상품 값보다 먼저다', () => {
   });
   // 이미지는 상품 이미지 중에서만 고르므로 여전히 비어 있다 (사진 올리기는 2단계)
   assert.deepEqual(e.needsFix, ['image']);
+});
+
+test('사이즈를 바꾸면 이전 사이즈에 넣은 실측은 쓰지 않고 쇼핑몰 실측표로 돌아간다 (리뷰에서 찾은 문제)', () => {
+  const overrides = { measurements: [{ name: '총장', value: 99 }], measurementsSize: 'S' };
+  const e = effectiveItem({ selected_size: 'M', overrides }, ready);
+  assert.equal(e.sizeTable, table);
+  assert.deepEqual(e.needsFix, []);
+  // 실측표에 없는 사이즈로 바꾸면 다시 채워야 한다
+  assert.deepEqual(effectiveItem({ selected_size: 'XL', overrides }, ready).needsFix, ['measurements']);
+  // 넣은 사이즈로 돌아오면 다시 쓴다 (대소문자 무시)
+  assert.equal(effectiveItem({ selected_size: 's', overrides }, ready).sizeTable?.rows[0].measurements[0].value, 99);
+});
+
+test('어느 사이즈 실측인지 모르는 값은 쓰지 않는다', () => {
+  const e = effectiveItem({ selected_size: 'XL', overrides: { measurements: [{ name: '총장', value: 99 }] } }, ready);
+  assert.deepEqual(e.needsFix, ['measurements']);
 });
 
 test('고른 이미지가 상품 이미지 목록에 있으면 그걸 쓴다', () => {

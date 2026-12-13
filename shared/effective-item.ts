@@ -57,14 +57,19 @@ export function effectiveItem(item: ItemInput, product: ProductInput): Effective
   const selectedSize = item.selected_size?.trim() ?? '';
   if (!selectedSize) needsFix.push('size');
 
+  // 직접 넣은 실측은 넣을 때 고른 사이즈와 지금 사이즈가 같을 때만 쓴다.
+  // 사이즈만 바꾸면(장바구니에서 바꾸기 등) 이전 사이즈 실측이 따라가지 않고 쇼핑몰 실측표로 돌아간다
+  const ownRows =
+    o.measurements?.length && sameSize(o.measurementsSize ?? '', selectedSize) ? o.measurements : undefined;
+
   let sizeTable: RawSizeTable | null = null;
-  if (o.measurements?.length) {
-    sizeTable = { unit: 'cm', rows: [{ size: selectedSize || '내 사이즈', measurements: o.measurements }] };
+  if (ownRows) {
+    sizeTable = { unit: 'cm', rows: [{ size: selectedSize || '내 사이즈', measurements: ownRows }] };
   } else if (product.size_table) {
     sizeTable = product.size_table;
   }
   const hasRow =
-    o.measurements?.length ||
+    ownRows ||
     (selectedSize && product.size_table?.rows.some((r) => sameSize(r.size, selectedSize) && r.measurements.length));
   if (!hasRow) needsFix.push('measurements');
 
