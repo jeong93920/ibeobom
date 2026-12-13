@@ -51,9 +51,18 @@ function readPage(): { page: PagePayload; preselected: string } {
   return { page: read29cm(document, ref.productId), preselected: '' };
 }
 
+// 백그라운드가 오류로 멈춰 대답이 없을 때도 버튼이 "담는 중…"에 머물지 않게 한다 (서버 요청 제한 20초보다 길게)
+const SEND_TIMEOUT_MS = 25_000;
+
 async function send(body: ImportMessage['body']): Promise<ImportResult> {
   try {
-    return await chrome.runtime.sendMessage<ImportMessage, ImportResult>({ type: IMPORT_MESSAGE, body });
+    const timeout = new Promise<ImportResult>((resolve) =>
+      setTimeout(() => resolve({ status: 0, data: null }), SEND_TIMEOUT_MS),
+    );
+    return await Promise.race([
+      chrome.runtime.sendMessage<ImportMessage, ImportResult>({ type: IMPORT_MESSAGE, body }),
+      timeout,
+    ]);
   } catch {
     // 확장 프로그램을 새로 고친 뒤 열려 있던 탭에서 누르면 연결이 끊겨 있다
     return { status: -1, data: null };
