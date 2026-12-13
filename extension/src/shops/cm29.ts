@@ -2,7 +2,7 @@
 // 옵션 읽기(cm29Options)는 서버와 같이 쓴다.
 import type { PagePayload } from '../../../server/parser/types.ts';
 import { cm29Options } from '../../../server/parser/cm29.ts';
-import { basicsFromLd, buildSizeTable, findProductLd, isSameProduct } from '../../../server/parser/page-read.ts';
+import { basicsFromLd, buildSizeTable, findProductLd, isSameProduct, sizesOrTable } from '../../../server/parser/page-read.ts';
 
 function readSizeTable(doc: Document) {
   // 29CM 실측표는 대부분 상세 이미지라 글자 표가 있을 때만 읽는다
@@ -27,13 +27,15 @@ export function read29cm(doc: Document, productId: string): PagePayload {
     .map((s) => s.textContent ?? '')
     .filter((t) => t.includes('optionItemValue'));
 
+  const sizeTable = readSizeTable(doc);
   return {
     name: basics.name,
     brand: basics.brand,
     price: basics.price,
     images: basics.images,
     categoryText: basics.categoryText,
-    options: cm29Options(scripts),
-    sizeTable: readSizeTable(doc),
+    // 컬러+사이즈 상품은 옵션이 비어서, 실측표가 있으면 그 사이즈로 사이즈 고르기를 보여 준다
+    options: sizesOrTable(cm29Options(scripts), sizeTable),
+    sizeTable,
   };
 }
