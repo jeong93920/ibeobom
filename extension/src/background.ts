@@ -77,6 +77,10 @@ chrome.runtime.onMessage.addListener((message: ImportMessage, sender, sendRespon
     if (result.status === 200 || result.status === 201) {
       await remember(result, message.body.selectedSize ?? '').catch(() => {});
     }
+    // 로그아웃했으면 이전 계정이 담은 옷을 지운다. 같은 PC에서 계정을 바꿔 쓸 때 섞이지 않게 (#62 리뷰)
+    if (result.status === 401) {
+      await chrome.storage.local.remove(RECENT_KEY).catch(() => {});
+    }
   });
   return true; // 응답을 나중에 보냄
 });

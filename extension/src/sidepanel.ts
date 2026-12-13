@@ -8,6 +8,7 @@ import { RECENT_KEY, type RecentImport } from './messages.ts';
 
 const list = document.getElementById('list') as HTMLUListElement;
 const empty = document.getElementById('empty') as HTMLElement;
+const clear = document.getElementById('clear') as HTMLButtonElement;
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: (Node | string)[]) {
   const node = Object.assign(document.createElement(tag), props);
@@ -38,6 +39,7 @@ function render(items: RecentImport[]) {
     }),
   );
   empty.hidden = items.length > 0;
+  clear.hidden = items.length === 0;
 }
 
 async function load() {
@@ -47,6 +49,11 @@ async function load() {
 
 document.getElementById('open')!.addEventListener('click', () => {
   chrome.tabs.create({ url: SERVER_URL });
+});
+
+// 이 PC의 목록만 지운다. 장바구니(서버)에 담긴 옷은 그대로다
+clear.addEventListener('click', () => {
+  chrome.storage.local.remove(RECENT_KEY);
 });
 
 // 담기에 성공하면 백그라운드가 목록을 저장하고, 여기서는 바뀐 것을 보고 다시 그린다
