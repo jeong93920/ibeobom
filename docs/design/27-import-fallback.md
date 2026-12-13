@@ -130,15 +130,16 @@ AI 렌더를 쓰지 않거나, 써도 실패하는 경우가 있을 때만 만�
 
 ## 7. 할 일 순서 (A, 1단계)
 
-1. `shared/effective-item.ts` + 테스트
-2. `overrides` 컬럼, `import_failures` 표 마이그레이션 (jwa 확인 후 실행)
-3. `PUT /api/cart/:id/overrides` + 테스트
-4. `/cart/[id]/fix` 페이지
-5. 담기 API에 실패 기록 추가
-6. 확장 프로그램 "링크만 담기"에 `readError` 같이 보내기
+- [x] `shared/effective-item.ts` + 테스트
+- [x] `overrides` 컬럼, `import_failures` 표 마이그레이션 파일 (`web/migrations/`). jwa 승인 12/13, DB 실행 대기
+- [x] `PUT /api/cart/:id/overrides` + 검사 함수 테스트 (`server/cart/overrides.ts`)
+- [x] `/cart/[id]/fix` 페이지 (실측 입력칸: `shared/fix-fields.ts`)
+- [x] 담기 API에 실패 기록 추가 (`server/parser/failures.ts`). 담기는 됐지만 빠진 정보(사이즈 목록, 실측표, 이미지, 종류)도 남김
+- [x] 확장 프로그램 "링크만 담기"에 `readError` 같이 보내기
+- [ ] DB 실행 후 로그인 상태로 저장·기록 확인
 
 ## 8. 정해야 할 것
 
-- [ ] jwa: `overrides` 컬럼과 `import_failures` 표를 추가해도 되는지. 장바구니 카드에 "정보 채우기" 링크 달기
+- [x] jwa: `overrides` 컬럼과 `import_failures` 표 추가 승인 (12/13). 장바구니 카드에 "정보 채우기" 링크 달기로 함
 - [ ] JInsoo: 피팅룸에 "정보 채우기" 링크 달기. D-22가 정해지면 사진 올리기(2단계)가 필요한지
 - [ ] sehun: 한 줄짜리 실측표(고른 사이즈만)로 `normalizeSizeTable`을 불러도 되는지
