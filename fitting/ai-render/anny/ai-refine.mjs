@@ -10,12 +10,13 @@ const [name, sex, cm, kg] = process.argv.slice(2), base = `fit-smpl/${name}`, bm
 // ("극도로 마른·저체중" 같은 표현은 Gemini 안전 필터에 걸려 그림이 안 나온다. 마른 정도는 윤곽이 정하게 둔다)
 // --build=<문장>: 체형 묘사를 직접 준다 (91kg 배가 102kg에 비해 너무 밋밋하게 나와서 배를 더 넣을 때 썼다)
 const BUILD = (process.argv.find((a) => a.startsWith('--build=')) || '').slice(8);
-const build = BUILD || bmi < 17.8 ? 'very thin and bony: a narrow flat chest, visible collarbones, a hint of ribs, a small flat waist, narrow hips, thin stick-like arms and legs with a clear gap between the thighs. It must look clearly skinny, not athletic and not average'
+// (괄호가 없어서 --build를 주면 BUILD || bmi < 17.8 이 참이 되어 '아주 마른 몸' 문장이 들어갔다)
+const build = BUILD || (bmi < 17.8 ? 'very thin and bony: a narrow flat chest, visible collarbones, a hint of ribs, a small flat waist, narrow hips, thin stick-like arms and legs with a clear gap between the thighs. It must look clearly skinny, not athletic and not average'
   : bmi < 20.8 ? 'slim and lean: a flat stomach, slender arms and legs, little body fat, lightly built'
   : bmi < 24 ? 'of average build'
   : bmi < 27.5 ? 'slightly overweight: a small soft belly, a softer chest and waist, somewhat thicker thighs'
   : bmi < 31 ? 'overweight: a soft rounded belly, a fuller chest, love handles and thick thighs'
-  : 'obese: a large round protruding belly, a soft full chest, love handles, heavy thighs and arms';
+  : 'obese: a large round protruding belly, a soft full chest, love handles, heavy thighs and arms');
 await gen({
   images: [`${base}-fit.png`, `${base}-shade.png`, ...(HANDS ? [HANDS] : [])], out: `${base}r-raw.png`,
   prompt: `The first image is a photo of a retail display ${sex === 'm' ? 'male' : 'female'} mannequin whose body was digitally stretched to the outline of a ${cm} cm, ${kg} kg ${sex === 'm' ? 'man' : 'woman'}, so its surface shading looks flat and stretched. The second image is a gray 3D render of that same body, showing its real volumes.

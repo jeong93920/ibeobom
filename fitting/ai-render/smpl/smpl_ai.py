@@ -23,6 +23,12 @@ Wd, Hd, PX = 768, 1344, 1344 / 2.0
 # 손: 사진을 뽑을 때 "fingers together"라고 시켰더니 Gemini가 손가락을 한 덩어리로 붙여 노처럼 꾸불꾸불한 손을 그렸다 (단계 사진 전부).
 # 기준 사진에서 손만 다시 그린 사진(ai-hands.mjs, 이름 끝 h)의 손을 손목에서 잘라 모든 단계 사진에 똑같이 붙인다.
 HANDS = {'m': ('m175-70gh', 175, 70), 'f': ('f160-55gh', 160, 55)}
+# 새로 뽑은 마네킹 (12/14): 손이 처음부터 자연스러워 손을 붙이지 않는다. 단계마다 어떤 그림을 쓰는지는 fit-smpl/<성별><키>-w2-pick.json
+# (61·80kg은 Gemini 없이 기준 사진을 늘인 그림을 그대로 쓰고, 52·91·102kg은 Gemini로 다시 그린 것)
+PICK = {}
+for sx_, cm_ in (('m', 175), ('f', 160)):
+    pf = os.path.join(FIT, f'{sx_}{cm_}-w2-pick.json')
+    if os.path.exists(pf): PICK[sx_] = json.load(open(pf))
 import smpl_photo as P
 
 def hand_sprites(sex):
@@ -74,7 +80,8 @@ meta = {}
 for sex, cm, step in [(s, c, k) for s, (c, ks) in BASE.items() for k in ks]:
     step, kg = step if isinstance(step, tuple) else (step, step)
     name = f'{sex}{cm}-{kg}g'; tag = f'{sex}-ai-{step}'
-    if os.path.exists(os.path.join(FIT, f'{name}r-fit.png')): name += 'r'
+    if sex in PICK: name = PICK[sex][str(step)]
+    elif os.path.exists(os.path.join(FIT, f'{name}r-fit.png')): name += 'r'
     M = load(sex); beta, h, m = fit(M, cm, kg)
     v = forward(M, beta, pose_mannequin(), hs=M['hs']).detach().numpy()
     sy = 1290 - (v[:, 1] - v[:, 1].min()) * PX
@@ -99,10 +106,25 @@ for sex, cm, step in [(s, c, k) for s, (c, ks) in BASE.items() for k in ks]:
     lab = np.array(lab)
     keep = np.array(Image.fromarray(np.isin(lab, [1, 4, 5]).astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(5))) > 127
     img = np.array(Image.open(os.path.join(FIT, f'{name}-fit.png')).convert('RGB')).astype(np.float32)
-    img = np.clip(paste_hands(img, v, M, SPR[sex], keep), 0, 255).astype(int)
+    img = (img if sex in PICK else np.clip(paste_hands(img, v, M, SPR[sex], keep), 0, 255)).astype(int)
     fig = (img[..., 0] - img[..., 2] > 14) & ~((img > 245).all(2))
     a = Image.fromarray((fig * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(5))
-    Image.open(os.path.join(FIT, f'{name}-raw.png')).convert('RGB').save(os.path.join(OUT, f'{tag}-raw.png'))  # Gemini가 그린 그대로 (보기용)
+    # Gemini가 그린 그대로 (보기용). Gemini 없이 늘인 그림을 쓰는 단계는 raw가 기준 사진 복사본이라 늘인 그림을 보여 준다
+    # 기준 사진(남 70, 여 55)도 늘인 그림을 쓴다: Gemini 원본은 머리가 작게 그려져 있어 위치를 맞춰도 머리 크기가 달랐다 (ai-fit이 머리 크기를 맞춘다)
+    rawf = f'{name}-raw.png' if (sex not in PICK or name.endswith('r')) else f'{name}-fit.png'
+    # 원본 보기도 키·머리 크기·위치를 단계마다 똑같이: 그 단계 늘인 그림(SMPL 기준 자리)에 정수리·발끝·머리 가운데를 맞춰 확대·이동한다.
+    # Gemini가 그린 기준 사진(남 70, 여 55)만 몸이 위로 올라가 있고 머리가 작아서 다른 단계와 어긋났다
+    raw_im = Image.open(os.path.join(FIT, rawf)).convert('RGB')
+    if rawf.endswith('-raw.png'):
+        def box(im):
+            q = np.array(im).astype(int); sk = (q[..., 0] - q[..., 2]) > 16; sk[:, :8] = sk[:, -8:] = False
+            rows = np.where(sk.sum(1) > 3)[0]; t, b_ = rows[0], rows[-1]; hh = int((b_ - t) / 7.25)
+            xs = np.where(sk[t:t + hh].any(0))[0]; return t, b_, (xs[0] + xs[-1]) / 2
+        rt, rb, rx = box(raw_im); ft, fb, fx = box(Image.open(os.path.join(FIT, f'{name}-fit.png')).convert('RGB'))
+        k = (fb - ft) / (rb - rt); bgc = tuple(int(v) for v in np.array(raw_im)[10:40, 10:40].reshape(-1, 3).mean(0))
+        raw_im = raw_im.transform(raw_im.size, Image.AFFINE, (1 / k, 0, rx - fx / k, 0, 1 / k, rt - ft / k), resample=Image.BICUBIC, fillcolor=bgc)
+        print(f'  원본 맞춤 {rawf}: {k:.3f}배, 정수리 {rt}→{ft}, 가운데 {rx:.0f}→{fx:.0f}')
+    raw_im.save(os.path.join(OUT, f'{tag}-raw.png'))
     # 마스크는 따로 저장한다 (알파로 넣으면 브라우저가 배경 색을 0으로 지운다)
     Image.fromarray(img.astype(np.uint8)).save(os.path.join(OUT, f'{tag}.png')); a.save(os.path.join(OUT, f'{tag}-mask.png'))
     figm = np.array(a) > 127

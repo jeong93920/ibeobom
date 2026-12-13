@@ -34,11 +34,13 @@ The body must follow the first image EXACTLY: the same outline and size in the f
 One single seamless piece: no seams, joint lines or grooves, no nipples, no face, no ears. The groin is a simple smooth rounded shape. No clothes, no stand, no text.`,
   });
 }
+// --style=<사진>: 색·재질·조명 참고 사진을 바꾼다. 여자도 새 남자 기준 사진을 주면 남녀 세트의 배경·조명·피부색이 같아진다
+const STYLE_IMG = (process.argv.find((a) => a.startsWith('--style=')) || '').slice(8);
 if (SHADE && !existsSync(`${base}-raw.png`)) {
   await gen({
-    images: [`${base}-shade.png`, `../v2-${sex}-beige.png`, 'fit-smpl/hands-ref2.png'], out: `${base}-raw.png`,
+    images: [`${base}-shade.png`, STYLE_IMG || `../v2-${sex}-beige.png`, 'fit-smpl/hands-ref2.png'], out: `${base}-raw.png`,
     prompt: `The first image is a plain gray 3D render of a ${cm} cm, ${kg} kg ${sex === 'm' ? 'man' : 'woman'} standing in a relaxed pose. Keep EXACTLY its pose, outline and size in the frame: the same head size and position, the same shoulder line, the same angle of the arms away from the torso, the same hand position and the same width at every height (shoulders, arms, chest, belly, waist, hips, thighs, calves). Do not slim, idealize or re-pose anything.
-The second image shows the visual style only (ignore its body shape and pose).
+The second image shows the visual style only (ignore its body shape and pose${sex === 'f' && STYLE_IMG ? '; it is a male mannequin, so copy only its material, color, lighting and background, never its male body' : ''}).
 Repaint the first image as a photorealistic product photo of a retail display ${sex === 'm' ? 'male' : 'female'} mannequin with exactly that body and pose: smooth matte light-beige fiberglass, featureless egg-shaped head with no face, no ears, no hair, ${sex === 'm' ? 'no nipples' : 'smooth molded chest with no nipples'}, natural relaxed hands shaped like the mannequin hands in the third image (the four fingers gently curled inward with each finger clearly shaped, the thumb resting in front of the index finger, palms facing the thighs; only the hands may differ from the flat hands of the 3D render, keep them hanging at the same position), both feet flat on the floor with simple smooth toes. The mannequin is cast as ONE single seamless piece: absolutely no seams, joint lines, part lines or grooves anywhere, especially not at the shoulders, upper arms, wrists, waist, hips or ankles (unlike the style image). The groin is a simple smooth rounded shape with no crease or split. The surface is perfectly smooth everywhere: no thin lines across the shoulders, wrists or waist, and the chest is smooth with no nipples at all. Soft even studio lighting, plain light-gray background with no floor shadow. No clothes, no stand, no text.`,
   });
 }
@@ -113,6 +115,18 @@ const nA = neckRow(al, isFig), nM = neckRow(mask, isMask);
     if (tA >= 0 && tM >= 0) dy[x] = tA - tM; // 양수: 윤곽 어깨가 더 높다
   }
   const sm = new Float32Array(W); for (let x = 0; x < W; x++) { let a = 0, n = 0; for (let i = -12; i <= 12; i++) { const j = x + i; if (j >= 0 && j < W) { a += dy[j]; n++; } } sm[x] = a / n; }
+  // 여자: 사진 어깨를 윤곽 어깨선까지 끌어올리지 않고, 목표 윤곽(마스크·부위 그림)의 어깨 윗선을 사진 어깨선 높이로 내린다.
+  // SMPL 여자 몸은 목에서 어깨로 가는 선이 높고 가팔라서, 사진을 거기에 맞추면 승모근이 솟은 것처럼 보였다
+  if (sex === 'f' && !process.env.KEEP_TRAP) {
+    let n = 0;
+    for (let xm = 0; xm < W; xm++) {
+      const x = Math.round(cxM + (xm - cxM) / k); if (x < 0 || x >= W || sm[x] <= 0) continue;
+      const tM = topIn(mask, isMask, xm, y0, yB - 10); if (tM < 0) continue;
+      for (let y = tM; y < Math.round(tM + sm[x]); y++) { const i = (y * W + xm) * 4; mask.data[i] = 255; parts.data[i] = parts.data[i + 1] = 0; n++; }
+    }
+    for (let x = 0; x < W; x++) if (sm[x] > 0) sm[x] = 0;
+    console.log(`어깨 윗선을 사진 높이로 내림 (${n}점)`);
+  }
   const src = { ...al, data: al.data.slice() };
   for (let x = 0; x < W; x++) {
     if (!sm[x]) continue;
@@ -148,10 +162,12 @@ const PITS = []; // 윤곽 겨드랑이 꼭짓점 (마지막에 그림자를 다
     const p = apex(src, isFig, left), t = apex(mask, isMask, left);
     if (t) PITS.push({ ...t, dy: p ? Math.abs(p.y - t.y) : 0 });
     if (!p || !t || Math.abs(p.y - t.y) > 90) { console.log(`겨드랑이 ${left ? '왼' : '오른'}쪽 그대로`); continue; }
-    const top = Math.min(p.y, t.y) - 30, bot = Math.max(p.y, t.y) + 30, R = 45;
+    // 몸통 쪽은 조금만 당긴다: 여자 85kg처럼 높이 차이가 크면(50줄) 몸통 쪽까지 당겨져 가슴 밑선이 겨드랑이 근처에서 끊겼다
+    const top = Math.min(p.y, t.y) - 30, bot = Math.max(p.y, t.y) + 30, R = 45, RIN = 16;
     const f = (y) => y <= t.y ? top + (y - top) * (p.y - top) / Math.max(1, t.y - top) : p.y + (y - t.y) * (bot - p.y) / Math.max(1, bot - t.y);
+    const inward = (x) => left ? x > p.x : x < p.x;
     for (let y = top; y <= bot; y++) for (let x = Math.max(0, Math.round(p.x - R)); x <= Math.min(W - 1, Math.round(p.x + R)); x++) {
-      const w = 0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, Math.abs(x - p.x) / R));
+      const w = 0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, Math.abs(x - p.x) / (inward(x) ? RIN : R)));
       sample(src, x, y + w * (f(y) - y), al.data, (y * W + x) * 4);
     }
     console.log(`겨드랑이 ${left ? '왼' : '오른'}쪽 꼭짓점 ${p.y}줄 → ${t.y}줄`);
@@ -272,10 +288,36 @@ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) sample(al, sm[y * W + x]
 // 겨드랑이 그림자 다듬기: 기준 사진의 겨드랑이는 둥글게 파인 오목한 곳이라 꼭짓점 위에 어두운 초승달 그림자가 있다.
 // 윤곽은 마른 몸일수록 뾰족한 V라서, 그 그림자가 V 위에 덩어리로 남아 울퉁불퉁해 보인다 (Gemini도 그대로 따라 그렸다).
 // 꼭짓점 위 둥근 범위에서 주변 살색보다 어두운 곳만 살색 쪽으로 밝혀서 옅은 그림자만 남긴다
+// 겨드랑이 틈 메우기: 윤곽 안인데 사진 배경(회색)이 들어온 점을 같은 줄 양옆 살색으로 채운다.
+// 그림자를 걷어내지 않으면 꼭짓점 아래에 하얀 틈이 갈고리처럼 남았다 (여자 85kg)
+for (const t of PITS) {
+  const skin = (i) => fit.data[i] - fit.data[i + 2] > 14;
+  let n = 0;
+  const Y0 = Math.round(t.y - 60), Y1 = Math.round(t.y + 50), X0 = Math.round(t.x - 40), X1 = Math.round(t.x + 40);
+  for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) {
+    if (x < 1 || x >= W - 1 || y < 0 || y >= H || !tmask[y * W + x] || skin((y * W + x) * 4)) continue;
+    let l = x - 1, r = x + 1; while (l > x - 30 && l > 0 && !(tmask[y * W + l] && skin((y * W + l) * 4))) l--; while (r < x + 30 && r < W - 1 && !(tmask[y * W + r] && skin((y * W + r) * 4))) r++;
+    const okL = tmask[y * W + l] && skin((y * W + l) * 4), okR = tmask[y * W + r] && skin((y * W + r) * 4); if (!okL && !okR) continue;
+    const u = okL && okR ? (x - l) / (r - l) : okL ? 0 : 1, i = (y * W + x) * 4, iL = (y * W + l) * 4, iR = (y * W + r) * 4;
+    for (let k = 0; k < 3; k++) fit.data[i + k] = (okL ? fit.data[iL + k] : fit.data[iR + k]) * (1 - u) + (okR ? fit.data[iR + k] : fit.data[iL + k]) * u;
+    n++;
+  }
+  if (!n) continue;
+  // 메운 자리 옆 배경 경계가 점점이 계단처럼 남아서, 메운 범위의 윤곽 경계 2px만 5x5로 흐린다
+  const cp = fit.data.slice();
+  for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) {
+    if (x < 2 || x >= W - 2 || y < 2 || y >= H - 2) continue;
+    let m = 0; for (let j = -2; j <= 2; j++) for (let k = -2; k <= 2; k++) m += tmask[(y + j) * W + x + k];
+    if (m === 0 || m === 25) continue;
+    for (let c = 0; c < 3; c++) { let acc = 0; for (let j = -2; j <= 2; j++) for (let k = -2; k <= 2; k++) acc += cp[((y + j) * W + x + k) * 4 + c]; fit.data[(y * W + x) * 4 + c] = acc / 25; }
+  }
+  console.log(`겨드랑이 틈 메움 (${Math.round(t.x)}, ${t.y}) ${n}점`);
+}
 for (const t of PITS) {
   // 걷어내는 세기: 사진과 윤곽의 겨드랑이 높이 차이가 클수록(마른 몸) 세게. 차이가 작으면(80kg) 사진 그림자가 제자리라 그대로 둔다
   // (80kg에서 다 걷어냈더니 팔과 가슴이 한 면처럼 평평해졌다)
-  const S = Math.max(0, Math.min(1, (t.dy - 6) / 20));
+  // PIT_S=<0~1>: 겨드랑이 그림자 걷어내는 세기를 직접 준다 (비교용)
+  const S = process.env.PIT_S !== undefined ? +process.env.PIT_S : Math.max(0, Math.min(1, (t.dy - 6) / 20));
   const R = 52, cx = t.x, cy = t.y - 20, ys = Math.round(cy - R), ye = Math.round(cy + R / 1.2), sk = [], bg = [];
   const lum = (c) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
   for (let y = ys; y <= ye; y++) for (let x = Math.round(cx - R); x <= Math.round(cx + R); x++) {
@@ -321,6 +363,142 @@ for (const t of PITS) {
     for (let c = 0; c < 3; c++) { let acc = 0; for (let j = -2; j <= 2; j++) for (let k = -2; k <= 2; k++) acc += cp[((y + j) * W + x + k) * 4 + c]; fit.data[(y * W + x) * 4 + c] = acc / 25; }
   }
   console.log(`겨드랑이 그림자 다듬음 (${Math.round(t.x)}, ${t.y}) 세기 ${S.toFixed(2)}`);
+}
+// 옆선 맞추기: 줄마다 그림의 살 구간 끝을 목표 윤곽 구간 끝에 맞춰 가로로 다시 편다.
+// 위아래로 부드럽게 하면서 팔꿈치 높이에서 팔·몸통 사이 틈이 윤곽보다 최대 8px 어긋나 옆선이 울퉁불퉁했다 (여자 85kg)
+{
+  const bgL = [0, 1, 2].map((k) => fit.data[(20 * W + 20) * 4 + k]);
+  const isSkin = (i) => fit.data[i] - fit.data[i + 2] > 10 || Math.abs(fit.data[i] - bgL[0]) + Math.abs(fit.data[i + 1] - bgL[1]) + Math.abs(fit.data[i + 2] - bgL[2]) > 40;
+  const rowRuns = (test, y) => { const r = []; let s0 = -1; for (let x = 0; x <= W; x++) { const v = x < W && test(x); if (v && s0 < 0) s0 = x; if (!v && s0 >= 0) { r.push([s0, x - 1]); s0 = -1; } } return r; };
+  // 겨드랑이 꼭짓점부터 손목 위까지만 (다리·손까지 하면 무릎과 손가락 가장자리가 줄무늬처럼 됐다)
+  const HJ = existsSync(`${base}-hand.json`) ? JSON.parse(readFileSync(`${base}-hand.json`, 'utf8')) : [];
+  const yA = PITS.length ? Math.min(...PITS.map((t) => t.y)) - 10 : H, yB = HJ.length ? Math.min(...HJ.map((h) => h.y0)) - 12 : 0;
+  let fixed = 0;
+  for (let y = Math.max(0, yA); y < Math.min(H, yB); y++) {
+    const tr = rowRuns((x) => tmask[y * W + x], y), fr = rowRuns((x) => isSkin((y * W + x) * 4), y);
+    if (!tr.length) continue;
+    if (fr.length < tr.length) {
+      // 윤곽엔 팔·몸통 사이 틈이 있는데 그림엔 아직 없는 줄(겨드랑이 꼭짓점 바로 아래): 틈 자리를 배경색으로 칠한다.
+      // 안 그러면 틈이 20줄쯤 늦게 갑자기 시작해서 겨드랑이 아래 선이 S자로 꺾였다 (여자 85kg)
+      // 다만 5px 이하로 좁은 틈은 칠하지 않고 붙은 채로 둔다: 좁은 틈이 위 주름선보다 바깥에서 시작해 꼭짓점에 갈고리가 졌다
+      const bi = (y * W + 5) * 4;
+      for (let k = 0; k < tr.length - 1; k++) { if (tr[k + 1][0] - tr[k][1] - 1 <= 5) continue; for (let x = tr[k][1] + 1; x < tr[k + 1][0]; x++) for (let c = 0; c < 3; c++) fit.data[(y * W + x) * 4 + c] = fit.data[bi + c]; }
+      fixed++; continue;
+    }
+    if (tr.length !== fr.length) continue;
+    let dev = 0; for (let k = 0; k < tr.length; k++) dev = Math.max(dev, Math.abs(tr[k][0] - fr[k][0]), Math.abs(tr[k][1] - fr[k][1]));
+    if (dev > 15) continue; // 줄마다 했다 안 했다 하면 줄무늬가 생겨서, 범위 안에서는 어긋남이 작아도 다 맞춘다
+    const row = fit.data.slice(y * W * 4, (y + 1) * W * 4), out = fit.data;
+    // 구간 경계들을 짝지어 조각마다 선형으로 옮긴다 (살 구간과 그 사이 배경 모두)
+    const sx = [0], tx = [0]; for (let k = 0; k < tr.length; k++) { sx.push(fr[k][0], fr[k][1] + 1); tx.push(tr[k][0], tr[k][1] + 1); } sx.push(W); tx.push(W);
+    for (let j = 0; j < tx.length - 1; j++) for (let x = tx[j]; x < tx[j + 1]; x++) {
+      const u = tx[j + 1] > tx[j] ? (x - tx[j]) / (tx[j + 1] - tx[j]) : 0, xs = Math.min(W - 1, Math.max(0, sx[j] + u * (sx[j + 1] - sx[j]))), x0 = Math.floor(xs), x1 = Math.min(W - 1, x0 + 1), f = xs - x0;
+      for (let c = 0; c < 3; c++) out[(y * W + x) * 4 + c] = row[x0 * 4 + c] * (1 - f) + row[x1 * 4 + c] * f;
+    }
+    fixed++;
+  }
+  // 겨드랑이 꼭짓점 아래 팔 안쪽·몸통 옆 가장자리 14px를 경계선을 따라 위아래로 평균 낸다.
+  // 사진의 팔 안쪽 그림자와 윤곽 틈의 기울기가 달라서 그 자리가 S자로 꺾이고 계단이 졌다 (여자 85kg)
+  for (const t of PITS) {
+    const ed = new Map();
+    for (let y = t.y - 2; y <= t.y + 130; y++) {
+      if (y < 0 || y >= H) continue;
+      let a = -1, b = -1; for (let x = Math.round(t.x - 30); x <= Math.round(t.x + 30); x++) if (x > 0 && x < W && tmask[y * W + x - 1] && !tmask[y * W + x]) { a = x - 1; for (let z = x; z < Math.min(W, x + 40); z++) if (tmask[y * W + z]) { b = z; break; } break; }
+      if (a >= 0 && b >= 0) ed.set(y, [a, b]);
+    }
+    const cp3 = fit.data.slice(), J = 8;
+    for (const [y, [a, b]] of ed) for (let d = 0; d <= 14; d++) for (const side of [0, 1]) {
+      const x = side ? b + d : a - d; let acc = [0, 0, 0], n = 0;
+      for (let j = -J; j <= J; j++) { const e = ed.get(y + j); if (!e) continue; const xs = side ? e[1] + d : e[0] - d; if (xs < 0 || xs >= W) continue; for (let c = 0; c < 3; c++) acc[c] += cp3[((y + j) * W + xs) * 4 + c]; n++; }
+      if (n) for (let c = 0; c < 3; c++) fit.data[(y * W + x) * 4 + c] = acc[c] / n;
+    }
+  }
+  // 겨드랑이 위 팔·옆구리 사이 그림자 선 펴기: 사진을 줄마다 늘이다 보니 이 선이 줄마다 몇 px씩 흔들려 울퉁불퉁했다 (여자 85kg).
+  // 꼭짓점 위 100줄에서 줄마다 그림자 선(어두운 팔 → 밝은 옆구리로 넘어가는 자리)을 찾고, 2차 곡선으로 맞춘 자리로 그 근처를 가로로 옮긴다.
+  // 여기는 팔과 몸통이 붙어 있는 윤곽 안쪽이라 옮겨도 윤곽은 그대로다
+  for (const t of PITS) {
+    const left = t.x < W / 2, sg = left ? 1 : -1, lum = (i) => 0.3 * fit.data[i] + 0.59 * fit.data[i + 1] + 0.11 * fit.data[i + 2];
+    const y0 = Math.round(t.y - 100), y1 = Math.round(t.y - 2), xs0 = [], ys0 = [];
+    let prev = Math.round(t.x);
+    for (let y = y1; y >= y0; y--) {
+      let best = -1e9, bx = prev;
+      for (let x = prev - 6; x <= prev + 6; x++) { const g = lum((y * W + x + 2 * sg) * 4) - lum((y * W + x - sg) * 4); if (g > best) { best = g; bx = x; } }
+      if (best < 6) break; // 그림자 선이 흐려지는 위쪽은 그만
+      xs0.push(bx); ys0.push(y); prev = bx;
+    }
+    if (ys0.length < 20) continue;
+    // 2차 곡선 맞추기 (최소제곱)
+    const n = ys0.length, ym = ys0.reduce((a, v) => a + v, 0) / n, u = ys0.map((v) => (v - ym) / 50);
+    const S = [0, 0, 0, 0, 0], T = [0, 0, 0];
+    for (let k = 0; k < n; k++) { let p2 = 1; for (let e = 0; e < 5; e++) { S[e] += p2; if (e < 3) T[e] += p2 * xs0[k]; p2 *= u[k]; } }
+    const M3 = [[S[0], S[1], S[2]], [S[1], S[2], S[3]], [S[2], S[3], S[4]]];
+    const det = (m) => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+    const d0 = det(M3); if (Math.abs(d0) < 1e-9) continue;
+    const co = [0, 1, 2].map((c) => det(M3.map((r, i) => r.map((v, j) => (j === c ? T[i] : v)))) / d0);
+    // 맞춘 곡선을 따라 위아래 ±7줄을 평균 낸다 (선 근처 ±9px만): 줄마다 흔들린 자리가 곡선 하나로 모인다
+    const cp5 = fit.data.slice(), lineX = (y) => { const uu = (y - ym) / 50; return co[0] + co[1] * uu + co[2] * uu * uu; }, mx = n;
+    for (let k = 0; k < n; k++) {
+      const y = ys0[k], ramp = Math.min(1, (n - 1 - k) / 8); // 아래(꼭짓점) 쪽은 끝까지 편다 if (ramp <= 0) continue;
+      const lx = lineX(y);
+      for (let x = Math.round(lx - 9); x <= Math.round(lx + 9); x++) {
+        if (!tmask[y * W + x]) continue;
+        const acc = [0, 0, 0]; let nn = 0;
+        for (let j = -7; j <= 7; j++) { const yy = y + j, sx = x + lineX(yy) - lx, x0 = Math.floor(sx), f = sx - x0; if (!tmask[yy * W + x0]) continue; for (let c = 0; c < 3; c++) acc[c] += cp5[(yy * W + x0) * 4 + c] * (1 - f) + cp5[(yy * W + x0 + 1) * 4 + c] * f; nn++; }
+        const wgt = ramp * (1 - Math.max(0, Math.abs(x - lx) - 6) / 4);
+        if (nn) for (let c = 0; c < 3; c++) fit.data[(y * W + x) * 4 + c] = cp5[(y * W + x) * 4 + c] * (1 - wgt) + (acc[c] / nn) * wgt;
+      }
+    }
+    console.log(`겨드랑이 위 그림자 선 ${left ? '왼' : '오른'}쪽 ${ys0[n - 1]}~${ys0[0]}줄 폄 (${mx}줄)`);
+  }
+  // 줄마다 따로 편 경계가 빗살처럼 보이지 않게, 그 범위의 윤곽 경계 2px만 위아래로 흐린다
+  const cp2 = fit.data.slice();
+  for (let y = Math.max(3, yA); y < Math.min(H - 3, yB); y++) for (let x = 2; x < W - 2; x++) {
+    let m = 0; for (let j = -2; j <= 2; j++) for (let k = -2; k <= 2; k++) m += tmask[(y + j) * W + x + k];
+    if (m === 0 || m === 25) continue;
+    for (let c = 0; c < 3; c++) { let acc = 0; for (let j = -3; j <= 3; j++) acc += cp2[((y + j) * W + x) * 4 + c]; fit.data[(y * W + x) * 4 + c] = acc / 7; }
+  }
+  // 겨드랑이 꼭짓점 둘레(위 25줄~아래 45줄, 좌우 40px)에 남은 가로 줄무늬를 세로로 9줄 평균 내 지운다.
+  // 여러 단계가 이 근처에서 시작·끝나서 줄 사이가 끊겨 보였다. 윤곽 안 픽셀끼리만 섞어 경계는 번지지 않게
+  {
+    const cp6 = fit.data.slice();
+    for (const t of PITS) for (let y = Math.round(t.y - 25); y <= Math.round(t.y + 45); y++) {
+      const e = Math.min(1, (y - (t.y - 25)) / 8, (t.y + 45 - y) / 8);
+      for (let x = Math.round(t.x - 40); x <= Math.round(t.x + 40); x++) {
+        if (!tmask[y * W + x]) continue;
+        const acc = [0, 0, 0]; let nn = 0;
+        for (let j = -4; j <= 4; j++) { const yy = y + j; if (!tmask[yy * W + x]) continue; for (let c = 0; c < 3; c++) acc[c] += cp6[(yy * W + x) * 4 + c]; nn++; }
+        for (let c = 0; c < 3; c++) fit.data[(y * W + x) * 4 + c] = cp6[(y * W + x) * 4 + c] * (1 - e) + (acc[c] / nn) * e;
+      }
+    }
+  }
+  console.log(`옆선 맞춤 ${fixed}줄`);
+  // 팔·몸통(손·허벅지) 사이 틈을 그 줄의 배경색으로 고르게 칠한다. Gemini가 이 틈을 짙은 회색 그림자로 칠해서,
+  // 위 단계들이 칠한 배경색 조각과 섞여 하얀 덩어리와 회색이 얼룩졌다 (여자 85kg). 가랑이 틈(가운데)은 건드리지 않는다
+  if (PITS.length) {
+    let painted = 0;
+    const yS = Math.round(Math.min(...PITS.map((t) => t.y)) - 5), yE = Math.round(H * 0.72);
+    for (let y = yS; y < yE; y++) {
+      const runs = []; let st = -1;
+      for (let x = 0; x <= W; x++) { const v = x < W && tmask[y * W + x]; if (v && st < 0) st = x; if (!v && st >= 0) { runs.push([st, x - 1]); st = -1; } }
+      if (!runs.length) continue;
+      // 배경은 가로로 조금씩 밝기가 달라서, 틈과 가까운 쪽 몸 바깥 배경을 쓴다 (먼 배경을 쓰면 틈 아래 끝에 가로 금이 졌다)
+      const px = (x) => [0, 1, 2].map((c) => fit.data[(y * W + Math.max(0, Math.min(W - 1, x))) * 4 + c]);
+      const bgL = px(runs[0][0] - 6), bgR = px(runs[runs.length - 1][1] + 6);
+      for (let k = 0; k < runs.length - 1; k++) {
+        const g0 = runs[k][1] + 1, g1 = runs[k + 1][0] - 1;
+        if (Math.abs((g0 + g1) / 2 - W / 2) < 60 || g1 - g0 > 60) continue;
+        const bg = (g0 + g1) / 2 < W / 2 ? bgL : bgR;
+        for (let x = g0; x <= g1; x++) { const edge = x === g0 || x === g1; for (let c = 0; c < 3; c++) { const i = (y * W + x) * 4 + c; fit.data[i] = edge ? (fit.data[i] + bg[c]) / 2 : bg[c]; } painted++; }
+      }
+    }
+    // 손 둘레: 옮겨 붙인 손이 윤곽보다 작아 윤곽 안에 Gemini의 회색 그림자가 남은 자리 (살색이 아닌 회색, 경계 3px 안)도 배경색으로
+    for (const h of HJ) for (let y = Math.round(h.y0 - 30); y <= Math.round(h.y1); y++) for (let x = Math.round(h.x0 - 20); x <= Math.round(h.x1 + 20); x++) {
+      const i = (y * W + x) * 4; if (!tmask[y * W + x] || fit.data[i] - fit.data[i + 2] > 10) continue;
+      let near = false; for (let d = -3; d <= 3 && !near; d++) if (!tmask[y * W + x + d]) near = true; if (!near) continue;
+      const out = x < W / 2 ? Math.round(h.x0 - 25) : Math.round(h.x1 + 25); for (let c = 0; c < 3; c++) fit.data[i + c] = fit.data[(y * W + out) * 4 + c]; painted++;
+    }
+    console.log(`팔 사이 틈 배경색 ${painted}점`);
+  }
 }
 writePng(`${base}-fit.png`, fit);
 
