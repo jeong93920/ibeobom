@@ -11,6 +11,7 @@
 | `src/placement.ts` | 옷 크기·위치 계산 (`calculateGarmentPlacement`, #48과 같은 임시 함수), 사진에서 밑단·몸통 폭 재기 (`measureGarmentImage`), 실측에 맞추기 (`fitToMeasure`) |
 | `src/outfit.ts` | 입히기·벗기기 (`toggleWear`), 사이즈 바꾸기 (`changeSize`), 그릴 순서와 위치 (`dress`) |
 | `src/cutout.ts` | 상품 이미지 중 단독컷 고르기 (`pickFlatLay`), 단색 배경 지우기 (`removeSolidBackground`), 옷 부분 잘라내기 (`cropTo`) |
+| `demo/` | QA용 피팅룸 화면. `npm run demo`로 실행 ([demo/README.md](demo/README.md)) |
 | `prototype/` | #4 시제품 (브라우저에서 바로 보는 페이지, 서비스 코드 아님) |
 
 좌표는 전부 cm입니다. SVG `viewBox`도 cm라서 옷 이미지를 실측 cm 그대로 올리면 됩니다.
