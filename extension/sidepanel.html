@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>입어봄 피팅룸</title>
+    <style>
+      html, body { margin: 0; height: 100%; font: 13px -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; }
+      body { display: flex; flex-direction: column; }
+      header { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #eee; }
+      header strong { flex: 1; }
+      header button { border: 0; background: #f2f2f2; padding: 6px 10px; border-radius: 6px; cursor: pointer; font: inherit; }
+      iframe { flex: 1; width: 100%; border: 0; }
+      #offline { padding: 16px; color: #c0392b; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>입어봄 피팅룸</strong>
+      <button id="reload" type="button">새로고침</button>
+      <button id="open-tab" type="button">새 탭에서 열기</button>
+    </header>
+    <div id="offline" hidden>입어봄 서버에 연결하지 못했어요. 웹사이트가 켜져 있는지 확인해 주세요.</div>
+    <iframe id="site" title="입어봄 피팅룸"></iframe>
+    <script src="dist/sidepanel.js"></script>
+  </body>
+</html>
