@@ -62,7 +62,7 @@ export default function PasteForm({ initialText }: { initialText: string }) {
         return;
       }
       const product = data.product as Product;
-      const eff = effectiveItem({ selected_size: data.cartItem.selected_size, overrides: {} }, product);
+      const eff = effectiveItem({ selected_size: data.cartItem.selected_size, overrides: data.cartItem.overrides ?? {} }, product);
       setAdded({
         cartItemId: data.cartItem.id,
         name: eff.name,
