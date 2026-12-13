@@ -123,9 +123,18 @@ function pendingProduct(ref: ProductRef): ImportedProduct {
   };
 }
 
+// 상품 정보를 어디서 얻었나. 실패 기록(#27)에 쓴다
+//  page: 확장 프로그램이 화면에서 읽음 / server_fetch: 서버가 29CM 페이지를 읽음 / link: 링크만 받음
+export type ImportSource = 'page' | 'server_fetch' | 'link';
+
 export interface ImportResult {
   product: ImportedProduct;
   selectedSize: string;
+  source: ImportSource;
+  /** 서버가 29CM 페이지를 못 읽어 "정보 대기 중"으로 담았을 때 그 이유 */
+  fetchError?: string;
+  /** 확장 프로그램이 화면을 못 읽은 이유 (보낸 경우만) */
+  readError?: string;
 }
 
 function readyProduct(ref: ProductRef, page: PagePayload): ImportedProduct {
@@ -159,22 +168,26 @@ export async function buildImport(body: unknown, fetchFn?: FetchLike): Promise<I
 
   const ref = await resolveProductRef(req.url, fetchFn);
   const selectedSize = typeof req.selectedSize === 'string' ? req.selectedSize.trim() : '';
+  const readError =
+    typeof req.readError === 'string' && req.readError.trim() ? req.readError.trim().slice(0, 200) : undefined;
 
   if (req.page !== undefined) {
-    return { product: readyProduct(ref, checkPagePayload(req.page)), selectedSize };
+    return { product: readyProduct(ref, checkPagePayload(req.page)), selectedSize, source: 'page' };
   }
 
+  let fetchError: string | undefined;
   if (ref.shop === '29cm') {
     try {
       const page = checkPagePayload(await fetch29cm(ref, fetchFn));
-      return { product: readyProduct(ref, page), selectedSize };
+      return { product: readyProduct(ref, page), selectedSize, source: 'server_fetch', readError };
     } catch (e) {
       // 상품이 없는 경우 등 사용자에게 알려야 하는 오류는 그대로 돌려준다
       if (e instanceof ImportError) throw e;
       // 그 밖에 29CM 페이지를 못 읽으면 담기는 실패시키지 않고 "정보 대기 중"으로 담는다
-      console.warn('[import] 29CM 페이지 읽기 실패, 정보 대기 중으로 담음', ref.productId, e instanceof Error ? e.message : e);
+      fetchError = (e instanceof Error ? e.message : String(e)).slice(0, 200);
+      console.warn('[import] 29CM 페이지 읽기 실패, 정보 대기 중으로 담음', ref.productId, fetchError);
     }
   }
 
-  return { product: pendingProduct(ref), selectedSize };
+  return { product: pendingProduct(ref), selectedSize, source: 'link', fetchError, readError };
 }
