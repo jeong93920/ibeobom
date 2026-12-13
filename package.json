@@ -6,6 +6,7 @@
     "web"
   ],
   "scripts": {
-    "test:parser": "node --test --no-warnings 'server/parser/*.test.ts'"
+    "test:parser": "node --test --no-warnings 'server/parser/*.test.ts'",
+    "test:shared": "node --test --no-warnings 'shared/*.test.ts'"
   }
 }
