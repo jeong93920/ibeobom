@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
+import { connection } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { effectiveItem } from '../../../../../../shared/effective-item.ts';
 import type { CartItemOverrides, Product } from '../../../../../../shared/types.ts';
@@ -38,6 +39,8 @@ export default function FixPage(props: PageProps<'/cart/[id]/fix'>) {
 }
 
 async function FixContent({ params, searchParams }: PageProps<'/cart/[id]/fix'>) {
+  // 로그인 확인(Supabase)이 현재 시각을 읽으므로 미리 그리기를 여기서 멈추고 요청 때만 실행한다
+  await connection();
   const { id } = await params;
   const back = safeBack((await searchParams).back);
 
