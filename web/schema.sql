@@ -65,6 +65,8 @@ create table public.cart_items (
   product_id uuid not null references public.products(id) on delete cascade,
   selected_size text not null,
   status text not null default 'cart' check (status in ('cart', 'closet', 'deleted')),
+  -- 사용자가 "정보 채우기"로 고친 값 (#27, shared/types.ts CartItemOverrides)
+  overrides jsonb not null default '{}'::jsonb,
   created_at timestamptz default now()
 );
 
