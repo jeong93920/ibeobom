@@ -48,7 +48,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 
   let parsed;
   try {
-    parsed = parseOverrideRequest(body, product);
+    parsed = parseOverrideRequest(body, product, item.selected_size);
   } catch (e) {
     if (e instanceof OverrideError) return errorResponse('INVALID_OVERRIDES', e.message, 400);
     throw e;

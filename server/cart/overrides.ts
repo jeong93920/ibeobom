@@ -62,8 +62,15 @@ function parseMeasurements(v: unknown): OverrideMeasurement[] | undefined {
   return out.length ? out : undefined;
 }
 
-/** 본문을 검사해서 저장할 값으로 바꾼다. 문제가 있으면 OverrideError (화면에 그대로 보여 줄 한국어 문구) */
-export function parseOverrideRequest(body: unknown, product: Pick<Product, 'images' | 'options'>): OverrideRequest {
+/**
+ * 본문을 검사해서 저장할 값으로 바꾼다. 문제가 있으면 OverrideError (화면에 그대로 보여 줄 한국어 문구)
+ * currentSize: 지금 장바구니에 저장된 사이즈. 본문에 사이즈가 없을 때 실측이 어느 사이즈 것인지 정하는 데 쓴다
+ */
+export function parseOverrideRequest(
+  body: unknown,
+  product: Pick<Product, 'images' | 'options'>,
+  currentSize = '',
+): OverrideRequest {
   if (!isObject(body) || !isObject(body.overrides)) throw new OverrideError('요청 형식이 올바르지 않아요.');
   const raw = body.overrides;
   const known = new Set(['name', 'category', 'imageUrl', 'measurements']);
@@ -104,5 +111,7 @@ export function parseOverrideRequest(body: unknown, product: Pick<Product, 'imag
       result.selectedSize = size;
     }
   }
+  // 실측은 이번에 저장되는 사이즈의 것으로 적어 둔다 (본문으로 받지 않고 서버가 정함)
+  if (overrides.measurements) overrides.measurementsSize = result.selectedSize ?? currentSize.trim();
   return result;
 }

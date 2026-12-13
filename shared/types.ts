@@ -75,6 +75,9 @@ export interface CartItemOverrides {
   imageUrl?: string;
   // 고른 사이즈 한 줄의 실측
   measurements?: OverrideMeasurement[];
+  // measurements를 입력한 사이즈. 지금 고른 사이즈와 같을 때만 measurements를 쓴다
+  // (사이즈만 바꿨을 때 이전 사이즈 실측이 쇼핑몰 실측표를 덮지 않게). 서버가 저장할 때 채운다
+  measurementsSize?: string;
 }
 
 export interface ClosetItem {
