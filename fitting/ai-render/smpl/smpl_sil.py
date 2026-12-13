@@ -120,6 +120,12 @@ def render(M, v, out):
         ds.polygon(pts, fill=int(lum[i])); dm.polygon(pts, fill=(0, 255, 0)); (da if arm[i] else db).polygon(pts, fill=255)
     shade.save(f'{out}-shade.png'); mask.save(f'{out}-mask.png')
     Image.merge('RGB', (pa, pb, Image.new('L', (Wd, Hd), 0))).save(f'{out}-parts.png')
+    # 손 자리 (화면 좌표): 손목 관절(20, 21)과 손 관절(22, 23)에 붙은 점. ai-fit이 손은 늘이지 않고 통째로 옮길 때 쓴다
+    import json
+    lab = M['W'].numpy().argmax(1); hands = []
+    for js in ((20, 22), (21, 23)):
+        h = np.isin(lab, js); hands.append({'y0': float(sy[h].min()), 'y1': float(sy[h].max()), 'x0': float(sx[h].min()), 'x1': float(sx[h].max())})
+    json.dump(sorted(hands, key=lambda b: b['x0']), open(f'{out}-hand.json', 'w'))
 
 if __name__ == '__main__':
     sex, cm, kg, out = sys.argv[1], float(sys.argv[2]), float(sys.argv[3]), sys.argv[4]
