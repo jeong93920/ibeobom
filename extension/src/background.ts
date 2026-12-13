@@ -3,7 +3,7 @@
 // 보낼 곳은 우리 서버의 담기 API 하나로 고정한다 (화면이 다른 주소를 시킬 수 없게).
 import { parseProductUrl } from '../../server/parser/url.ts';
 import { SERVER_URL } from './config.ts';
-import { CART_UPDATED_MESSAGE, IMPORT_MESSAGE, type ImportMessage, type ImportResult } from './messages.ts';
+import { IMPORT_MESSAGE, RECENT_KEY, RECENT_MAX, type ImportMessage, type ImportResult, type RecentImport } from './messages.ts';
 
 // 툴바의 입어봄 아이콘을 누르면 사이드 패널이 열리게 한다 (#10)
 chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
@@ -23,6 +23,27 @@ async function sendImport(body: ImportMessage['body']): Promise<ImportResult> {
   }
 }
 
+// 담은 옷을 사이드 패널의 "최근 담은 옷"에 추가한다. 같은 상품·사이즈는 맨 위로 올린다
+async function remember(result: ImportResult, size: string) {
+  const p = result.data?.product;
+  if (!p) return;
+  const item: RecentImport = {
+    productId: p.id,
+    name: p.name,
+    brand: p.brand,
+    image: p.images[0] ?? null,
+    size,
+    url: p.url,
+    pending: p.info_status === 'pending',
+    at: Date.now(),
+  };
+  const saved = await chrome.storage.local.get(RECENT_KEY);
+  const list = ((saved[RECENT_KEY] as RecentImport[] | undefined) ?? []).filter(
+    (r) => !(r.productId === item.productId && r.size === item.size),
+  );
+  await chrome.storage.local.set({ [RECENT_KEY]: [item, ...list].slice(0, RECENT_MAX) });
+}
+
 chrome.runtime.onMessage.addListener((message: ImportMessage, sender, sendResponse) => {
   if (message?.type !== IMPORT_MESSAGE) return;
 
@@ -33,11 +54,11 @@ chrome.runtime.onMessage.addListener((message: ImportMessage, sender, sendRespon
     return;
   }
 
-  sendImport(message.body).then((result) => {
+  sendImport(message.body).then(async (result) => {
     sendResponse(result);
-    // 사이드 패널이 열려 있으면 새로고침하게 알린다. 닫혀 있으면 받는 곳이 없어서 오류가 나는데 무시한다
+    // 사이드 패널은 저장된 목록이 바뀌면 알아서 다시 그린다
     if (result.status === 200 || result.status === 201) {
-      chrome.runtime.sendMessage({ type: CART_UPDATED_MESSAGE }).catch(() => {});
+      await remember(result, message.body.selectedSize ?? '').catch(() => {});
     }
   });
   return true; // 응답을 나중에 보냄

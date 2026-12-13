@@ -11,8 +11,23 @@ export interface ImportMessage {
 export interface ImportResult {
   // 0이면 서버에 닿지 못함 (서버가 꺼져 있거나 주소가 틀림)
   status: number;
-  data: { error?: { code: string; message: string } } | null;
+  data: {
+    error?: { code: string; message: string };
+    product?: { id: string; name: string; brand: string; images: string[]; url: string; info_status: string };
+  } | null;
 }
 
-// 담기에 성공하면 백그라운드가 보낸다. 사이드 패널이 열려 있으면 장바구니를 새로고침한다.
-export const CART_UPDATED_MESSAGE = 'ibeobom:cart-updated';
+// 사이드 패널의 "최근 담은 옷" (chrome.storage.local에 저장)
+export const RECENT_KEY = 'recentImports';
+export const RECENT_MAX = 20;
+
+export interface RecentImport {
+  productId: string;
+  name: string;
+  brand: string;
+  image: string | null;
+  size: string;
+  url: string;
+  pending: boolean;
+  at: number;
+}

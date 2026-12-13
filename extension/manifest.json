@@ -4,7 +4,8 @@
   "version": "0.1.0",
   "description": "무신사·29CM 상품 페이지에서 옷을 입어봄 피팅룸 장바구니에 담습니다.",
   "permissions": [
-    "sidePanel"
+    "sidePanel",
+    "storage"
   ],
   "action": {
     "default_title": "입어봄 피팅룸 열기"
