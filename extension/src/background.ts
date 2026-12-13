@@ -8,6 +8,9 @@ import { IMPORT_MESSAGE, RECENT_KEY, RECENT_MAX, type ImportMessage, type Import
 // 툴바의 입어봄 아이콘을 누르면 사이드 패널이 열리게 한다 (#10)
 chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
 
+// 서버가 29CM 페이지를 읽는 데 최대 8초가 걸리므로 넉넉히 잡되, 끝없이 "담는 중…"에 머물지 않게 한다
+const IMPORT_TIMEOUT_MS = 20_000;
+
 async function sendImport(body: ImportMessage['body']): Promise<ImportResult> {
   try {
     const res = await fetch(`${SERVER_URL}/api/products/import`, {
@@ -16,6 +19,7 @@ async function sendImport(body: ImportMessage['body']): Promise<ImportResult> {
       // 우리 사이트에 로그인한 쿠키를 같이 보내서 내 장바구니에 담기게 한다
       credentials: 'include',
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(IMPORT_TIMEOUT_MS),
     });
     return { status: res.status, data: await res.json().catch(() => null) };
   } catch {
