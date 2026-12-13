@@ -111,10 +111,12 @@ function mount() {
       read = readPage();
     } catch (e) {
       // 화면을 못 읽어도 링크만으로 "정보 대기 중" 담기는 할 수 있다
+      // 못 읽은 이유는 서버의 실패 기록(#27)에 남도록 같이 보낸다
+      const readError = e instanceof Error ? e.message : String(e);
       show(
         el('div', { className: 'title', textContent: '상품 정보를 읽지 못했어요' }),
-        el('div', { className: 'msg err', textContent: e instanceof Error ? e.message : String(e) }),
-        el('div', { className: 'row' }, el('button', { className: 'sub', textContent: '링크만 담기', onclick: () => submit({ url }) })),
+        el('div', { className: 'msg err', textContent: readError }),
+        el('div', { className: 'row' }, el('button', { className: 'sub', textContent: '링크만 담기', onclick: () => submit({ url, readError }) })),
       );
       return;
     }
