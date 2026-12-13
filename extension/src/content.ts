@@ -4,7 +4,14 @@
 import type { PagePayload } from '../../server/parser/types.ts';
 import { parseProductUrl } from '../../server/parser/url.ts';
 import { SERVER_URL } from './config.ts';
-import { IMPORT_MESSAGE, type ImportMessage, type ImportResult } from './messages.ts';
+import {
+  IMPORT_MESSAGE,
+  STATUS_DISCONNECTED,
+  STATUS_TIMEOUT,
+  STATUS_UNREACHABLE,
+  type ImportMessage,
+  type ImportResult,
+} from './messages.ts';
 import { read29cm } from './shops/cm29.ts';
 import { readMusinsa, readMusinsaSelectedSize } from './shops/musinsa.ts';
 
@@ -51,12 +58,21 @@ function readPage(): { page: PagePayload; preselected: string } {
   return { page: read29cm(document, ref.productId), preselected: '' };
 }
 
+// 백그라운드가 오류로 멈춰 대답이 없을 때도 버튼이 "담는 중…"에 머물지 않게 한다 (서버 요청 제한 20초보다 길게)
+const SEND_TIMEOUT_MS = 25_000;
+
 async function send(body: ImportMessage['body']): Promise<ImportResult> {
   try {
-    return await chrome.runtime.sendMessage<ImportMessage, ImportResult>({ type: IMPORT_MESSAGE, body });
+    const timeout = new Promise<ImportResult>((resolve) =>
+      setTimeout(() => resolve({ status: STATUS_TIMEOUT, data: null }), SEND_TIMEOUT_MS),
+    );
+    return await Promise.race([
+      chrome.runtime.sendMessage<ImportMessage, ImportResult>({ type: IMPORT_MESSAGE, body }),
+      timeout,
+    ]);
   } catch {
     // 확장 프로그램을 새로 고친 뒤 열려 있던 탭에서 누르면 연결이 끊겨 있다
-    return { status: -1, data: null };
+    return { status: STATUS_DISCONNECTED, data: null };
   }
 }
 
@@ -65,8 +81,12 @@ function resultMessage(r: ImportResult): { text: string; error: boolean; link?: 
     return { text: r.status === 200 ? '이미 피팅룸 장바구니에 있어요.' : '피팅룸 장바구니에 담았어요!', error: false, link: '피팅룸 열기' };
   }
   if (r.status === 401) return { text: '입어봄에 로그인한 뒤 다시 눌러주세요.', error: true, link: '입어봄 로그인하기' };
-  if (r.status === 0) return { text: '입어봄 서버에 연결하지 못했어요.', error: true };
-  if (r.status === -1) return { text: '확장 프로그램이 업데이트됐어요. 페이지를 새로고침해 주세요.', error: true };
+  if (r.status === STATUS_UNREACHABLE) return { text: '입어봄 서버에 연결하지 못했어요.', error: true };
+  if (r.status === STATUS_TIMEOUT) {
+    // 서버에서는 담겼을 수도 있으니 "실패"라고 하지 않고 확인을 부탁한다
+    return { text: '응답이 늦어요. 이미 담겼을 수 있으니 피팅룸 장바구니를 확인해 주세요.', error: true, link: '피팅룸 열기' };
+  }
+  if (r.status === STATUS_DISCONNECTED) return { text: '확장 프로그램이 업데이트됐어요. 페이지를 새로고침해 주세요.', error: true };
   return { text: r.data?.error?.message ?? '담지 못했어요. 잠시 후 다시 시도해 주세요.', error: true };
 }
 
