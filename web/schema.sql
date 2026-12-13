@@ -121,6 +121,18 @@ create policy "본인만" on public.users for all using (auth.uid() = id) with c
 create policy "본인만" on public.body_profiles for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "본인만" on public.reference_garments for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "본인만" on public.cart_items for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- 담기 실패 기록 (#27). 서버(service role)만 쓰고 사용자는 못 읽음
+create table public.import_failures (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references public.users(id) on delete set null,
+  shop text not null,
+  shop_product_id text,
+  stage text not null check (stage in ('link', 'extension', 'server_fetch', 'cutout', 'normalize')),
+  reason text not null,
+  created_at timestamptz default now()
+);
+alter table public.import_failures enable row level security;
 create policy "본인만" on public.closet_items for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "본인만" on public.looks for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "본인만" on public.shares for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
