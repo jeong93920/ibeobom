@@ -225,7 +225,7 @@ export default function CartPage() {
           description="로그인하면 무신사·29CM에서 담은 옷을 한곳에서 확인할 수 있습니다."
           extra={
             <Link
-              href="/login"
+              href="/"
               className="inline-flex h-9 items-center justify-center rounded-lg bg-[#111111] px-4 text-xs font-semibold text-white hover:bg-[#2B2B2B]"
             >
               로그인하러 가기
