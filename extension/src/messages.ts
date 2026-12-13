@@ -13,3 +13,6 @@ export interface ImportResult {
   status: number;
   data: { error?: { code: string; message: string } } | null;
 }
+
+// 담기에 성공하면 백그라운드가 보낸다. 사이드 패널이 열려 있으면 장바구니를 새로고침한다.
+export const CART_UPDATED_MESSAGE = 'ibeobom:cart-updated';
