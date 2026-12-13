@@ -3,16 +3,12 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { effectiveItem } from '../../../../../../shared/effective-item.ts';
+import { safeBack } from '../../../../../../shared/safe-back.ts';
 import type { CartItemOverrides, Product } from '../../../../../../shared/types.ts';
 import FixForm from './FixForm';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** 저장 뒤 돌아갈 곳. 우리 사이트 안의 경로만 받는다 (다른 사이트로 보내는 링크 악용 방지) */
-function safeBack(back: string | string[] | undefined): string {
-  const b = Array.isArray(back) ? back[0] : back;
-  return b && b.startsWith('/') && !b.startsWith('//') && !b.startsWith('/\\') ? b : '/';
-}
 
 function Message({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
