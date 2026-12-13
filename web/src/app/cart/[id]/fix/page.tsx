@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
 import { effectiveItem } from '../../../../../../shared/effective-item.ts';
@@ -27,7 +28,16 @@ function Message({ title, children }: { title: string; children?: React.ReactNod
 // /cart/:id/fix?back=/cart (#27)
 // 담기에 실패했거나 정보가 비어 있는 옷을 사용자가 직접 채우는 페이지.
 // 장바구니(D)와 피팅룸(B)은 effectiveItem(...).needsFix가 비어 있지 않으면 이 주소로 링크만 건다.
-export default async function FixPage({ params, searchParams }: PageProps<'/cart/[id]/fix'>) {
+export default function FixPage(props: PageProps<'/cart/[id]/fix'>) {
+  // 로그인 쿠키와 주소 값을 읽기 때문에 미리 만들어 둘 수 없다 (cacheComponents). 불러오는 동안 자리만 보여 준다
+  return (
+    <Suspense fallback={<p className="p-6 text-sm text-gray-500">불러오는 중…</p>}>
+      <FixContent {...props} />
+    </Suspense>
+  );
+}
+
+async function FixContent({ params, searchParams }: PageProps<'/cart/[id]/fix'>) {
   const { id } = await params;
   const back = safeBack((await searchParams).back);
 
