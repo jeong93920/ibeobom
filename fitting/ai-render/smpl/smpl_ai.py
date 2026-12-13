@@ -20,6 +20,55 @@ FIT = os.path.join(HERE, '..', 'anny', 'fit-smpl'); OUT = os.path.join(HERE, 'we
 # 여자 마른 단계는 제 몸무게로 그리면 덜 말라 보여서 41kg 단계는 37kg 몸, 44kg 단계는 41kg 몸으로 그린 사진을 쓴다 (윤곽은 화면이 지금 몸에 맞춘다)
 BASE = {'m': (175, [52, 61, 70, 80, 91, 102]), 'f': (160, [(41, 37), (44, 41), 49, 55, 65, 75, 85])}
 Wd, Hd, PX = 768, 1344, 1344 / 2.0
+# 손: 사진을 뽑을 때 "fingers together"라고 시켰더니 Gemini가 손가락을 한 덩어리로 붙여 노처럼 꾸불꾸불한 손을 그렸다 (단계 사진 전부).
+# 기준 사진에서 손만 다시 그린 사진(ai-hands.mjs, 이름 끝 h)의 손을 손목에서 잘라 모든 단계 사진에 똑같이 붙인다.
+HANDS = {'m': ('m175-70gh', 175, 70), 'f': ('f160-55gh', 160, 55)}
+import smpl_photo as P
+
+def hand_sprites(sex):
+    name, cm, kg = HANDS[sex]; M = load(sex); beta, _, _ = fit(M, cm, kg)
+    v = forward(M, beta, pose_mannequin(), hs=M['hs']).detach().numpy()
+    cut = P.cut_hands(M, v, name, sex, 'aih')
+    return {k: (cut[k], np.array(Image.open(os.path.join(OUT, cut[k]['file'])).convert('RGBA')).astype(np.float32)) for k in ('L', 'R') if k in cut}
+
+def paste_hands(img, v, M, sprites, keep):
+    # 지금 단계 사진(몸에 맞춘 그림)의 손목 아래 손을 지우고 새 손을 그 손목·팔뚝 방향에 맞춰 붙인다
+    sx = Wd / 2 + (v[:, 0] - v[:, 0].mean()) * PX; sy = 1290 - (v[:, 1] - v[:, 1].min()) * PX
+    fig = P.is_fig(img.astype(np.uint8)); yy, xx = np.mgrid[:Hd, :Wd]
+    for side, (wr, el) in P.rings(M).items():
+        if side not in sprites: continue
+        c, spr = sprites[side]
+        wp = np.array([sx[wr].mean(), sy[wr].mean()]); ep = np.array([sx[el].mean(), sy[el].mean()]); d = (wp - ep) / np.linalg.norm(wp - ep)
+        along = (xx - wp[0]) * d[0] + (yy - wp[1]) * d[1]; perp = np.abs((xx - wp[0]) * d[1] - (yy - wp[1]) * d[0])
+        # 지울 손: 손목 너머, 팔뚝 방향 옆으로 55px, 손 길이 안쪽만. 옆 허벅지는 건드리지 않게
+        # 사진 손 좌표계: 손목점(ax, ay)에서 팔뚝 방향 ea, 옆 방향 ep. 손목 이음선을 피해 손목에서 CUT px 아래부터 붙인다
+        CUT = 8; ea = np.array([np.cos(c['ang']), -np.sin(c['ang'])]); ep = np.array([-ea[1], ea[0]])
+        hy, hx = np.mgrid[:spr.shape[0], :spr.shape[1]]; ha = (hx - c['ax']) * ea[0] + (hy - c['ay']) * ea[1]; hp = (hx - c['ax']) * ep[0] + (hy - c['ay']) * ep[1]
+        spr = spr.copy(); spr[..., 3] *= np.clip((ha - CUT) / 8, 0, 1)
+        k = c['m'] * PX; n = np.array([-d[1], d[0]])
+        # 손목 폭을 지금 팔뚝 폭에 맞춘다: 반은 손 전체 크기로, 반은 옆으로만 (통통한 몸은 팔뚝이 굵어 손목에 턱이 생겼다)
+        band = fig & (along > CUT * k - 6) & (along < CUT * k) & (perp < 40); sb = (spr[..., 3] > 128) & (ha > CUT + 6) & (ha < CUT + 10)
+        sgn = (xx - wp[0]) * n[0] + (yy - wp[1]) * n[1]
+        ratio = np.clip(np.ptp(sgn[band]) / (np.ptp(hp[sb]) * k), 0.8, 1.6) if band.any() and sb.any() else 1.0
+        su = ratio ** 0.3  # 손 크기는 조금만 키우고 옆으로도 조금만 (나머지 차이는 손목 섞는 구간이 메운다)
+        A = np.column_stack([d, n]) @ np.diag([k * su, k * su * su]) @ np.vstack([ea, ep])
+        Ai = np.linalg.inv(A); off = np.array([c['ax'], c['ay']]) - Ai @ wp
+        F = (CUT + 8) * k * su  # 새 손이 완전히 덮는 곳부터 예전 손을 지운다 (그 위는 새 손을 예전 손목 위에 섞는다)
+        old = fig & (along > F - 1) & (along < 0.15 * 1290) & (perp < 55)
+        old = np.array(Image.fromarray((old * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5))) > 127  # 손가락 끝 테두리까지
+        old &= (along > F - 1) & (perp < 60) & ~keep  # 몸통·다리(SMPL 부위 그림)는 지우지 않는다
+        for y in np.unique(yy[old]):  # 그 줄에서 지운 곳 바로 옆(30px 안) 배경색으로 채운다
+            row = old[y]; xs_ = np.nonzero(row)[0]; near = ~fig[y] & ~row & (np.abs(np.arange(Wd) - xs_.mean()) < np.ptp(xs_) / 2 + 30)
+            if near.any(): img[y, row] = img[y, near].mean(0)
+        out = np.array(Image.fromarray(spr.astype(np.uint8), 'RGBA').transform((Wd, Hd), Image.AFFINE, (Ai[0, 0], Ai[0, 1], off[0], Ai[1, 0], Ai[1, 1], off[1]), Image.BILINEAR)).astype(np.float32)
+        al = out[..., 3:] / 255
+        # 팔뚝 색에 맞춘다 (단계마다 Gemini가 다시 그려서 살색이 조금씩 다르다)
+        arm = fig & (along > -30) & (along < -12) & (perp < 10); sa = (out[..., 3] > 200) & (along > F) & (along < F + 12)
+        if arm.any() and sa.any(): out[..., :3] *= (img[arm].mean(0) / out[..., :3][sa].mean(0))[None, None]
+        img[:] = img * (1 - al) + out[..., :3] * al
+    return img
+
+SPR = {s: hand_sprites(s) for s in BASE}
 
 meta = {}
 for sex, cm, step in [(s, c, k) for s, (c, ks) in BASE.items() for k in ks]:
@@ -38,12 +87,6 @@ for sex, cm, step in [(s, c, k) for s, (c, ks) in BASE.items() for k in ks]:
     head = np.nonzero(am == 15)[0]; yf = v[head, 1].max() - 0.25 * (v[head, 1].max() - v[rings['neck'], 1].mean())
     band = head[np.abs(v[head, 1] - yf) < 0.01]; headW = float(np.ptp(v[band, 0]))
 
-    img = np.array(Image.open(os.path.join(FIT, f'{name}-fit.png')).convert('RGB')).astype(int)
-    fig = (img[..., 0] - img[..., 2] > 14) & ~((img > 245).all(2))
-    a = Image.fromarray((fig * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(5))
-    Image.open(os.path.join(FIT, f'{name}-raw.png')).convert('RGB').save(os.path.join(OUT, f'{tag}-raw.png'))  # Gemini가 그린 그대로 (보기용)
-    # 마스크는 따로 저장한다 (알파로 넣으면 브라우저가 배경 색을 0으로 지운다)
-    Image.fromarray(img.astype(np.uint8)).save(os.path.join(OUT, f'{tag}.png')); a.save(os.path.join(OUT, f'{tag}-mask.png'))
     # 부위 그림: 기준 몸을 사진 틀에 부위 번호(1 몸통·머리, 2·3 팔, 4·5 다리)로 그린다 (앞에 있는 면이 덮게).
     # 사진에서 팔이 몸통에 붙어 있거나 허벅지끼리 붙어 있어도 어디까지가 팔·다리인지 알 수 있게.
     # 화면도 지금 몸을 같은 번호로 그려서 부위끼리 짝지어 늘인다. 사진에 없던 틈(팔·몸통 사이, 허벅지 사이)은 배경으로 칠한다
@@ -53,7 +96,16 @@ for sex, cm, step in [(s, c, k) for s, (c, ks) in BASE.items() for k in ks]:
     sx = Wd / 2 + (v[:, 0] - v[:, 0].mean()) * PX
     lab = Image.new('L', (Wd, Hd), 0); from PIL import ImageDraw; dr = ImageDraw.Draw(lab)
     for i in np.argsort(v[f].mean(1)[:, 2]): dr.polygon([(sx[j], sy[j]) for j in f[i]], fill=int(fl[i]))
-    lab = np.array(lab); figm = np.array(a) > 127
+    lab = np.array(lab)
+    keep = np.array(Image.fromarray(np.isin(lab, [1, 4, 5]).astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(5))) > 127
+    img = np.array(Image.open(os.path.join(FIT, f'{name}-fit.png')).convert('RGB')).astype(np.float32)
+    img = np.clip(paste_hands(img, v, M, SPR[sex], keep), 0, 255).astype(int)
+    fig = (img[..., 0] - img[..., 2] > 14) & ~((img > 245).all(2))
+    a = Image.fromarray((fig * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(5))
+    Image.open(os.path.join(FIT, f'{name}-raw.png')).convert('RGB').save(os.path.join(OUT, f'{tag}-raw.png'))  # Gemini가 그린 그대로 (보기용)
+    # 마스크는 따로 저장한다 (알파로 넣으면 브라우저가 배경 색을 0으로 지운다)
+    Image.fromarray(img.astype(np.uint8)).save(os.path.join(OUT, f'{tag}.png')); a.save(os.path.join(OUT, f'{tag}-mask.png'))
+    figm = np.array(a) > 127
     # 사진 몸 밖은 0, 사진 몸 안인데 부위가 없는 곳(손끝처럼 사진이 SMPL보다 튀어나온 곳)은 붙어 있는 이웃 부위를 한 칸씩 넓혀 채운다
     # (같은 줄의 가장 가까운 부위로 채웠더니 손끝이 허벅지 부위가 되어 허벅지 구간이 손까지 늘어났다)
     out = np.where(figm, lab, 0)

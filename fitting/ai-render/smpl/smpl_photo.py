@@ -221,40 +221,41 @@ def cut_head(M, v, name, sex, ab):
     return {'file': f'{sex}-{ab}-partH.png', 'w': int(x1 - x0), 'h': int(y1 - y0), 'ax': float(wp[0] - x0), 'ay': float(wp[1] - y0),
             'm': m, 'ang': float(np.pi / 2), 'top': top, 'd0': float(np.linalg.norm(v[top] - v[hr].mean(0)))}
 
-meta = {}
-for sex, ab, name, cm, kg in BASE:
-    M = S.load(sex); beta, h, m = S.fit(M, cm, kg)
-    v = S.forward(M, beta, S.pose_mannequin(), hs=M['hs']).detach().numpy()
-    sx = Wd / 2 + (v[:, 0] - v[:, 0].mean()) * PX; sy = 1290 - (v[:, 1] - v[:, 1].min()) * PX
-    uv = np.stack([sx / Wd, 1 - sy / Hd], 1).astype(np.float32)
-    uv.tofile(os.path.join(OUT, f'{sex}-{ab}-uv.bin'))
-    # 지금 코드로 그린 윤곽이 사진을 맞출 때 쓴 윤곽과 같은지 확인
-    old = np.array(Image.open(os.path.join(FIT, f'{name}-mask.png')).convert('RGB'))
-    old_m = (old[..., 1] > 200) & (old[..., 0] < 60)
-    from PIL import ImageDraw
-    cur = Image.new('L', (Wd, Hd), 0); d = ImageDraw.Draw(cur); f = M['f'].numpy()
-    for t in f: d.polygon([(sx[j], sy[j]) for j in t], fill=255)
-    cur_m = np.array(cur) > 127
-    iou = (old_m & cur_m).sum() / (old_m | cur_m).sum()
-    photo = np.array(Image.open(os.path.join(FIT, f'{name}-fit.png')).convert('RGB'))
-    fig = is_fig(photo) & cur_m  # 몸 윤곽 밖(발밑 그림자 등)은 사진 색을 쓰지 않는다
-    neck_y = int(sy[M['W'][:, 15].numpy() > 0.5].max())  # 머리 아래 끝 줄
-    hr = rings(M)['H'][0]; mid = (int(sy[hr].mean()), sx[hr].mean())  # 목 가운데 (사진 보기에서 여기 위는 사진 머리 조각이 덮는다)
-    bad = clean_mask(photo, fig, cur_m, name, neck_y)
-    # 목 가운데 위쪽 사진은 SMPL 귀·턱에 맞추느라 늘어난 곳이라, 아래 목 색으로 채운다 (머리 조각 밑으로 보이는 SMPL 목이 깨끗하게)
-    yy_, xx_ = np.mgrid[:Hd, :Wd]; bad |= fig & (yy_ < mid[0] + 8) & (np.abs(xx_ - mid[1]) < 0.1 * PX); print(f'  채운 곳 {bad[fig].mean() * 100:.1f}%')
-    bg = np.median(photo[~fig & (np.arange(Hd)[:, None] < 200)], 0)
-    filled = bleed(remove_nipples(photo, fig, name), fig & ~bad)
-    Image.fromarray(filled).save(os.path.join(OUT, f'{sex}-{ab}-photo.png'))
-    hands = cut_hands(M, v, name, sex, ab); hands['H'] = cut_head(M, v, name, sex, ab)
-    meta.setdefault(sex, {})[ab] = {'bmi': round(kg / (cm / 100) ** 2, 2), 'bg': bg.astype(int).tolist(), 'hands': hands}
-    am = M['W'].numpy().argmax(1)  # 사진에서 따로 붙이는 손·발 쪽 정점 (자른 선 너머만 화면에서 숨긴다)
-    meta[sex]['limb_v'] = {k: np.nonzero(np.isin(am, j))[0].tolist() for k, j in {'L': [18, 20, 22], 'R': [19, 21, 23], 'FL': [4, 7, 10], 'FR': [5, 8, 11], 'H': [12, 15]}.items()}
-    meta[sex]['head_v'] = np.nonzero(am == 15)[0].tolist()  # SMPL 머리: 사진 보기에서는 통째로 숨긴다 (턱 모서리가 사진 목 옆으로 삐져나오지 않게)
-    print(f'{sex}-{ab} {name}: 윤곽 일치 {iou * 100:.1f}% (사진 맞출 때 윤곽 대비), 사진 몸 {fig.mean() * 100:.1f}%, 배경색 {bg.astype(int).tolist()}')
+if __name__ == '__main__':  # smpl_ai.py가 cut_hands만 가져다 쓸 수 있게
+    meta = {}
+    for sex, ab, name, cm, kg in BASE:
+        M = S.load(sex); beta, h, m = S.fit(M, cm, kg)
+        v = S.forward(M, beta, S.pose_mannequin(), hs=M['hs']).detach().numpy()
+        sx = Wd / 2 + (v[:, 0] - v[:, 0].mean()) * PX; sy = 1290 - (v[:, 1] - v[:, 1].min()) * PX
+        uv = np.stack([sx / Wd, 1 - sy / Hd], 1).astype(np.float32)
+        uv.tofile(os.path.join(OUT, f'{sex}-{ab}-uv.bin'))
+        # 지금 코드로 그린 윤곽이 사진을 맞출 때 쓴 윤곽과 같은지 확인
+        old = np.array(Image.open(os.path.join(FIT, f'{name}-mask.png')).convert('RGB'))
+        old_m = (old[..., 1] > 200) & (old[..., 0] < 60)
+        from PIL import ImageDraw
+        cur = Image.new('L', (Wd, Hd), 0); d = ImageDraw.Draw(cur); f = M['f'].numpy()
+        for t in f: d.polygon([(sx[j], sy[j]) for j in t], fill=255)
+        cur_m = np.array(cur) > 127
+        iou = (old_m & cur_m).sum() / (old_m | cur_m).sum()
+        photo = np.array(Image.open(os.path.join(FIT, f'{name}-fit.png')).convert('RGB'))
+        fig = is_fig(photo) & cur_m  # 몸 윤곽 밖(발밑 그림자 등)은 사진 색을 쓰지 않는다
+        neck_y = int(sy[M['W'][:, 15].numpy() > 0.5].max())  # 머리 아래 끝 줄
+        hr = rings(M)['H'][0]; mid = (int(sy[hr].mean()), sx[hr].mean())  # 목 가운데 (사진 보기에서 여기 위는 사진 머리 조각이 덮는다)
+        bad = clean_mask(photo, fig, cur_m, name, neck_y)
+        # 목 가운데 위쪽 사진은 SMPL 귀·턱에 맞추느라 늘어난 곳이라, 아래 목 색으로 채운다 (머리 조각 밑으로 보이는 SMPL 목이 깨끗하게)
+        yy_, xx_ = np.mgrid[:Hd, :Wd]; bad |= fig & (yy_ < mid[0] + 8) & (np.abs(xx_ - mid[1]) < 0.1 * PX); print(f'  채운 곳 {bad[fig].mean() * 100:.1f}%')
+        bg = np.median(photo[~fig & (np.arange(Hd)[:, None] < 200)], 0)
+        filled = bleed(remove_nipples(photo, fig, name), fig & ~bad)
+        Image.fromarray(filled).save(os.path.join(OUT, f'{sex}-{ab}-photo.png'))
+        hands = cut_hands(M, v, name, sex, ab); hands['H'] = cut_head(M, v, name, sex, ab)
+        meta.setdefault(sex, {})[ab] = {'bmi': round(kg / (cm / 100) ** 2, 2), 'bg': bg.astype(int).tolist(), 'hands': hands}
+        am = M['W'].numpy().argmax(1)  # 사진에서 따로 붙이는 손·발 쪽 정점 (자른 선 너머만 화면에서 숨긴다)
+        meta[sex]['limb_v'] = {k: np.nonzero(np.isin(am, j))[0].tolist() for k, j in {'L': [18, 20, 22], 'R': [19, 21, 23], 'FL': [4, 7, 10], 'FR': [5, 8, 11], 'H': [12, 15]}.items()}
+        meta[sex]['head_v'] = np.nonzero(am == 15)[0].tolist()  # SMPL 머리: 사진 보기에서는 통째로 숨긴다 (턱 모서리가 사진 목 옆으로 삐져나오지 않게)
+        print(f'{sex}-{ab} {name}: 윤곽 일치 {iou * 100:.1f}% (사진 맞출 때 윤곽 대비), 사진 몸 {fig.mean() * 100:.1f}%, 배경색 {bg.astype(int).tolist()}')
 
-import json
-for sex in ['m', 'f']:
-    Mx = S.load(sex); meta[sex]['rings'] = {k: [a.tolist(), b.tolist()] for k, (a, b) in rings(Mx).items()}
-json.dump(meta, open(os.path.join(OUT, 'photo.json'), 'w'))
-print({k: {a: (b['hands'] if isinstance(b, dict) and 'hands' in b else '') for a, b in m.items()} for k, m in meta.items()})
+    import json
+    for sex in ['m', 'f']:
+        Mx = S.load(sex); meta[sex]['rings'] = {k: [a.tolist(), b.tolist()] for k, (a, b) in rings(Mx).items()}
+    json.dump(meta, open(os.path.join(OUT, 'photo.json'), 'w'))
+    print({k: {a: (b['hands'] if isinstance(b, dict) and 'hands' in b else '') for a, b in m.items()} for k, m in meta.items()})
