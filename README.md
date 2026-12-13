@@ -66,3 +66,7 @@
 | 12/20(일) 23:59 | 코드 제출 마감. 12/21 0시부터 기능 코드 커밋 금지 |
 | 12/21 ~ 12/22 | README, 발표 자료만 수정 |
 | 12/23(수) | 발표 |
+
+## 디자인 출처
+
+- UI 키트: Open Fashion - Free eCommerce UI Kit (Figma Community, https://www.figma.com/community/file/복사한주소)
