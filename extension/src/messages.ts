@@ -8,8 +8,14 @@ export interface ImportMessage {
   body: ImportRequest;
 }
 
+// 서버 응답 대신 쓰는 상태 번호
+export const STATUS_UNREACHABLE = 0; // 서버에 닿지 못함 (서버가 꺼져 있거나 주소가 틀림)
+export const STATUS_DISCONNECTED = -1; // 확장 프로그램을 새로 고쳐서 이 탭과 연결이 끊김
+// 시간 안에 대답이 없음. 서버에서는 이미 담겼을 수도 있다 (#62 리뷰)
+export const STATUS_TIMEOUT = -2;
+
 export interface ImportResult {
-  // 0이면 서버에 닿지 못함 (서버가 꺼져 있거나 주소가 틀림)
+  // HTTP 상태 번호, 또는 위의 STATUS_ 값
   status: number;
   data: {
     error?: { code: string; message: string };

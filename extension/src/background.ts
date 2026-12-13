@@ -3,7 +3,16 @@
 // 보낼 곳은 우리 서버의 담기 API 하나로 고정한다 (화면이 다른 주소를 시킬 수 없게).
 import { parseProductUrl } from '../../server/parser/url.ts';
 import { SERVER_URL } from './config.ts';
-import { IMPORT_MESSAGE, RECENT_KEY, RECENT_MAX, type ImportMessage, type ImportResult, type RecentImport } from './messages.ts';
+import {
+  IMPORT_MESSAGE,
+  RECENT_KEY,
+  RECENT_MAX,
+  STATUS_TIMEOUT,
+  STATUS_UNREACHABLE,
+  type ImportMessage,
+  type ImportResult,
+  type RecentImport,
+} from './messages.ts';
 
 // 툴바의 입어봄 아이콘을 누르면 사이드 패널이 열리게 한다 (#10)
 chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
@@ -22,8 +31,10 @@ async function sendImport(body: ImportMessage['body']): Promise<ImportResult> {
       signal: AbortSignal.timeout(IMPORT_TIMEOUT_MS),
     });
     return { status: res.status, data: await res.json().catch(() => null) };
-  } catch {
-    return { status: 0, data: null };
+  } catch (e) {
+    // 시간 초과는 서버에 요청이 닿았을 수 있어서 "연결 못 함"과 나눈다
+    const timedOut = e instanceof DOMException && e.name === 'TimeoutError';
+    return { status: timedOut ? STATUS_TIMEOUT : STATUS_UNREACHABLE, data: null };
   }
 }
 
