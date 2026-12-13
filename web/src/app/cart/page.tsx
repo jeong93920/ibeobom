@@ -5,6 +5,13 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
 import { ProductCard } from '@/components/ui/ProductCard';
 import { StateView } from '@/components/ui/StateView';
+import {
+  FIX_LABELS,
+  effectiveItem,
+  type CartOverrides,
+  type FixField,
+  type RawSizeTable,
+} from '@/lib/cart/effective';
 
 interface CartProduct {
   id: string;
@@ -18,6 +25,7 @@ interface CartProduct {
   category: string;
   cutout_image_path: string | null;
   options: string[];
+  size_table: RawSizeTable | null;
   info_status: 'pending' | 'ready';
 }
 
@@ -26,6 +34,8 @@ interface CartItemWithProduct {
   product_id: string;
   selected_size: string;
   status: 'cart' | 'closet' | 'deleted';
+  overrides: CartOverrides;
+  needs_fix: FixField[];
   created_at: string;
   product: CartProduct;
 }
@@ -36,6 +46,12 @@ interface CartResponse {
 }
 
 type ShopFilter = 'all' | 'musinsa' | '29cm';
+
+function isDisplayableUrl(path: string | null): path is string {
+  return Boolean(
+    path && (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('/'))
+  );
+}
 
 export default function CartPage() {
   const [items, setItems] = useState<CartItemWithProduct[]>([]);
@@ -117,6 +133,7 @@ export default function CartPage() {
   };
 
   const handleSizeChange = async (id: string, nextSize: string) => {
+    if (!nextSize) return;
     setBusyId(id);
     try {
       const res = await fetch(`/api/cart/${id}`, {
@@ -131,9 +148,18 @@ export default function CartPage() {
       }
 
       setItems((prev) =>
-        prev.map((item) =>
-          item.id === id ? { ...item, selected_size: nextSize } : item
-        )
+        prev.map((item) => {
+          if (item.id !== id) return item;
+          const nextEffective = effectiveItem(
+            { selected_size: nextSize, overrides: item.overrides },
+            item.product
+          );
+          return {
+            ...item,
+            selected_size: nextSize,
+            needs_fix: nextEffective.needsFix,
+          };
+        })
       );
     } catch (err) {
       alert(err instanceof Error ? err.message : '사이즈 변경 중 오류가 발생했습니다.');
@@ -279,27 +305,35 @@ export default function CartPage() {
           ) : (
             <section className="flex flex-col gap-3">
               {filteredItems.map((item) => {
+                const effective = effectiveItem(
+                  { selected_size: item.selected_size, overrides: item.overrides },
+                  item.product
+                );
+                const needsFix =
+                  item.needs_fix.length > 0 ? item.needs_fix : effective.needsFix;
+                const missingText = needsFix
+                  .map((field) => FIX_LABELS[field])
+                  .join(', ');
+
                 const sizeOptions = Array.from(
                   new Set(
                     [item.selected_size, ...item.product.options].filter(Boolean)
                   )
                 );
                 const isBusy = busyId === item.id;
-                const isPending = item.product.info_status === 'pending';
+                const displayImage = isDisplayableUrl(item.product.cutout_image_path)
+                  ? item.product.cutout_image_path
+                  : effective.image;
 
                 return (
                   <ProductCard
                     key={item.id}
                     mall={item.product.shop}
-                    brand={item.product.brand}
-                    name={item.product.name}
+                    brand={effective.brand}
+                    name={effective.name}
                     price={item.product.price}
-                    imageUrl={
-                      item.product.cutout_image_path ??
-                      item.product.images[0] ??
-                      null
-                    }
-                    selectedSize={item.selected_size}
+                    imageUrl={displayImage}
+                    selectedSize={effective.selectedSize || '미선택'}
                     isSelected={selectedIds.includes(item.id)}
                     onSelect={() => toggleSelect(item.id)}
                     actions={
@@ -311,22 +345,27 @@ export default function CartPage() {
                           <select
                             id={`size-${item.id}`}
                             value={item.selected_size}
-                            disabled={isBusy}
+                            disabled={isBusy || sizeOptions.length === 0}
                             onChange={(e) =>
                               void handleSizeChange(item.id, e.target.value)
                             }
                             className="h-8 rounded-lg border border-[#E5E5E5] bg-white px-2 text-xs font-medium text-[#111111] disabled:opacity-50"
                           >
-                            {sizeOptions.map((size) => (
-                              <option key={size} value={size}>
-                                {size}
-                              </option>
-                            ))}
+                            {sizeOptions.length === 0 ? (
+                              <option value="">사이즈 없음</option>
+                            ) : (
+                              sizeOptions.map((size) => (
+                                <option key={size} value={size}>
+                                  {size}
+                                </option>
+                              ))
+                            )}
                           </select>
 
-                          {isPending && (
+                          {needsFix.length > 0 && (
                             <Link
-                              href={`/cart/${item.id}/fill`}
+                              href={`/cart/${item.id}/fix?back=/cart`}
+                              title={`보완 필요: ${missingText}`}
                               className="inline-flex h-8 items-center rounded-lg border border-[#DC2626] bg-red-50 px-2.5 text-xs font-semibold text-[#DC2626] hover:bg-red-100"
                             >
                               정보 채우기

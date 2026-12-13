@@ -1,5 +1,10 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import {
+  effectiveItem,
+  normalizeOverrides,
+  normalizeSizeTable,
+} from '@/lib/cart/effective';
 
 interface ProductRow {
   id: string;
@@ -13,6 +18,7 @@ interface ProductRow {
   category: string;
   cutout_image_path: string | null;
   options: string[];
+  size_table: unknown;
   info_status: 'pending' | 'ready';
 }
 
@@ -21,6 +27,7 @@ interface CartQueryRow {
   product_id: string;
   selected_size: string;
   status: 'cart' | 'closet' | 'deleted';
+  overrides: unknown;
   created_at: string;
   product: ProductRow | ProductRow[] | null;
 }
@@ -48,6 +55,7 @@ export async function GET() {
         product_id,
         selected_size,
         status,
+        overrides,
         created_at,
         product:products (
           id,
@@ -61,6 +69,7 @@ export async function GET() {
           category,
           cutout_image_path,
           options,
+          size_table,
           info_status
         )
       `
@@ -80,23 +89,34 @@ export async function GET() {
 
     const items = rows
       .map((row) => {
-        const product = Array.isArray(row.product)
+        const rawProduct = Array.isArray(row.product)
           ? (row.product[0] ?? null)
           : row.product;
 
-        if (!product) return null;
+        if (!rawProduct) return null;
+
+        const overrides = normalizeOverrides(row.overrides);
+        const product = {
+          ...rawProduct,
+          images: Array.isArray(rawProduct.images) ? rawProduct.images : [],
+          options: Array.isArray(rawProduct.options) ? rawProduct.options : [],
+          size_table: normalizeSizeTable(rawProduct.size_table),
+        };
+
+        const effective = effectiveItem(
+          { selected_size: row.selected_size, overrides },
+          product
+        );
 
         return {
           id: row.id,
           product_id: row.product_id,
           selected_size: row.selected_size,
           status: row.status,
+          overrides,
+          needs_fix: effective.needsFix,
           created_at: row.created_at,
-          product: {
-            ...product,
-            images: Array.isArray(product.images) ? product.images : [],
-            options: Array.isArray(product.options) ? product.options : [],
-          },
+          product,
         };
       })
       .filter((item): item is NonNullable<typeof item> => item !== null);
