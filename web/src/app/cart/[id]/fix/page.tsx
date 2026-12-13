@@ -75,7 +75,8 @@ async function FixContent({ params, searchParams }: PageProps<'/cart/[id]/fix'>)
         images: product.images,
         options: product.options,
         pending: product.info_status === 'pending',
-        sizesWithTable: product.size_table?.rows.map((r) => r.size) ?? [],
+        // 실측이 빈 줄은 없는 것으로 본다 (effectiveItem과 같은 기준)
+        sizesWithTable: product.size_table?.rows.filter((r) => r.measurements.length).map((r) => r.size) ?? [],
       }}
       initial={{ overrides, selectedSize: item.selected_size, needsFix: effective.needsFix }}
     />
