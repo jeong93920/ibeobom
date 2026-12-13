@@ -21,12 +21,24 @@ if (!existsSync(`${base}-parts.png`)) {
 // --shade: 초록 윤곽 대신 SMPL 몸을 회색으로 그린 3D 그림을 주고 그 자세 그대로 마네킹 사진으로 다시 그리게 한다.
 // 팔 벌린 각도·어깨 높이·손 모양이 처음부터 몸과 맞아서, 뒤에서 억지로 늘릴 곳이 줄어든다
 const SHADE = process.argv.includes('--shade');
+// --ref=<사진>: 이미 잘 나온 마네킹 사진을 기준으로 주고, 같은 마네킹·같은 배경·같은 조명에서 몸매만 바꿔 그리게 한다
+// (몸무게 단계별 사진끼리 재질·색·배경이 달라지지 않게)
+const REF = (process.argv.find((a) => a.startsWith('--ref=')) || '').slice(6);
+if (SHADE && REF && !existsSync(`${base}-raw.png`)) {
+  await gen({
+    images: [`${base}-shade.png`, REF], out: `${base}-raw.png`,
+    prompt: `The second image is a product photo of a retail display ${sex === 'm' ? 'male' : 'female'} mannequin. The first image is a plain gray 3D render of a ${cm} cm, ${kg} kg ${sex === 'm' ? 'man' : 'woman'} standing in the same relaxed pose.
+Recreate the photo of the SAME mannequin, changing ONLY its body shape to the body of the first image. Everything else must stay identical to the second image: the same matte light-beige material and exact color, the same featureless egg-shaped head, the same hands and feet style, the same soft studio lighting from the same direction, the same plain light-gray background with the same brightness, the same soft floor shadow, the same camera and framing.
+The body must follow the first image EXACTLY: the same outline and size in the frame, the same head position, shoulder line, angle of the arms away from the torso, hand position, and the same width at every height (shoulders, arms, chest, belly, waist, hips, thighs, calves). Do not slim, idealize or re-pose anything; a heavy body stays heavy with a soft round belly, a thin body stays thin.
+One single seamless piece: no seams, joint lines or grooves, no nipples, no face, no ears. The groin is a simple smooth rounded shape. No clothes, no stand, no text.`,
+  });
+}
 if (SHADE && !existsSync(`${base}-raw.png`)) {
   await gen({
     images: [`${base}-shade.png`, `../v2-${sex}-beige.png`], out: `${base}-raw.png`,
     prompt: `The first image is a plain gray 3D render of a ${cm} cm, ${kg} kg ${sex === 'm' ? 'man' : 'woman'} standing in a relaxed pose. Keep EXACTLY its pose, outline and size in the frame: the same head size and position, the same shoulder line, the same angle of the arms away from the torso, the same hand position and the same width at every height (shoulders, arms, chest, belly, waist, hips, thighs, calves). Do not slim, idealize or re-pose anything.
 The second image shows the visual style only (ignore its body shape and pose).
-Repaint the first image as a photorealistic product photo of a retail display ${sex === 'm' ? 'male' : 'female'} mannequin with exactly that body and pose: smooth seamless matte light-beige fiberglass, featureless egg-shaped head with no face, no ears, no hair, ${sex === 'm' ? 'no nipples' : 'smooth molded chest with no nipples'}, relaxed hands with the fingers together, both feet flat on the floor. Soft even studio lighting, plain light-gray background, soft floor shadow. No clothes, no stand, no text.`,
+Repaint the first image as a photorealistic product photo of a retail display ${sex === 'm' ? 'male' : 'female'} mannequin with exactly that body and pose: smooth matte light-beige fiberglass, featureless egg-shaped head with no face, no ears, no hair, ${sex === 'm' ? 'no nipples' : 'smooth molded chest with no nipples'}, relaxed hands with the fingers together, both feet flat on the floor with simple smooth toes. The mannequin is cast as ONE single seamless piece: absolutely no seams, joint lines, part lines or grooves anywhere, especially not at the shoulders, upper arms, wrists, waist, hips or ankles (unlike the style image). The groin is a simple smooth rounded shape with no crease or split. Soft even studio lighting, plain light-gray background, soft floor shadow. No clothes, no stand, no text.`,
   });
 }
 if (!existsSync(`${base}-raw.png`)) {
@@ -186,6 +198,12 @@ for (let y = 0; y < H; y++) {
   for (let x = 0; x < W; x++) srcX[y * W + x] = (a < 0 ? 0 : srcX[a * W + x] * (1 - t)) + (b >= H ? 0 : srcX[b * W + x] * t);
 }
 console.log(`잘 맞은 줄 ${nGood}, 위아래로 채운 줄 ${nFill}`);
+// 발: SMPL 발은 발끝이 바깥으로 벌어져 있고 발가락 모양도 달라 줄마다 맞추면 발목 안쪽이 파인다.
+// 발목 높이(발바닥에서 키의 6%) 아래는 발목 줄의 좌우 맞춤을 그대로 써서 AI가 그린 발 모양을 그대로 둔다
+{
+  const yA = Math.round(M.y1 - 0.06 * (M.y1 - M.y0));
+  for (let y = yA + 1; y < H; y++) srcX.copyWithin(y * W, yA * W, yA * W + W);
+}
 // 위아래로 부드럽게 (줄마다 들쭉날쭉하지 않게) + 머리 아래로 서서히 시작
 const sig = 4, rad = 10, K = Array.from({ length: 2 * rad + 1 }, (_, i) => Math.exp(-((i - rad) ** 2) / (2 * sig * sig))), Ks = K.reduce((a, b) => a + b);
 const sm = new Float32Array(W * H);
