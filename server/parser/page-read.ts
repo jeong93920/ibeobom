@@ -123,3 +123,11 @@ export function isSameProduct(idText: string, productId: string): boolean {
 export function uniqueOptions(values: string[]): string[] {
   return [...new Set(values.map((v) => v.trim()).filter(Boolean))];
 }
+
+// 사이즈 목록이 비었으면 실측표의 사이즈로 채운다.
+// 29CM 컬러+사이즈 상품은 옵션을 나중에 불러와서 목록이 비지만, 실측표는 화면에 글자로 있는 경우가 있다 (12/13 확인).
+// 목록이 있으면 그대로 둔다 (실측표에 없는 사이즈도 살 수 있으므로).
+export function sizesOrTable(options: string[], table: RawSizeTable | null): string[] {
+  if (options.length || !table) return options;
+  return uniqueOptions(table.rows.map((r) => r.size));
+}

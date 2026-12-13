@@ -1,7 +1,7 @@
 // 2026-12-13에 무신사·29CM 상품 화면에서 본 모양 그대로 만든 테스트
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { basicsFromLd, buildSizeTable, findProductLd, isSameProduct, parseCm } from './page-read.ts';
+import { basicsFromLd, buildSizeTable, findProductLd, isSameProduct, parseCm, sizesOrTable } from './page-read.ts';
 import { cm29Options } from './cm29.ts';
 
 test('숫자 읽기', () => {
@@ -104,4 +104,18 @@ test('29CM 옵션: 스크립트 글자에서 사이즈 값', () => {
   // 같은 정보가 두 번 들어 있어도 한 번만
   assert.deepEqual(cm29Options([script, script]), ['00S', '00M']);
   assert.deepEqual(cm29Options(['아무것도 없음']), []);
+});
+
+test('사이즈 목록이 비면 실측표의 사이즈로 채운다 (29CM 컬러+사이즈 상품)', () => {
+  const table = {
+    unit: 'cm' as const,
+    rows: [
+      { size: 'S', measurements: [{ name: '총길이', value: 50 }] },
+      { size: 'M', measurements: [{ name: '총길이', value: 51 }] },
+    ],
+  };
+  assert.deepEqual(sizesOrTable([], table), ['S', 'M']);
+  // 목록이 있으면 그대로 (실측표에 없는 사이즈도 살 수 있음)
+  assert.deepEqual(sizesOrTable(['S', 'M', 'L'], table), ['S', 'M', 'L']);
+  assert.deepEqual(sizesOrTable([], null), []);
 });

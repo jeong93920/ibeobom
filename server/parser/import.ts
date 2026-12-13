@@ -8,6 +8,7 @@ import {
   type RawSizeTable,
 } from './types.ts';
 import { fetch29cm } from './cm29.ts';
+import { sizesOrTable } from './page-read.ts';
 import { isShortLink, resolveShortLink } from './short-link.ts';
 import { extractUrl, isShopHost, parseProductUrl } from './url.ts';
 
@@ -148,7 +149,7 @@ function readyProduct(ref: ProductRef, page: PagePayload): ImportedProduct {
     price: page.price,
     images: page.images,
     category: guessCategory(page.categoryText, page.name),
-    options: page.options,
+    options: sizesOrTable(page.options, page.sizeTable),
     size_table: page.sizeTable,
   };
 }

@@ -43,6 +43,15 @@ test('서버가 29CM 페이지를 못 읽으면 server_fetch 단계로 남긴다
   assert.match(f[0].reason, /^29CM 페이지 읽기 실패: /);
 });
 
+test('사이즈 목록이 비어도 실측표가 있으면 그 사이즈로 채우고 실패로 남기지 않는다', async () => {
+  const r = await buildImport({
+    url: 'https://www.29cm.co.kr/products/3191643',
+    page: { ...page, options: [], sizeTable: { unit: 'cm', rows: [{ size: 'S', measurements: [{ name: '총길이', value: 50 }] }, { size: 'M', measurements: [{ name: '총길이', value: 51 }] }] } },
+  });
+  assert.deepEqual(r.product.options, ['S', 'M']);
+  assert.deepEqual(failuresFromImport(r), []);
+});
+
 test('읽었지만 빠진 정보도 남긴다', async () => {
   const r = await buildImport({
     url: 'https://www.29cm.co.kr/products/456',
