@@ -83,7 +83,12 @@ export default function PasteForm({ initialText }: { initialText: string }) {
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-lg flex-col gap-5 p-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-xl font-bold">링크로 옷 담기</h1>
+        <div className="flex items-center justify-between">
+          <h1 className="text-xl font-bold">링크로 옷 담기</h1>
+          <Link href="/cart" className="text-sm text-gray-500 underline">
+            장바구니 보기
+          </Link>
+        </div>
         <p className="text-sm text-gray-500">
           무신사·29CM 앱에서 상품을 열고 <b>공유하기 → 링크 복사</b>를 한 뒤 붙여넣어 주세요.
         </p>
@@ -159,7 +164,12 @@ export default function PasteForm({ initialText }: { initialText: string }) {
                 </Link>
               </>
             ) : (
-              <p className="text-gray-500">다른 옷도 링크를 붙여넣어 담을 수 있어요.</p>
+              <>
+                <p className="text-gray-500">다른 옷도 링크를 붙여넣어 담을 수 있어요.</p>
+                <Link href="/cart" className="mt-1 rounded-lg border border-gray-300 py-2 text-center font-semibold">
+                  장바구니에서 보기
+                </Link>
+              </>
             )}
           </div>
         </section>
