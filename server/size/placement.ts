@@ -1,7 +1,4 @@
-import type {
-  GarmentCategory,
-  SizeTable,
-} from '../../shared/size-types.ts';
+import type { GarmentCategory, SizeTable } from '../../shared/size-types.ts';
 
 import { sameSize } from '../../shared/effective-item.ts';
 
@@ -44,17 +41,8 @@ const DEFAULT_LENGTH_CM: Record<GarmentCategory, number> = {
 };
 
 // 옷의 크기 및 위치 계산
-export function calculateGarmentPlacement(
-  input: GarmentPlacementInput,
-): GarmentPlacementResult {
-  const {
-    category,
-    sizeTable,
-    selectedSize,
-    imageWidth,
-    imageHeight,
-    mannequin,
-  } = input;
+export function calculateGarmentPlacement(input: GarmentPlacementInput): GarmentPlacementResult {
+  const { category, sizeTable, selectedSize, imageWidth, imageHeight, mannequin } = input;
 
   // 잘못된 이미지 크기 검사
   if (
@@ -63,7 +51,7 @@ export function calculateGarmentPlacement(
     imageWidth <= 0 ||
     imageHeight <= 0
   ) {
-    throw new Error("유효하지 않은 이미지 크기");
+    throw new Error('유효하지 않은 이미지 크기');
   }
 
   // 마네킹 좌표 검사
@@ -72,36 +60,28 @@ export function calculateGarmentPlacement(
     !Number.isFinite(mannequin.shoulderYCm) ||
     !Number.isFinite(mannequin.waistYCm)
   ) {
-    throw new Error("유효하지 않은 마네킹 좌표");
+    throw new Error('유효하지 않은 마네킹 좌표');
   }
 
   // 의류 종류와 실측표 종류가 일치하는지 확인
   if (sizeTable && sizeTable.category !== category) {
-    throw new Error("의류 종류와 실측표 종류 불일치");
+    throw new Error('의류 종류와 실측표 종류 불일치');
   }
 
-// 팀 공통 사이즈 비교 규칙으로 실측표 조회
-const matchedSize = sizeTable
-  ? Object.keys(sizeTable.sizes).find(
-      (size) => sameSize(size, selectedSize),
-    )
-  : undefined;
-
-// 선택한 사이즈의 실측 총장 확인
-const measuredLength =
-  matchedSize !== undefined
-    ? sizeTable?.sizes[matchedSize]?.length
+  // 팀 공통 사이즈 비교 규칙으로 실측표 조회
+  const matchedSize = sizeTable
+    ? Object.keys(sizeTable.sizes).find((size) => sameSize(size, selectedSize))
     : undefined;
 
+  // 선택한 사이즈의 실측 총장 확인
+  const measuredLength =
+    matchedSize !== undefined ? sizeTable?.sizes[matchedSize]?.length : undefined;
+
   const hasValidLength =
-    typeof measuredLength === "number" &&
-    Number.isFinite(measuredLength) &&
-    measuredLength > 0;
+    typeof measuredLength === 'number' && Number.isFinite(measuredLength) && measuredLength > 0;
 
   // 실측 총장이 없으면 기본값 사용
-  const heightCm = hasValidLength
-    ? measuredLength
-    : DEFAULT_LENGTH_CM[category];
+  const heightCm = hasValidLength ? measuredLength : DEFAULT_LENGTH_CM[category];
 
   // 이미지의 원래 가로세로 비율 유지
   const aspectRatio = imageWidth / imageHeight;
@@ -111,10 +91,7 @@ const measuredLength =
   const xCm = mannequin.centerXCm - widthCm / 2;
 
   // 의류 종류에 따라 세로 위치 결정
-  const yCm =
-    category === "bottom"
-      ? mannequin.waistYCm
-      : mannequin.shoulderYCm;
+  const yCm = category === 'bottom' ? mannequin.waistYCm : mannequin.shoulderYCm;
 
   return {
     widthCm,
