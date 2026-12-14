@@ -1,0 +1,33 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: 'Noto Sans KR', system-ui, sans-serif; color: #222; background: #f6f6f4; }
+header { display: flex; align-items: baseline; gap: 12px; padding: 12px 20px; border-bottom: 1px solid #ddd; background: #fff; }
+header h1 { margin: 0; font-size: 18px; }
+header span { color: #777; font-size: 13px; }
+main { display: grid; grid-template-columns: 240px 1fr 320px; gap: 16px; padding: 16px; }
+.panel { background: #fff; border: 1px solid #e2e2e2; border-radius: 8px; padding: 12px 16px; align-self: start; }
+.panel h2 { font-size: 15px; margin: 4px 0 12px; }
+.panel h3 { font-size: 14px; margin: 16px 0 8px; }
+label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 8px 0; font-size: 13px; }
+label.check { justify-content: flex-start; }
+input[type='number'] { width: 80px; padding: 4px 6px; }
+input[type='text'], textarea { width: 100%; padding: 4px 6px; font-size: 12px; }
+textarea { font-family: ui-monospace, monospace; height: 64px; }
+details { margin: 8px 0; font-size: 13px; }
+button { padding: 4px 10px; font-size: 12px; cursor: pointer; }
+.stage { display: flex; justify-content: center; background: #fff; border: 1px solid #e2e2e2; border-radius: 8px; }
+#stage { height: calc(100vh - 110px); max-height: 820px; width: 100%; }
+.mannequin path, .mannequin ellipse { fill: #e9dfd3; stroke: #b9a993; stroke-width: 0.3; }
+.guides line { stroke: #e05a47; stroke-width: 0.25; stroke-dasharray: 1 1; }
+.hide-guides .guides { display: none; }
+.garment { border-top: 1px solid #eee; padding-top: 4px; }
+.garment:first-child { border-top: 0; }
+.row { display: flex; gap: 6px; align-items: center; margin: 6px 0; }
+label.file { margin: 0; }
+label.file input { width: 150px; font-size: 11px; }
+label.stack { flex-direction: column; align-items: stretch; }
+.thumbs { display: flex; gap: 8px; }
+.thumbs canvas { width: 120px; height: 140px; border: 1px solid #ddd; border-radius: 4px;
+  background: conic-gradient(#eee 25%, #fff 0 50%, #eee 0 75%, #fff 0) 0 0 / 16px 16px; }
+.status, .check-width { font-size: 12px; color: #666; margin: 4px 0; min-height: 1em; }
+.sizes { display: flex; gap: 4px; }
+.sizes button.on { background: #222; color: #fff; border-color: #222; }
