@@ -1,33 +1,10 @@
-import { calculateGarmentPlacement } from "./placement";
-import type { GarmentPlacementInput } from "./placement";
-import type { SizeTable } from "../../shared/size-types";
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
 
-let passed = 0;
-let failed = 0;
+import { calculateGarmentPlacement } from './placement.ts';
+import type { GarmentPlacementInput } from './placement.ts';
+import type { SizeTable } from '../../shared/size-types.ts';
 
-// 테스트 실행 함수
-function test(name: string, run: () => void): void {
-  try {
-    run();
-    passed++;
-    console.log(`PASS: ${name}`);
-  } catch (error) {
-    failed++;
-    console.error(`FAIL: ${name}`, error);
-  }
-}
-
-// 실제 결과와 예상 결과 비교
-function assertEqual(
-  actual: unknown,
-  expected: unknown,
-): void {
-  if (actual !== expected) {
-    throw new Error(
-      `Expected ${expected}, received ${actual}`,
-    );
-  }
-}
 
 // 소수점 계산 오차를 고려한 비교
 function assertNear(
@@ -42,17 +19,6 @@ function assertNear(
       `Expected ${expected}, received ${actual}`,
     );
   }
-}
-
-// 오류 발생 여부 검사
-function assertThrows(run: () => void): void {
-  try {
-    run();
-  } catch {
-    return;
-  }
-
-  throw new Error("Expected an error");
 }
 
 // 가상 마네킹 좌표 (cm)
@@ -113,7 +79,7 @@ const topInput: GarmentPlacementInput = {
 
 test("상의 세로 크기는 실측 총장과 일치", () => {
   const result = calculateGarmentPlacement(topInput);
-  assertEqual(result.heightCm, 70);
+  assert.equal(result.heightCm, 70);
 });
 
 test("상의 가로 크기는 이미지 비율 유지", () => {
@@ -128,12 +94,12 @@ test("상의 가로 위치는 마네킹 중심 기준", () => {
 
 test("상의 세로 위치는 어깨선 기준", () => {
   const result = calculateGarmentPlacement(topInput);
-  assertEqual(result.yCm, 30);
+  assert.equal(result.yCm, 30);
 });
 
 test("실측표가 있으면 기본 크기 미사용", () => {
   const result = calculateGarmentPlacement(topInput);
-  assertEqual(result.usedFallback, false);
+  assert.equal(result.usedFallback, false);
 });
 
 // 2. 사이즈 변경
@@ -144,7 +110,7 @@ test("L 사이즈 변경 시 세로 크기 변경", () => {
     selectedSize: "L",
   });
 
-  assertEqual(result.heightCm, 74);
+  assert.equal(result.heightCm, 74);
 });
 
 test("L 사이즈 변경 시 가로 크기 변경", () => {
@@ -177,11 +143,11 @@ test("29CM 하의 M 사이즈 크기 및 위치 계산", () => {
     mannequin,
   });
 
-  assertEqual(result.heightCm, 105);
+  assert.equal(result.heightCm, 105);
   assertNear(result.widthCm, 42);
   assertNear(result.xCm, 69);
-  assertEqual(result.yCm, 90);
-  assertEqual(result.usedFallback, false);
+  assert.equal(result.yCm, 90);
+  assert.equal(result.usedFallback, false);
 });
 
 // 4. 기본 크기 적용
@@ -192,9 +158,9 @@ test("상의 실측표 누락 시 기본 총장 적용", () => {
     sizeTable: null,
   });
 
-  assertEqual(result.heightCm, 65);
+  assert.equal(result.heightCm, 65);
   assertNear(result.widthCm, 78);
-  assertEqual(result.usedFallback, true);
+  assert.equal(result.usedFallback, true);
 });
 
 test("하의 실측표 누락 시 기본 총장 적용", () => {
@@ -206,10 +172,10 @@ test("하의 실측표 누락 시 기본 총장 적용", () => {
     mannequin,
   });
 
-  assertEqual(result.heightCm, 100);
+  assert.equal(result.heightCm, 100);
   assertNear(result.widthCm, 40);
-  assertEqual(result.yCm, 90);
-  assertEqual(result.usedFallback, true);
+  assert.equal(result.yCm, 90);
+  assert.equal(result.usedFallback, true);
 });
 
 test("아우터 실측표 누락 시 기본 총장 적용", () => {
@@ -221,9 +187,9 @@ test("아우터 실측표 누락 시 기본 총장 적용", () => {
     mannequin,
   });
 
-  assertEqual(result.heightCm, 75);
-  assertEqual(result.yCm, 30);
-  assertEqual(result.usedFallback, true);
+  assert.equal(result.heightCm, 75);
+  assert.equal(result.yCm, 30);
+  assert.equal(result.usedFallback, true);
 });
 
 test("존재하지 않는 사이즈 선택 시 기본값 적용", () => {
@@ -232,14 +198,14 @@ test("존재하지 않는 사이즈 선택 시 기본값 적용", () => {
     selectedSize: "XXL",
   });
 
-  assertEqual(result.heightCm, 65);
-  assertEqual(result.usedFallback, true);
+  assert.equal(result.heightCm, 65);
+  assert.equal(result.usedFallback, true);
 });
 
 // 5. 잘못된 입력값 처리
 
 test("이미지 가로 크기가 0이면 오류 발생", () => {
-  assertThrows(() =>
+  assert.throws(() =>
     calculateGarmentPlacement({
       ...topInput,
       imageWidth: 0,
@@ -248,7 +214,7 @@ test("이미지 가로 크기가 0이면 오류 발생", () => {
 });
 
 test("이미지 세로 크기가 음수이면 오류 발생", () => {
-  assertThrows(() =>
+  assert.throws(() =>
     calculateGarmentPlacement({
       ...topInput,
       imageHeight: -100,
@@ -257,7 +223,7 @@ test("이미지 세로 크기가 음수이면 오류 발생", () => {
 });
 
 test("이미지 크기가 NaN이면 오류 발생", () => {
-  assertThrows(() =>
+  assert.throws(() =>
     calculateGarmentPlacement({
       ...topInput,
       imageWidth: NaN,
@@ -266,7 +232,7 @@ test("이미지 크기가 NaN이면 오류 발생", () => {
 });
 
 test("잘못된 마네킹 좌표는 오류 발생", () => {
-  assertThrows(() =>
+  assert.throws(() =>
     calculateGarmentPlacement({
       ...topInput,
       mannequin: {
@@ -278,7 +244,7 @@ test("잘못된 마네킹 좌표는 오류 발생", () => {
 });
 
 test("의류와 실측표 종류 불일치 시 오류 발생", () => {
-  assertThrows(() =>
+  assert.throws(() =>
     calculateGarmentPlacement({
       ...topInput,
       category: "bottom",
@@ -294,8 +260,8 @@ test('소문자 m으로 선택해도 M 실측값 사용', () => {
     selectedSize: 'm',
   });
 
-  assertEqual(result.heightCm, 70);
-  assertEqual(result.usedFallback, false);
+  assert.equal(result.heightCm, 70);
+  assert.equal(result.usedFallback, false);
 });
 
 test('공백이 포함된 M 사이즈도 정상 조회', () => {
@@ -304,8 +270,8 @@ test('공백이 포함된 M 사이즈도 정상 조회', () => {
     selectedSize: ' M ',
   });
 
-  assertEqual(result.heightCm, 70);
-  assertEqual(result.usedFallback, false);
+  assert.equal(result.heightCm, 70);
+  assert.equal(result.usedFallback, false);
 });
 
 test('소문자와 공백이 포함된 L 사이즈도 정상 조회', () => {
@@ -314,17 +280,7 @@ test('소문자와 공백이 포함된 L 사이즈도 정상 조회', () => {
     selectedSize: ' l ',
   });
 
-  assertEqual(result.heightCm, 74);
-  assertEqual(result.usedFallback, false);
+  assert.equal(result.heightCm, 74);
+  assert.equal(result.usedFallback, false);
 });
 
-// 6. 테스트 결과 출력
-
-console.log("----------------------------");
-console.log(`Passed: ${passed}`);
-console.log(`Failed: ${failed}`);
-console.log("----------------------------");
-
-if (failed > 0) {
-  throw new Error("의류 크기 및 위치 계산 테스트 실패");
-}

@@ -6,8 +6,9 @@
     "web"
   ],
   "scripts": {
-    "test:parser": "node --test --no-warnings 'server/parser/*.test.ts'",
-    "test:shared": "node --test --no-warnings 'shared/*.test.ts'",
-    "test:cart": "node --test --no-warnings 'server/cart/*.test.ts'"
-  }
+  "test:parser": "node --test --no-warnings 'server/parser/*.test.ts'",
+  "test:shared": "node --test --no-warnings 'shared/*.test.ts'",
+  "test:cart": "node --test --no-warnings 'server/cart/*.test.ts'",
+  "test:size": "node --test --no-warnings 'server/size/*.test.ts'"
+}
 }
