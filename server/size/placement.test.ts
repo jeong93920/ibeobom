@@ -286,6 +286,38 @@ test("의류와 실측표 종류 불일치 시 오류 발생", () => {
   );
 });
 
+// 사이즈 이름 비교 규칙 검증 (#14)
+
+test('소문자 m으로 선택해도 M 실측값 사용', () => {
+  const result = calculateGarmentPlacement({
+    ...topInput,
+    selectedSize: 'm',
+  });
+
+  assertEqual(result.heightCm, 70);
+  assertEqual(result.usedFallback, false);
+});
+
+test('공백이 포함된 M 사이즈도 정상 조회', () => {
+  const result = calculateGarmentPlacement({
+    ...topInput,
+    selectedSize: ' M ',
+  });
+
+  assertEqual(result.heightCm, 70);
+  assertEqual(result.usedFallback, false);
+});
+
+test('소문자와 공백이 포함된 L 사이즈도 정상 조회', () => {
+  const result = calculateGarmentPlacement({
+    ...topInput,
+    selectedSize: ' l ',
+  });
+
+  assertEqual(result.heightCm, 74);
+  assertEqual(result.usedFallback, false);
+});
+
 // 6. 테스트 결과 출력
 
 console.log("----------------------------");

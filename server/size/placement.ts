@@ -1,7 +1,9 @@
 import type {
   GarmentCategory,
   SizeTable,
-} from "../../shared/size-types";
+} from '../../shared/size-types.ts';
+
+import { sameSize } from '../../shared/effective-item.ts';
 
 // 마네킹의 기준 좌표 (cm)
 // 좌측 상단을 원점으로 가정
@@ -78,9 +80,18 @@ export function calculateGarmentPlacement(
     throw new Error("의류 종류와 실측표 종류 불일치");
   }
 
-  // 선택한 사이즈의 실측 총장 확인
-  const measuredLength =
-    sizeTable?.sizes[selectedSize]?.length;
+// 팀 공통 사이즈 비교 규칙으로 실측표 조회
+const matchedSize = sizeTable
+  ? Object.keys(sizeTable.sizes).find(
+      (size) => sameSize(size, selectedSize),
+    )
+  : undefined;
+
+// 선택한 사이즈의 실측 총장 확인
+const measuredLength =
+  matchedSize !== undefined
+    ? sizeTable?.sizes[matchedSize]?.length
+    : undefined;
 
   const hasValidLength =
     typeof measuredLength === "number" &&
