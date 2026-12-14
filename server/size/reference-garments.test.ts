@@ -171,3 +171,45 @@ test('사용자가 임의로 등록 출처를 지정하면 거부한다', () => 
     ReferenceGarmentError,
   );
 });
+
+test('상의에 하의 항목을 입력하면 해당 항목명을 안내한다', () => {
+  assert.throws(
+    () =>
+      parseReferenceGarmentRequest({
+        category: 'top',
+        measurements: { length: 70, waist: 38 },
+      }),
+    {
+      name: 'ReferenceGarmentError',
+      message: '옷 종류에 맞지 않는 실측 항목이에요: 허리단면',
+    },
+  );
+});
+
+test('하의에 상의 항목을 입력하면 해당 항목명을 안내한다', () => {
+  assert.throws(
+    () =>
+      parseReferenceGarmentRequest({
+        category: 'bottom',
+        measurements: { length: 105, shoulder: 48 },
+      }),
+    {
+      name: 'ReferenceGarmentError',
+      message: '옷 종류에 맞지 않는 실측 항목이에요: 어깨너비',
+    },
+  );
+});
+
+test('지원하지 않는 실측 항목은 원래 항목명을 안내한다', () => {
+  assert.throws(
+    () =>
+      parseReferenceGarmentRequest({
+        category: 'top',
+        measurements: { length: 70, height: 175 },
+      }),
+    {
+      name: 'ReferenceGarmentError',
+      message: '옷 종류에 맞지 않는 실측 항목이에요: height',
+    },
+  );
+});

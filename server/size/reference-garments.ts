@@ -63,7 +63,9 @@ export function parseReferenceGarmentRequest(body: unknown): ReferenceGarmentReq
 
   for (const [key, value] of Object.entries(measurements)) {
     if (!allowed.includes(key)) {
-      throw new ReferenceGarmentError('옷 종류에 맞지 않는 실측 항목이 있어요.');
+      const label = Object.hasOwn(MEASUREMENT_LABELS, key) ? MEASUREMENT_LABELS[key] : key;
+
+      throw new ReferenceGarmentError(`옷 종류에 맞지 않는 실측 항목이에요: ${label}`);
     }
 
     const label = MEASUREMENT_LABELS[key];
