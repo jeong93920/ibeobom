@@ -47,18 +47,12 @@ const mannequin = {
 
 // 1. 쇼핑몰 원본 실측표 → 공통 상품 정보 → 정규화
 test('원본 실측표가 공통 형식으로 정상 변환된다', () => {
-  const item = effectiveItem(
-    { selected_size: 'M', overrides: {} },
-    product,
-  );
+  const item = effectiveItem({ selected_size: 'M', overrides: {} }, product);
 
   assert.equal(item.category, 'top');
   assert.ok(item.sizeTable);
 
-  const result = normalizeSizeTable(
-    { ...item.sizeTable, category: 'top' },
-    item.sizeTable,
-  );
+  const result = normalizeSizeTable({ ...item.sizeTable, category: 'top' }, item.sizeTable);
 
   assert.ok(result.success);
   assert.equal(result.data.category, 'top');
@@ -70,10 +64,7 @@ test('원본 실측표가 공통 형식으로 정상 변환된다', () => {
 
 // 2. 원본 실측표 → 정규화 → 배치 계산
 test('정규화된 실측표로 옷의 크기와 위치를 계산한다', () => {
-  const item = effectiveItem(
-    { selected_size: ' m ', overrides: {} },
-    product,
-  );
+  const item = effectiveItem({ selected_size: ' m ', overrides: {} }, product);
 
   assert.ok(item.sizeTable);
 
@@ -207,9 +198,7 @@ test('잘못된 실측표는 변환에 실패하고 원본을 보존한다', () 
     rows: [
       {
         size: 'M',
-        measurements: [
-          { name: '가슴단면', value: 56, basis: 'flat' },
-        ],
+        measurements: [{ name: '가슴단면', value: 56, basis: 'flat' }],
       },
     ],
   };
@@ -221,10 +210,7 @@ test('잘못된 실측표는 변환에 실패하고 원본을 보존한다', () 
 
   assert.ok(item.sizeTable);
 
-  const normalized = normalizeSizeTable(
-    { ...item.sizeTable, category: 'top' },
-    item.sizeTable,
-  );
+  const normalized = normalizeSizeTable({ ...item.sizeTable, category: 'top' }, item.sizeTable);
 
   assert.equal(normalized.success, false);
   assert.equal(normalized.raw, invalidTable);
