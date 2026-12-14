@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { HEIGHT_RANGE, WEIGHT_RANGE } from '@ibeobom/fitting';
 
 type BodyType = 'slim' | 'normal' | 'chubby';
 
@@ -24,8 +25,8 @@ const VALID_BODY_TYPES: ReadonlySet<string> = new Set([
 ]);
 
 const RANGES = {
-  height: { min: 140, max: 200 },
-  weight: { min: 35, max: 130 },
+  height: HEIGHT_RANGE,
+  weight: WEIGHT_RANGE,
   shoulder_cm: { min: 30, max: 60 },
   waist_cm: { min: 50, max: 140 },
 } as const;

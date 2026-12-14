@@ -2,7 +2,12 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import type { BodyInput, BodyType } from '@ibeobom/fitting';
+import {
+  HEIGHT_RANGE,
+  WEIGHT_RANGE,
+  type BodyInput,
+  type BodyType,
+} from '@ibeobom/fitting';
 import { Button } from '@/components/ui/Button';
 import { StateView } from '@/components/ui/StateView';
 import { MannequinPreview } from '@/components/body/MannequinPreview';
@@ -39,8 +44,8 @@ const BODY_TYPE_OPTIONS: Array<{
 ];
 
 const RANGES = {
-  height: { min: 140, max: 200 },
-  weight: { min: 35, max: 130 },
+  height: HEIGHT_RANGE,
+  weight: WEIGHT_RANGE,
   shoulder: { min: 30, max: 60 },
   waist: { min: 50, max: 140 },
 } as const;
@@ -167,15 +172,10 @@ export default function BodyProfilePage() {
     }
   };
 
-  const fetchProfile = useCallback(async () => {
-    setStatus('loading');
-    setLoadError('');
-
-    try {
-      const res = await fetch('/api/body-profile', { cache: 'no-store' });
-
+const applyProfileResponse = useCallback(
+    async (res: Response, isCancelled?: () => boolean) => {
       if (res.status === 401) {
-        setStatus('unauthorized');
+        if (!isCancelled?.()) setStatus('unauthorized');
         return;
       }
 
@@ -187,6 +187,8 @@ export default function BodyProfilePage() {
       }
 
       const data = (await res.json()) as BodyProfileResponse;
+      if (isCancelled?.()) return;
+
       if (data.profile) {
         const nextHeight = String(data.profile.height);
         const nextWeight = String(data.profile.weight);
@@ -222,17 +224,41 @@ export default function BodyProfilePage() {
       }
 
       setStatus('ready');
+    },
+    []
+  );
+
+  const retryFetchProfile = useCallback(async () => {
+    setStatus('loading');
+    setLoadError('');
+    try {
+      const res = await fetch('/api/body-profile', { cache: 'no-store' });
+      await applyProfileResponse(res);
     } catch (err) {
       setLoadError(
         err instanceof Error ? err.message : '알 수 없는 오류가 발생했습니다.'
       );
       setStatus('error');
     }
-  }, []);
+  }, [applyProfileResponse]);
 
   useEffect(() => {
-    void fetchProfile();
-  }, [fetchProfile]);
+    let cancelled = false;
+
+    fetch('/api/body-profile', { cache: 'no-store' })
+      .then((res) => applyProfileResponse(res, () => cancelled))
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setLoadError(
+          err instanceof Error ? err.message : '알 수 없는 오류가 발생했습니다.'
+        );
+        setStatus('error');
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [applyProfileResponse]);
 
   const validation = buildValidBodyInput({
     height,
@@ -347,7 +373,7 @@ export default function BodyProfilePage() {
           title="체형 정보를 불러오지 못했습니다"
           description={loadError}
           actionLabel="다시 시도"
-          onAction={() => void fetchProfile()}
+          onAction={() => void retryFetchProfile()}
         />
       )}
 
@@ -386,7 +412,7 @@ export default function BodyProfilePage() {
                   className="h-10 rounded-lg border border-[#E5E5E5] bg-white px-3 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
                   required
                 />
-                <span className="text-[11px] text-[#666666]">140 ~ 200cm</span>
+                <span className="text-[11px] text-[#666666]">{RANGES.height.min} ~ {RANGES.height.max}cm</span>
               </div>
 
               <div className="flex flex-col gap-1.5">
@@ -411,7 +437,7 @@ export default function BodyProfilePage() {
                   className="h-10 rounded-lg border border-[#E5E5E5] bg-white px-3 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
                   required
                 />
-                <span className="text-[11px] text-[#666666]">35 ~ 130kg</span>
+                <span className="text-[11px] text-[#666666]">{RANGES.weight.min} ~ {RANGES.weight.max}kg</span>
               </div>
             </div>
 
