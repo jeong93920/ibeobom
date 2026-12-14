@@ -20,7 +20,8 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@ibeobom/fitting": ["../fitting/src/index.ts"]
     }
   },
   "include": [

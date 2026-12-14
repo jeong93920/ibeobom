@@ -57,3 +57,10 @@ test('C의 위치 계산에 넘길 좌표: 상의는 목 부분, 하의는 하�
   assert.equal(g.shoulderYCm, b.shoulderY - COLLAR_ABOVE_SHOULDER_CM);
   assert.equal(g.waistYCm, b.pantsWaistY);
 });
+
+test('세부 치수나 체형이 말이 안 되면 오류', () => {
+  assert.throws(() => makeBody({ heightCm: 175, weightKg: 68, shoulderCm: 5 }), /어깨너비/);
+  assert.throws(() => makeBody({ heightCm: 175, weightKg: 68, waistCircumferenceCm: 300 }), /허리둘레/);
+  // @ts-expect-error 화면에서 잘못된 값이 넘어오는 경우
+  assert.throws(() => makeBody({ heightCm: 175, weightKg: 68, bodyType: 'big' }), /체형/);
+});
