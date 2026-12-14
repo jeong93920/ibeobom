@@ -2,7 +2,7 @@
 
 | 담당 | 이름 | 영역 | 파일 |
 |---|---|---|---|
-| A | hyeen (`hyeeun-hub`) | 옷 담기 | [A.md](A.md) |
+| A | hyeeun (`hyeeun-hub`) | 옷 담기 | [A.md](A.md) |
 | B | JInsoo (`jeong93920`) | 피팅룸 (입히기) | [B.md](B.md) |
 | C | sehun (`sehun717065-sys`) | 사이즈 + AI | [C.md](C.md) |
 | D | jwa (`use01098616226-jwa`) | 웹 + 플랫폼 | [D.md](D.md) |
