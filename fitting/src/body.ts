@@ -52,6 +52,9 @@ export const COLLAR_ABOVE_SHOULDER_CM = 3;
 
 export const HEIGHT_RANGE = { min: 140, max: 200 };
 export const WEIGHT_RANGE = { min: 35, max: 130 };
+// 세부 치수는 잘못 넣으면 마네킹 모양이 크게 깨져서 범위를 둔다
+export const SHOULDER_RANGE = { min: 30, max: 60 };
+export const WAIST_CIRCUMFERENCE_RANGE = { min: 50, max: 140 };
 
 export function makeBody(input: BodyInput): Body {
   const { heightCm: H, weightKg, bodyType = 'normal', shoulderCm, waistCircumferenceCm } = input;
@@ -60,6 +63,18 @@ export function makeBody(input: BodyInput): Body {
   }
   if (!(weightKg >= WEIGHT_RANGE.min && weightKg <= WEIGHT_RANGE.max)) {
     throw new Error(`몸무게는 ${WEIGHT_RANGE.min}~${WEIGHT_RANGE.max}kg 사이여야 합니다`);
+  }
+  if (!(bodyType in BODY_TYPE_FACTOR)) {
+    throw new Error(`체형은 slim, normal, chubby 중 하나여야 합니다`);
+  }
+  if (shoulderCm && !(shoulderCm >= SHOULDER_RANGE.min && shoulderCm <= SHOULDER_RANGE.max)) {
+    throw new Error(`어깨너비는 ${SHOULDER_RANGE.min}~${SHOULDER_RANGE.max}cm 사이여야 합니다`);
+  }
+  if (
+    waistCircumferenceCm &&
+    !(waistCircumferenceCm >= WAIST_CIRCUMFERENCE_RANGE.min && waistCircumferenceCm <= WAIST_CIRCUMFERENCE_RANGE.max)
+  ) {
+    throw new Error(`허리둘레는 ${WAIST_CIRCUMFERENCE_RANGE.min}~${WAIST_CIRCUMFERENCE_RANGE.max}cm 사이여야 합니다`);
   }
 
   const bmi = weightKg / (H / 100) ** 2;
