@@ -1,7 +1,12 @@
 import type {
   TopMeasurements,
   BottomMeasurements,
-} from "../../shared/size-types";
+  GarmentCategory,
+  MeasurementBasis,
+  NormalizationResult,
+} from '../../shared/size-types.ts';
+
+import type { RawSizeTable } from '../parser/types.ts';
 
 // 정규화된 실측 항목의 이름
 type MeasurementKey =
@@ -100,11 +105,10 @@ const WIDTH_MEASUREMENTS = new Set<MeasurementKey>([
   "hip",
 ]);
 
-// 실측값을 cm 단위의 공통 측정 기준으로 변환
 export function normalizeMeasurementValue(
   key: MeasurementKey,
   value: number,
-  basis?: "flat" | "circumference",
+  basis?: MeasurementBasis,
 ): number | null {
   // 잘못된 숫자는 변환 실패 처리
   if (!Number.isFinite(value) || value <= 0) {
@@ -130,18 +134,10 @@ export function normalizeMeasurementValue(
   return null;
 }
 
-// 내부 정규화 함수에서 사용할 임시 입력 타입
-type NormalizationInput = {
-  category: import("../../shared/size-types").GarmentCategory;
-  unit: "cm";
-  rows: {
-    size: string;
-    measurements: {
-      name: string;
-      value: number;
-      basis?: import("../../shared/size-types").MeasurementBasis;
-    }[];
-  }[];
+
+// 상품 추출 모듈의 원본 실측표 타입 재사용
+type NormalizationInput = RawSizeTable & {
+  category: GarmentCategory;
 };
 
 // 카테고리별 지원 측정 항목
@@ -161,11 +157,10 @@ const BOTTOM_KEYS = new Set<MeasurementKey>([
   "hip",
 ]);
 
-// 전체 실측표 정규화
 export function normalizeSizeTable(
   input: NormalizationInput,
   raw: unknown = input,
-): import("../../shared/size-types").NormalizationResult {
+): NormalizationResult {
   const fail = (reason: string) => ({
     success: false as const,
     raw,
