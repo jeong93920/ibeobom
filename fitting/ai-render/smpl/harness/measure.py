@@ -19,3 +19,15 @@ def measure(g, body_poly, ppc):
         return None
     y2 = int(y - 3 * ppc); mid2 = [q for q in runs_of(g[y2] > 0.5) if q[0] - 3 <= cx <= q[1] + 3]
     return {'length': (y - yH) / ppc, 'hem_w': ((mid2[0][1] - mid2[0][0] + 1) / ppc) if mid2 else None}
+
+
+def measure_pants(g, poly, ppc):
+    """바지: 총장 = 허리 가운데 높이 → 두 다리 밑단 가운데 세로줄의 옷 맨 아래(둘 중 긴 쪽), 엉덩이 폭 = 엉덩이 점 높이에서 가운데를 지나는 옷 덩어리 폭"""
+    A = poly['anchors']; P = np.array(poly['pts'])
+    cx = (P[A[0]][0] + P[A[10]][0]) / 2; yW = (P[A[0]][1] + P[A[10]][1]) / 2; yH = int(round((P[A[1]][1] + P[A[9]][1]) / 2))
+    bots = []
+    for i, j in ((3, 4), (6, 7)):
+        c = int(round((P[A[i]][0] + P[A[j]][0]) / 2)); col = np.where(g[:, c] > 0.5)[0]
+        if len(col): bots.append(col.max())
+    mid = [q for q in runs_of(g[yH] > 0.5) if q[0] - 3 <= cx <= q[1] + 3]
+    return {'length': (max(bots) - yW) / ppc if bots else None, 'hip_w': ((mid[0][1] - mid[0][0] + 1) / ppc) if mid else None}

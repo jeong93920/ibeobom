@@ -33,9 +33,31 @@ if HOOD:
     ell = (((xx - cx) / rx) ** 2 + ((yy - (cy + 1 * ppc)) / ry) ** 2 <= 1) & (yy <= cy + 2 * ppc)
     extra = (ell & (a[..., 0] < 0.5)).astype(np.float32)
     save_gray(extra, os.path.join(run, 'in-extra.png')); m = np.maximum(m, extra)
+if O['sizes'][base]['polys'][0]['kind'] == 'pants':
+    # 가랑이 아래 두 다리 사이: 보이는 마네킹 그림은 허벅지 안쪽이 붙어 있는데 3D 몸으로 만든 윤곽은 틈이 있어 살이 보였다.
+    # 가랑이부터 한 줄씩 내려가며, 두 바짓가랑이 사이 틈이 전부 몸이면 바지로 메운다. 틈에 배경이 보이는 줄에서 멈춘다
+    pp = O['sizes'][base]['polys'][0]; P = np.array(pp['pts']); xc, yc = P[pp['anchors'][5]]
+    body = a[..., 0] > 0.5; mb = m > 0.5; extra = np.zeros_like(m)
+    for r in range(int(np.ceil(yc)), m.shape[0]):
+        c = int(round(xc)); row = mb[r]
+        if row[c]: continue
+        l = c; rr = c
+        while l > 0 and not row[l - 1]: l -= 1
+        while rr < m.shape[1] - 1 and not row[rr + 1]: rr += 1
+        if rr - l > 8 * O['pxPerCm']: break
+        if body[r, l:rr + 1].mean() >= 0.9: extra[r, l:rr + 1] = 1; continue
+        # 허벅지가 떨어지기 시작하는 줄: 양쪽 가장자리에 붙은 몸 픽셀만 메우고, 더 없으면 멈춘다
+        k1 = l; k2 = rr
+        while k1 <= rr and body[r, k1]: k1 += 1
+        while k2 >= l and body[r, k2]: k2 -= 1
+        if k1 == l and k2 == rr: break
+        extra[r, l:k1] = 1; extra[r, k2 + 1:rr + 1] = 1
+    print('다리 사이 메움', int(extra.sum()), 'px')
+    save_gray(extra, os.path.join(run, 'in-extra.png')); m = np.maximum(m, extra)
+    m[(grow(extra, 1.5) > 0.5) & (m > 0.2)] = 1.0   # 메운 곳과 윤곽 사이 흐린 경계선 지우기
 save_gray(m, os.path.join(run, 'in-mask.png'))
 
-jdump({'id': rid, 'base': base, 'cm': O['cm'], 'pxPerCm': O['pxPerCm'], 'sizes': list(O['sizes'].keys())}, os.path.join(run, 'job.json'))
+jdump({'id': rid, 'kind': O['sizes'][base]['polys'][0]['kind'], 'base': base, 'cm': O['cm'], 'pxPerCm': O['pxPerCm'], 'sizes': list(O['sizes'].keys())}, os.path.join(run, 'job.json'))
 
 # 검수용 한 장
 F = ImageFont.truetype('/System/Library/Fonts/AppleSDGothicNeo.ttc', 22)

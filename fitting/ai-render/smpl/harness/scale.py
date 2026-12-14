@@ -161,6 +161,56 @@ def scale_sleeve(rgb, a, Ob, Os, cx, cy, sx, sy, ppc=6.72):
     return [(c, aa * ins)]
 
 
+def pants_main(run, raw_p, O, base, name, rgb, a, man):
+    """바지: 허리 가운데를 기준으로 통째로 비율만 키우고(가로 = 윤곽 엉덩이 폭 비율, 세로 = 윤곽 총장 비율),
+    두 다리만 그 사이즈의 다리 자리로 가로 위치를 옮긴다 (가랑이에서 0 → 밑단에서 최대, 자르지 않고 휜다).
+    AI가 기준 사이즈를 윤곽보다 짧게·좁게 그린 만큼은 비율에 같이 넣는다 (10% 넘으면 넣지 않고 알린다)."""
+    from measure import measure_pants
+    ppc = O['pxPerCm']; Pb = O['sizes'][base]['polys'][0]; h, w = a.shape
+    # AI가 발 옆 바닥에 그린 회색 그림자가 옷으로 잘려 늘어나면서 밑단 아래 줄무늬가 됐다: 몸 밖의 밝은 무채색은 옷에서 뺀다
+    raw = load_rgb(raw_p); body = np.asarray(Image.open(os.path.join(run, 'body.png')).convert('L'), np.float32) / 255
+    chroma = raw.max(2) - raw.min(2); lum = raw.mean(2)
+    shadow = (chroma < 14) & (lum > 90) & (body < 0.5)
+    print('그림자 뺌', int((shadow & (a > 0.5)).sum()), 'px')
+    a = a * (1 - blur(shadow.astype(np.float32), 0.7))
+    def keypts(poly):
+        P = np.asarray(poly['pts'], float); A = poly['anchors']
+        waist = (P[A[0]] + P[A[10]]) / 2
+        return {'waist': waist, 'crotch_y': P[A[5]][1], 'hem_y': max(P[A[3]][1], P[A[7]][1]),
+                'legs': [(P[A[3]] + P[A[4]]) / 2, (P[A[6]] + P[A[7]]) / 2]}
+    Kb = keypts(Pb)
+    want_b = measure_pants(poly_mask([Pb]), Pb, ppc); got_b = measure_pants((a > 0.5).astype(np.float32), Pb, ppc)
+    kx = want_b['hip_w'] / got_b['hip_w']; ky = want_b['length'] / got_b['length']
+    if abs(kx - 1) > 0.10: print(f'경고: 기준 그림 폭이 윤곽과 {abs(kx - 1) * 100:.0f}% 달라 보정 안 함'); kx = 1.0
+    if abs(ky - 1) > 0.10: print(f'경고: 기준 그림 총장이 윤곽과 {abs(ky - 1) * 100:.0f}% 달라 보정 안 함'); ky = 1.0
+    print(f"기준 {base}: 윤곽 총장 {want_b['length']:.1f} 엉덩이 폭 {want_b['hip_w']:.1f} / AI {got_b['length']:.1f} {got_b['hip_w']:.1f} → 보정 가로 x{kx:.3f} 세로 x{ky:.3f}")
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float64); outs = {}; report = []
+    for sz, S in O['sizes'].items():
+        Ps = S['polys'][0]; Ks = keypts(Ps); ws = measure_pants(poly_mask([Ps]), Ps, ppc)
+        sx = ws['hip_w'] / want_b['hip_w'] * kx; sy = ws['length'] / want_b['length'] * ky
+        (cx, cy), (cxs, cys) = Kb['waist'], Ks['waist']
+        # 다리 보정: 비율로 키운 기준 밑단 가운데 → 이 사이즈 밑단 가운데의 가로 차이. 가랑이 높이에서 0, 밑단에서 전부. 가운데 1cm에 걸쳐 두 다리를 섞는다
+        dxs = [ls[0] - (cxs + sx * (lb[0] - cx)) for lb, ls in zip(Kb['legs'], Ks['legs'])]
+        t = np.clip((yy - Ks['crotch_y']) / max(1.0, Ks['hem_y'] - Ks['crotch_y']), 0, 1)
+        side = 0.5 + 0.5 * np.tanh((xx - cxs) / (1.0 * ppc))   # 1 = 그림 오른쪽 다리(anchors 3·4 쪽)
+        corr = t * (side * dxs[0] + (1 - side) * dxs[1])
+        xs = cx + (xx - corr - cxs) / sx; ys = cy + (yy - cys) / sy
+        c, ins = bilin(rgb, xs, ys); aa, _ = bilin(a, xs, ys); aa = aa * ins
+        comp = man * (1 - aa[..., None]) + c * aa[..., None]
+        save_rgb(comp, os.path.join(run, f'scale-{name}-{sz}.png'))
+        Image.fromarray(np.dstack([np.clip(c, 0, 255), np.clip(aa * 255, 0, 255)]).astype(np.uint8), 'RGBA').save(os.path.join(run, f'layer-{name}-{sz}.png'))
+        report.append({'size': sz, 'want': ws, 'got': measure_pants((aa > 0.5).astype(np.float32), Ps, ppc)}); outs[sz] = comp
+        print(sz, f'가로 x{sx:.3f} 세로 x{sy:.3f} 다리 옮김 {dxs[0] / ppc:+.1f} {dxs[1] / ppc:+.1f}cm')
+    from common import jdump; jdump(report, os.path.join(run, f'scale-report-{name}.json'))
+    F = ImageFont.truetype('/System/Library/Fonts/AppleSDGothicNeo.ttc', 20); tiles = []
+    for sz, comp in outs.items():
+        t_ = Image.fromarray(np.clip(comp, 0, 255).astype(np.uint8)).crop((84, 520, 684, 1344)).resize((240, 330))
+        ImageDraw.Draw(t_).text((6, 4), f'{sz}{" (기준)" if sz == base else ""}', fill='black', font=F); tiles.append(t_)
+    sheet = Image.new('RGB', (240 * len(tiles), 330), 'white')
+    for i, t_ in enumerate(tiles): sheet.paste(t_, (240 * i, 0))
+    sheet.save(os.path.join(run, f'scale-sheet-{name}.png'))
+
+
 if __name__ == '__main__':
     MODE = os.environ.get('SCALE_MODE', 'scale')   # scale: 비율로 키우고 소매 위치만(기본) / warp: 윤곽에 맞춰 휘기 / split: 소매 떼어 옮기기
     run, raw_p = sys.argv[1:3]
@@ -170,6 +220,8 @@ if __name__ == '__main__':
     raw = load_rgb(raw_p); man = load_rgb(os.path.join(run, 'mannequin.png'))
     cut = np.asarray(Image.open(os.path.join(run, f'cut-{name}.png')).convert('L'), np.float32) / 255
     rgb, a = garment_layer(raw, cut)
+    if O['sizes'][base]['polys'][0]['kind'] == 'pants':
+        pants_main(run, raw_p, O, base, name, rgb, a, man); sys.exit(0)
     # 기준점: 기준 사이즈 몸판 윤곽의 두 옆목점 가운데
     bp = O['sizes'][base]['polys'][0]; P = bp['pts']; A = bp['anchors']
     hpsR, hpsL = P[A[0]], P[A[7]]; cx, cy = (hpsR[0] + hpsL[0]) / 2, (hpsR[1] + hpsL[1]) / 2
@@ -208,8 +260,11 @@ if __name__ == '__main__':
             comp = comp * (1 - aa[..., None]) + c * aa[..., None]
         save_rgb(comp, os.path.join(run, f'scale-{name}-{sz}.png')); outs[sz] = (comp, sx, sy)
         if MODE == 'scale':
-            ga = np.zeros_like(a)
-            for c_, aa in layers: ga = np.maximum(ga, aa)
+            ga = np.zeros_like(a); gc = np.zeros_like(rgb)
+            for c_, aa in layers: gc = gc * (1 - aa[..., None]) + c_ * aa[..., None]; ga = ga + aa * (1 - ga)
+            # 뷰어에서 바지 위에 겹칠 수 있게 옷만 있는 투명 그림도 저장 (색은 투명도로 나눠 되돌린다)
+            cc = gc / np.maximum(ga, 1e-3)[..., None]
+            Image.fromarray(np.dstack([np.clip(cc, 0, 255), np.clip(ga * 255, 0, 255)]).astype(np.uint8), 'RGBA').save(os.path.join(run, f'layer-{name}-{sz}.png'))
             w_ = measure(poly_mask(S['polys']), S['polys'][0], ppc); r_ = measure((ga > 0.5).astype(np.float32), S['polys'][0], ppc)
             report.append({'size': sz, 'want': w_, 'got': r_})
         print(sz, f'가로 x{sx:.3f} 세로 x{sy:.3f}')

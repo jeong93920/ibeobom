@@ -13,7 +13,7 @@ const FIT = {
 export const fitOf = (part, ease) => FIT[part].find(([t]) => ease < t)[1];
 
 // 몸 재기: 정점 몇 개만 다시 훑으면 되도록, 부위별 정점 번호를 한 번 모아 둔다
-export function bodyGeom(p, w, NV, hull, R, L, topAt = null, outAt = null) {
+export function bodyGeom(p, w, NV, hull, R, L, topAt = null, outAt = null, edgeAt = null) {
   const P = (i) => [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]];
   const avg = (ix) => { const c = [0, 0, 0]; for (const i of ix) for (let k = 0; k < 3; k++) c[k] += p[i * 3 + k]; return c.map((v) => v / ix.length); };
   const byReg = (rs) => { const out = []; for (let i = 0; i < NV; i++) if (rs.reduce((a, r) => a + w(i, r), 0) > 0.5) out.push(i); return out; };
@@ -51,7 +51,7 @@ export function bodyGeom(p, w, NV, hull, R, L, topAt = null, outAt = null) {
     return L * c3 / c2;
   };
   const upper = byReg([4, 5, 6, 7, 8]); // 몸통, 쇄골(어깨 윗부분), 팔
-  const B = { p, topAt, outAt, slice, torso, pelvis, legs, arms, upper, outerArm, s: { 1: side(1), '-1': side(-1) }, crotch: p[L.crotch * 3 + 1], hip: p[L.hip * 3 + 1], chest: p[L.chest * 3 + 1], belly: p[L.belly * 3 + 1] };
+  const B = { p, topAt, outAt, edgeAt, slice, torso, pelvis, legs, arms, upper, outerArm, s: { 1: side(1), '-1': side(-1) }, crotch: p[L.crotch * 3 + 1], hip: p[L.hip * 3 + 1], chest: p[L.chest * 3 + 1], belly: p[L.belly * 3 + 1] };
   // 어깨너비는 등 쪽 곡면을 따라 재므로 직선 거리보다 조금 길다
   // 실제 팔 길이(어깨 끝~손목)는 키의 약 33.6% (사이즈코리아 성인 평균 비율). SMPL 관절로 재면 5~7cm 짧게 나와서 소매가 너무 길다고 나왔다.
   // 그래서 소매가 손목보다 길고 짧은지는 이 길이로 판단하고, 그림에서는 그 비율대로 팔 위에 놓는다
@@ -242,13 +242,42 @@ export function bottomOutline(B, m) {
     return { L: L.map((q, i) => [cs[i] - hs[i], q[1]]), R: L.map((q, i) => [cs[i] + hs[i], q[1]]) };
   };
   const lp = legPoly(1), rp = legPoly(-1);
-  // 골반 부분: 허리선 → 엉덩이 → 가랑이(두 다리 바깥 끝)
+  // 골반 부분: 허리선 → 엉덩이 → 가랑이(두 다리 바깥 끝). 1cm마다 점을 둬서 아래에서 그림 속 몸에 맞춰 밀 수 있게 한다
   const cxT = sw.cx, cxH = sh.cx;
   const outerL = lp.R[0][0], outerR = rp.L[0][0];
-  const side = (s) => [[(s > 0 ? cxT + hwTop : cxT - hwTop), yTop], [(s > 0 ? cxH + hwHip : cxH - hwHip), B.hip], [s > 0 ? Math.max(outerL, cxH + hwHip * 0.98) : Math.min(outerR, cxH - hwHip * 0.98), yCr]];
-  const sideL = side(1), sideR = side(-1);
-  // 다리 사이: 가랑이점에서 두 다리 안쪽 선
-  out.polys.push({ kind: 'pants', pts: [...sideL, ...lp.R.slice(1), ...lp.L.reverse(), [(lp.L.at(-1)[0] + rp.R[0][0]) / 2, yCr], ...rp.R, ...rp.L.reverse().slice(0, -1), ...sideR.reverse()] });
+  const yHip = Math.min(B.hip, yTop - 0.01);
+  const side = (s) => {
+    const k = [[s > 0 ? cxT + hwTop : cxT - hwTop, yTop], [s > 0 ? cxH + hwHip : cxH - hwHip, yHip], [s > 0 ? Math.max(outerL, cxH + hwHip * 0.98) : Math.min(outerR, cxH - hwHip * 0.98), yCr]];
+    const pts = []; let hipAt = 0;
+    for (let j = 0; j < 2; j++) {
+      const [a, b] = [k[j], k[j + 1]], n = Math.max(1, Math.round((a[1] - b[1]) / 0.01));
+      if (j === 1) hipAt = pts.length;
+      for (let i = 0; i < n; i++) pts.push([lerp(a[0], b[0], i / n), lerp(a[1], b[1], i / n)]);
+    }
+    pts.push(k[2]); return { pts, hipAt };
+  };
+  const SL = side(1), SR = side(-1), xMid = (lp.L[0][0] + rp.R[0][0]) / 2;
+  // 보이는 마네킹은 3D 몸과 따로 만든 그림이라 골반·허벅지 안쪽이 조금 더 통통하다 (여 160/52 골반이 1~2cm 튀어나왔다).
+  // 그림에서 그 높이의 몸 가장자리를 찾아, 윤곽이 몸 안쪽에 있으면 가장자리 + 3mm까지 민다.
+  // 바깥선은 바깥으로 3cm까지만(손을 몸으로 잡지 않게), 다리 안쪽선은 두 다리 가운데선을 넘지 않게, 발목 4cm 위부터는 그대로 둔다
+  if (B.edgeAt) {
+    const yAnk = Math.max(B.s[1].ankle[1], B.s[-1].ankle[1]) + 0.04, M = 0.003;
+    const push = (pt, dir, max, lim) => {
+      if (pt[1] < yAnk) return;
+      const e = B.edgeAt(pt[1], pt[0] - dir * M, dir, max); if (e == null) return;
+      let x = e + dir * M; if (lim != null) x = dir > 0 ? Math.min(x, lim) : Math.max(x, lim);
+      if ((x - pt[0]) * dir > 0) pt[0] = x;
+    };
+    for (const p of SL.pts) push(p, 1, 0.03); for (const p of SR.pts) push(p, -1, 0.03);
+    for (const p of lp.R) push(p, 1, 0.03); for (const p of rp.L) push(p, -1, 0.03);
+    for (const p of lp.L) push(p, -1, 0.06, xMid); for (const p of rp.R) push(p, 1, 0.06, xMid);
+  }
+  // anchors (하네스가 사이즈끼리 대응시킬 점): 허리+ → 엉덩이+ → 가랑이 높이 바깥+ → 밑단 바깥+ → 밑단 안쪽+ → 가랑이 → 밑단 안쪽− → 밑단 바깥− → 가랑이 높이 바깥− → 엉덩이− → 허리−
+  const nS = SL.pts.length, nS2 = SR.pts.length, nR = lp.R.length, nL = lp.L.length, nR2 = rp.R.length, nL2 = rp.L.length;
+  const a3 = nS - 1 + nR - 1, a4 = a3 + 1, a5 = a4 + nL, a6 = a5 + nR2, a7 = a6 + 1, a8 = a7 + nL2 - 1;
+  const crotch = [(lp.L[0][0] + rp.R[0][0]) / 2, yCr];
+  out.polys.push({ kind: 'pants', pts: [...SL.pts, ...lp.R.slice(1), ...[...lp.L].reverse(), crotch, ...rp.R, ...[...rp.L].reverse().slice(0, -1), ...[...SR.pts].reverse()],
+    anchors: [0, SL.hipAt, nS - 1, a3, a4, a5, a6, a7, a8, a8 + (nS2 - 1 - SR.hipAt), a8 + nS2 - 1] });
   out.yTop = yTop; out.yHem = yHem;
   return out;
 }

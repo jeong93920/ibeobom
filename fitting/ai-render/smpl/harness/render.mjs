@@ -20,7 +20,7 @@ const run = join(HERE, 'runs', rid);
 const G = JSON.parse(readFileSync(join(HERE, 'garments.local.json'), 'utf8'))[gid];
 if (!G) throw new Error('garments.local.json에 없는 옷: ' + gid);
 const job = JSON.parse(readFileSync(join(run, 'job.json'), 'utf8'));
-const PV = 'top-v1';
+const PV = job.kind === 'pants' ? 'bottom-v1' : 'top-v1';
 const prompt = readFileSync(join(HERE, 'prompts', PV + '.txt'), 'utf8').replace('{desc}', G.desc).replace('{details}', G.details);
 
 process.chdir(SPIKE); // gen.mjs는 .spike 기준으로 .env와 log.tsv를 찾는다

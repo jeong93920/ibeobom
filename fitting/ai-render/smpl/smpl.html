@@ -408,6 +408,9 @@ const GARMENTS = [
   { id: 'bottom', label: '하의 · 워시드 팬츠', kind: 'bottom', size: 'M', on: true,
     sizes: { S: { length: 102, waist: 35, hip: 51, rise: 27.5, thigh: 31, hem: 25 }, M: { length: 105, waist: 36.5, hip: 53, rise: 28, thigh: 32, hem: 25.5 },
       L: { length: 106, waist: 38.5, hip: 55, rise: 29, thigh: 33, hem: 26.5 } } },
+  // 스트레이트 청바지 (실측표 그대로, 13사이즈)
+  { id: 'jean', label: '하의 · 스트레이트 청바지 (AI 1장 + 사이즈 변형)', kind: 'bottom', size: '30', on: false,
+    sizes: { '26': { length: 101, waist: 35, hip: 45, thigh: 27.3, rise: 27, hem: 19.9 }, '27': { length: 101, waist: 36.3, hip: 45.8, thigh: 27.9, rise: 27, hem: 20.3 }, '28': { length: 102, waist: 37.5, hip: 47, thigh: 28.5, rise: 27.5, hem: 20.6 }, '29': { length: 102, waist: 38.8, hip: 48.3, thigh: 29.1, rise: 27.5, hem: 21 }, '30': { length: 103, waist: 40, hip: 49.5, thigh: 29.8, rise: 28, hem: 21.3 }, '31': { length: 103, waist: 41.3, hip: 50.8, thigh: 30.4, rise: 28, hem: 21.7 }, '32': { length: 103, waist: 42.5, hip: 52, thigh: 31, rise: 28.5, hem: 22 }, '33': { length: 103, waist: 43.8, hip: 53.3, thigh: 31.6, rise: 29, hem: 22.4 }, '34': { length: 104, waist: 45, hip: 54.5, thigh: 32.3, rise: 29.5, hem: 22.7 }, '36': { length: 104, waist: 47.5, hip: 57, thigh: 33.5, rise: 30.5, hem: 23.4 }, '38': { length: 105, waist: 50, hip: 59.5, thigh: 34.8, rise: 31.5, hem: 24.1 }, '40': { length: 105, waist: 52.5, hip: 62, thigh: 36, rise: 32.5, hem: 24.8 }, '42': { length: 106, waist: 55, hip: 64.5, thigh: 37.3, rise: 33.5, hem: 25.5 } } },
 ];
 // AI로 입혀 본 결과 (하네스: 렌더 1장 → 사이즈별로 맞춤). 렌더가 있는 몸·상의만. 그림은 AI 마네킹 그림과 같은 좌표(768x1344)
 // pre: fit = 실측 윤곽에 맞춰 휜 것(예전), scale = 몸에 맞는 사이즈로 뽑은 1장을 비율로 키우고 소매 위치만 맞춘 것(지금 방식)
@@ -418,11 +421,18 @@ const AIFIT = [
   { g: 'hood', sex: 'f', cm: 160, kg: 52, run: 'f160-52-hood-S', tag: 'raw-hood-1797248532540', pre: 'scale', base: 'S' },
   { g: 'hood', sex: 'm', cm: 175, kg: 70, run: 'm175-70-hood-M', tag: 'raw-hood-1797248549112', pre: 'scale', base: 'M' },
   { g: 'hood', sex: 'm', cm: 182, kg: 95, run: 'm182-95-hood-XL', tag: 'raw-hood-1797248563588', pre: 'scale', base: 'XL' },
+  { g: 'jean', sex: 'f', cm: 160, kg: 52, run: 'f160-52-jean-28', tag: 'raw-jean-1797249775131', pre: 'scale', base: '28' },
+  { g: 'jean', sex: 'm', cm: 175, kg: 70, run: 'm175-70-jean-32', tag: 'raw-jean-1797249789289', pre: 'scale', base: '32' },
+  { g: 'jean', sex: 'm', cm: 182, kg: 95, run: 'm182-95-jean-40', tag: 'raw-jean-1797249806898', pre: 'scale', base: '40' },
 ];
 let aiFitOn = true;
-const aiFitImg = document.createElement('img'); aiFitImg.alt = 'AI로 입혀 본 모습';
-Object.assign(aiFitImg.style, { position: 'absolute', top: 0, left: '50%', height: '100%', transform: 'translateX(-50%)', display: 'none', pointerEvents: 'none' });
-view.append(aiFitImg);
+// 하의 그림 위에 상의 그림. scale 결과는 옷만 있는 투명 그림(layer-)이라 둘을 겹칠 수 있다. 예전 fit 결과는 마네킹까지 들어간 그림이라 혼자 보인다
+const aiImg = { bottom: document.createElement('img'), top: document.createElement('img') };
+for (const im of [aiImg.bottom, aiImg.top]) {
+  im.alt = 'AI로 입혀 본 모습';
+  Object.assign(im.style, { position: 'absolute', top: 0, left: '50%', height: '100%', transform: 'translateX(-50%)', display: 'none', pointerEvents: 'none' });
+  view.append(im);
+}
 const gCanvas = document.createElement('canvas'); gCanvas.width = AW; gCanvas.height = AH;
 Object.assign(gCanvas.style, { position: 'absolute', top: 0, left: '50%', height: '100%', transform: 'translateX(-50%)', display: 'none', pointerEvents: 'none' });
 view.append(gCanvas);
@@ -433,28 +443,37 @@ function garmentDraw(show) {
   const topAt = show ? (x, yMax) => { const c = Math.round(AW / 2 + x * PX0); if (c < 0 || c >= AW) return null; for (let r = Math.max(0, Math.round(1290 - yMax * PX0)); r < AH; r++) if (aiBuf[((AH - 1 - r) * AW + c) * 4] > 20) return (1290 - r) / PX0; return null; } : null;
   // 그 높이 줄에서 s쪽(+1 = 그림 오른쪽) 가장 바깥 몸 픽셀
   const outAt = show ? (y, s) => { const r = Math.round(1290 - y * PX0); if (r < 0 || r >= AH) return null; const row = (AH - 1 - r) * AW; for (let k = 0; k < AW / 2; k++) { const c = s > 0 ? AW - 1 - k : k; if (aiBuf[(row + c) * 4] > 20) return (c - AW / 2) / PX0; } return null; } : null;
-  const p = geo.attributes.position.array, B = bodyGeom(p, w, NV, hull, RINGS[state.sex], PARTS[state.sex], topAt, outAt), res = [];
+  // (y, x)에서 dir쪽으로 몸 픽셀이 이어지는 끝 (최대 max m). (y, x)가 몸이 아니면 null
+  const edgeAt = show ? (y, x, dir, max) => { const r = Math.round(1290 - y * PX0), c0 = Math.round(AW / 2 + x * PX0); const on = (c) => c >= 0 && c < AW && r >= 0 && r < AH && aiBuf[((AH - 1 - r) * AW + c) * 4] > 20; if (!on(c0)) return null; let c = c0; for (let k = 1; k <= Math.round(max * PX0) && on(c0 + dir * k); k++) c = c0 + dir * k; return (c - AW / 2) / PX0; } : null;
+  const p = geo.attributes.position.array, B = bodyGeom(p, w, NV, hull, RINGS[state.sex], PARTS[state.sex], topAt, outAt, edgeAt), res = [];
   for (const g of GARMENTS) if (g.on) res.push([g, (g.kind === 'top' ? topOutline : bottomOutline)(B, g.sizes[g.size])]);
   const ctx = gCanvas.getContext('2d'); ctx.clearRect(0, 0, AW, AH); gCanvas.style.display = show ? 'block' : 'none';
-  // 렌더가 있는 몸(성별·키·몸무게 같고 세부 체형 그대로)이고 상의를 입었으면 AI 결과 그림을 깔고, 상의 윤곽은 그리지 않는다
-  // 입은 상의 중 AI 결과가 있는 것 (여러 벌이면 목록에서 먼저 나오는 것)
-  const plain = Object.values(state.p).every((v) => !v);
-  const top = GARMENTS.find((g) => g.kind === 'top' && g.on && AIFIT.some((f) => f.g === g.id)) || GARMENTS.find((g) => g.kind === 'top' && g.on);
-  const fit = top && AIFIT.find((f) => f.g === top.id && f.sex === state.sex && f.cm === state.cm && f.kg === state.kg);
-  const useAi = show && aiFitOn && !!top && !!fit && plain;
-  if (useAi) { const src = `harness/runs/${fit.run}/${fit.pre}-${fit.tag}-${top.size}.png`; if (!aiFitImg.src.endsWith(src)) aiFitImg.src = src; }
-  aiFitImg.style.display = useAi ? 'block' : 'none';
+  // 렌더가 있는 몸(성별·키·몸무게 같고 세부 체형 그대로)이면 입은 옷마다 AI 결과 그림을 깔고, 그 옷 윤곽은 그리지 않는다
+  // 상의·하의 각각 입은 것 중 AI 결과가 있는 것 하나 (여러 벌이면 목록에서 먼저 나오는 것)
+  const plain = Object.values(state.p).every((v) => !v), aiOn = new Set(), notes = [];
+  const fitOf = (g) => AIFIT.find((f) => f.g === g.id && f.sex === state.sex && f.cm === state.cm && f.kg === state.kg);
+  const pick = (kind) => GARMENTS.find((g) => g.kind === kind && g.on && fitOf(g)) || GARMENTS.find((g) => g.kind === kind && g.on && AIFIT.some((f) => f.g === g.id));
+  const want = { top: pick('top'), bottom: pick('bottom') };
+  const fits = { top: want.top && fitOf(want.top), bottom: want.bottom && fitOf(want.bottom) };
+  const ok = show && aiFitOn && plain, oldTop = ok && fits.top && fits.top.pre === 'fit';
+  for (const kind of ['bottom', 'top']) {
+    const g = want[kind], f = fits[kind], im = aiImg[kind];
+    const use = ok && !!f && (kind === 'top' || !oldTop);
+    if (use) { const src = f.pre === 'fit' ? `harness/runs/${f.run}/fit-${f.tag}-${g.size}.png` : `harness/runs/${f.run}/layer-${f.tag}-${g.size}.png`; if (!im.src.endsWith(src)) im.src = src; aiOn.add(g); }
+    im.style.display = use ? 'block' : 'none';
+    if (!aiFitOn || !g) continue;
+    const nm = kind === 'top' ? '상의' : '하의';
+    if (use) notes.push(f.pre === 'scale' ? `${nm} ${g.size}: 이 몸에 가장 잘 맞는 ${f.base}로 1장 뽑아, 다른 사이즈는 실측 비율로 키우고 ${kind === 'top' ? '소매' : '다리'} 위치만 맞췄어요.` : `${nm} ${g.size}: 렌더 1장을 실측 윤곽에 맞춰 늘이고 줄였어요 (예전 방식이라 하의와 겹치지 않아요).`);
+    else if (!f) notes.push(`${nm} AI 결과가 있는 몸: ${[...new Set(AIFIT.filter((x) => x.g === g.id).map((x) => `${x.sex === 'f' ? '여' : '남'} ${x.cm}/${x.kg}`))].join(', ') || '없음'}`);
+  }
   const aiNote = document.getElementById('aifitnote');
-  if (aiNote) aiNote.textContent = !aiFitOn ? '' : useAi ? (fit.pre === 'scale'
-      ? `AI 결과를 보여 주는 중 (${top.size}). 이 몸에 가장 잘 맞는 ${fit.base}로 1장 뽑아, 다른 사이즈는 실측 비율로 키우고 소매 위치만 팔에 맞췄어요.`
-      : `AI 결과를 보여 주는 중 (${top.size}). 렌더 1장을 실측 윤곽에 맞춰 사이즈별로 늘이고 줄였어요.`)
-    : !top ? '' : !fit ? `AI 결과가 있는 몸: ${[...new Set(AIFIT.filter((f) => f.g === top.id).map((f) => `${f.sex === 'f' ? '여' : '남'} ${f.cm}/${f.kg}`))].join(', ') || '없음'}` : !plain ? '세부 체형을 바꾸면 AI 결과가 맞지 않아 윤곽만 보여요.' : !show ? '보기에서 AI 마네킹을 고르면 보여요.' : '';
+  if (aiNote) aiNote.textContent = !aiFitOn ? '' : !plain && (want.top || want.bottom) ? '세부 체형을 바꾸면 AI 결과가 맞지 않아 윤곽만 보여요.' : !show && (want.top || want.bottom) ? '보기에서 AI 마네킹을 고르면 보여요.' : notes.join(' ');
   if (show) {
     const zk = Math.min(1, 1.9 / (state.cm / 100)), PXk = APX * zk, X = (x) => AW / 2 + x * PXk, Y = (y) => 1290 - y * PXk;
     // 바지를 먼저, 상의를 위에 (상의 밑단이 바지 위로 덮는다)
     for (const [g, o] of [...res].sort((a, b) => (a[0].kind === 'top') - (b[0].kind === 'top')))
       for (const poly of o.polys) {
-        if (useAi && g === top) continue;
+        if (aiOn.has(g)) continue;
         const c = GCOL[poly.kind]; ctx.beginPath(); poly.pts.forEach(([x, y], i) => (i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)))); ctx.closePath();
         ctx.fillStyle = `rgba(${c},0.28)`; ctx.fill(); ctx.strokeStyle = `rgba(${c},0.95)`; ctx.lineWidth = 2; ctx.stroke();
       }
@@ -1030,7 +1049,7 @@ document.getElementById('lock').onclick = () => {
     mark(); box.append(d);
   }
   const a = document.createElement('div');
-  a.innerHTML = `<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" checked> AI로 입혀 보기 (시험, 상의만)</label><p class="note" id="aifitnote" style="margin:2px 0"></p>`;
+  a.innerHTML = `<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" checked> AI로 입혀 보기 (시험)</label><p class="note" id="aifitnote" style="margin:2px 0"></p>`;
   a.querySelector('input').onchange = (e) => { aiFitOn = e.target.checked; redraw(); };
   box.append(a);
 }

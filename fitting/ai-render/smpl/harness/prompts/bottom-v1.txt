@@ -1,0 +1,11 @@
+Image 1 is a mannequin painted flat chroma green, standing straight, front view.
+Image 2 is a black and white mask of the same size. The white area is exactly where the trousers must be on image 1.
+Image 3 is the product photo: {desc}. Use only these trousers, ignore the person, the top and the shoes in the photo.
+
+Dress the green mannequin in image 1 with the trousers from image 3.
+- The trousers fill the white area of image 2 and do not go outside it: same waistband height, same hip width, same leg width, same hem height. Each leg ends exactly at the bottom edge of the white area.
+- Where the white area is wider than the body, the fabric hangs straight down with soft folds. Where the white area is close to the body, the fabric follows the body.
+- Reproduce the trousers faithfully: {details}.
+- Add only these trousers. No top, no shoes, no belt, no accessories. The upper body stays bare green.
+- Everything outside the white area stays exactly as in image 1: the green head, green torso, green arms and hands, green feet, background, lighting and camera do not change. Do not change the color of the mannequin.
+- Plain studio lighting, photo-realistic fabric, no text, no outline or colored guide lines in the result.

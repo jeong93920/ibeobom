@@ -45,10 +45,19 @@ def check(run, raw_p):
     s['outside_pct'] = float(diff[far > 0.5].mean() * 100)
     s['fill'] = float((Gm & M).sum() / M.sum())
     s['spill'] = float((Gm & ~M).sum() / M.sum())
-    bp = next(p for p in polys if p['kind'] == 'body'); A = bp['anchors']; P = np.array(bp['pts'])
-    x0, x1 = sorted([P[A[3]][0], P[A[4]][0]])
-    cols = np.linspace(x0 + 0.2 * (x1 - x0), x1 - 0.2 * (x1 - x0), 9)
-    s['hem_cm'] = float(np.median(lowest_row(Gm, cols) - lowest_row(M, cols)) / ppc)
+    bp = next((p for p in polys if p['kind'] == 'body'), None)
+    if bp:
+        A = bp['anchors']; P = np.array(bp['pts'])
+        x0, x1 = sorted([P[A[3]][0], P[A[4]][0]])
+        cols = np.linspace(x0 + 0.2 * (x1 - x0), x1 - 0.2 * (x1 - x0), 9)
+        s['hem_cm'] = float(np.median(lowest_row(Gm, cols) - lowest_row(M, cols)) / ppc)
+    else:
+        # 바지: 두 다리 밑단(밑단 바깥 ↔ 안쪽 점 사이 가운데 절반)을 따로 재서 더 많이 어긋난 쪽
+        pp = polys[0]; A = pp['anchors']; P = np.array(pp['pts']); hems = []
+        for i, j in ((3, 4), (6, 7)):
+            x0, x1 = sorted([P[A[i]][0], P[A[j]][0]]); cols = np.linspace(x0 + 0.25 * (x1 - x0), x1 - 0.25 * (x1 - x0), 5)
+            hems.append(float(np.median(lowest_row(Gm, cols) - lowest_row(M, cols)) / ppc))
+        s['hem_legs_cm'] = hems; s['hem_cm'] = max(hems, key=abs)
     cuffs = []
     for sp in [p for p in polys if p['kind'] == 'sleeve']:
         Q = np.array(sp['pts']); a = sp['anchors']; xa, xb = sorted([Q[a[1]][0], Q[a[2]][0]])
