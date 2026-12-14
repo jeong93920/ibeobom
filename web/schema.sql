@@ -65,6 +65,8 @@ create table public.cart_items (
   product_id uuid not null references public.products(id) on delete cascade,
   selected_size text not null,
   status text not null default 'cart' check (status in ('cart', 'closet', 'deleted')),
+  -- 사용자가 "정보 채우기"로 고친 값 (#27, shared/types.ts CartItemOverrides)
+  overrides jsonb not null default '{}'::jsonb,
   created_at timestamptz default now()
 );
 
@@ -104,6 +106,17 @@ create table public.votes (
   created_at timestamptz default now()
 );
 
+-- 9. 담기 실패 기록 (#27). 서버(service role)만 쓰고 사용자는 못 읽음 (정책 없이 RLS만 켬)
+create table public.import_failures (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references public.users(id) on delete set null,
+  shop text not null,
+  shop_product_id text,
+  stage text not null check (stage in ('link', 'extension', 'server_fetch', 'cutout', 'normalize')),
+  reason text not null,
+  created_at timestamptz default now()
+);
+
 -- RLS: 본인 데이터만 보고 고칠 수 있게
 alter table public.users enable row level security;
 alter table public.body_profiles enable row level security;
@@ -114,6 +127,7 @@ alter table public.closet_items enable row level security;
 alter table public.looks enable row level security;
 alter table public.shares enable row level security;
 alter table public.votes enable row level security;
+alter table public.import_failures enable row level security;
 
 create policy "본인만" on public.users for all using (auth.uid() = id) with check (auth.uid() = id);
 create policy "본인만" on public.body_profiles for all using (auth.uid() = user_id) with check (auth.uid() = user_id);

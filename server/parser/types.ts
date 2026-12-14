@@ -32,6 +32,8 @@ export interface ImportRequest {
   // 확장 프로그램에서 보낼 때만 있음
   page?: PagePayload;
   selectedSize?: string;
+  // 확장 프로그램이 화면을 못 읽어서 링크만 보낼 때, 못 읽은 이유 (#27 실패 기록용)
+  readError?: string;
 }
 
 export type ProductCategory = 'top' | 'bottom' | 'outer' | 'other';

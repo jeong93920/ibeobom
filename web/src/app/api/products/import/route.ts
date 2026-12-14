@@ -1,8 +1,10 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { buildImport } from '../../../../../../server/parser/import.ts';
 import { ImportError } from '../../../../../../server/parser/types.ts';
+import { failureFromError, failuresFromImport } from '../../../../../../server/parser/failures.ts';
+import { recordImportFailures } from '@/lib/import-failures';
 
 function errorResponse(code: string, message: string, status: number) {
   return NextResponse.json({ error: { code, message } }, { status });
@@ -32,10 +34,18 @@ export async function POST(request: Request) {
   try {
     result = await buildImport(body);
   } catch (e) {
-    if (e instanceof ImportError) return errorResponse(e.code, e.message, e.status);
+    if (e instanceof ImportError) {
+      const failure = failureFromError(e);
+      // 실패 기록은 응답을 보낸 뒤에 남긴다 (담기 응답을 늦추지 않게)
+      if (failure) after(() => recordImportFailures(user.id, [failure]));
+      return errorResponse(e.code, e.message, e.status);
+    }
     throw e;
   }
   const { product, selectedSize } = result;
+  // 정보 대기 중으로 담았거나 빠진 정보가 있으면 남긴다 (#27)
+  const failures = failuresFromImport(result);
+  after(() => recordImportFailures(user.id, failures));
 
   // products는 사용자가 쓸 수 없는 테이블이라 서버 키로 저장한다.
   const admin = createAdminClient();
