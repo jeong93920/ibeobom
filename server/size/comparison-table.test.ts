@@ -162,3 +162,32 @@ test('사용자 수정값을 반영해도 상품 원본은 변경하지 않는�
 
   assert.equal(JSON.stringify(product.size_table), before);
 });
+
+test('상품 종류만 변경하면 기존 종류의 실측표를 사용하지 않는다', () => {
+  const result = buildComparisonTable(product, {
+    selected_size: 'M',
+    overrides: {
+      category: 'bottom',
+    },
+  });
+
+  assert.equal(result.category, 'bottom');
+  assert.equal(result.sizeTable, null);
+});
+
+test('상품 종류 변경 시 이전 사이즈의 수정값을 사용하지 않는다', () => {
+  const result = buildComparisonTable(product, {
+    selected_size: 'L',
+    overrides: {
+      category: 'bottom',
+      measurementsSize: 'M',
+      measurements: [
+        { name: '총장', value: 105 },
+        { name: '허리단면', value: 38 },
+      ],
+    },
+  });
+
+  assert.equal(result.category, 'bottom');
+  assert.equal(result.sizeTable, null);
+});

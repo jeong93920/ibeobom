@@ -34,6 +34,15 @@ export function buildComparisonTable(
   const originalTable = product.size_table;
   const effectiveTable = effective.sizeTable;
 
+  // 상품 종류가 변경되면 기존 종류의 실측표를 재사용하지 않는다.
+  // 현재 사이즈에 적용되는 사용자 입력값만 허용한다.
+  if (effective.category !== product.category) {
+    return {
+      category: effective.category,
+      sizeTable: effectiveTable && effectiveTable !== originalTable ? effectiveTable : null,
+    };
+  }
+
   // 원본 실측표가 없다면 사용자가 직접 입력한 표를 사용한다.
   if (!originalTable) {
     return {
@@ -47,15 +56,6 @@ export function buildComparisonTable(
     return {
       category: effective.category,
       sizeTable: originalTable,
-    };
-  }
-
-  // 상품 종류가 수정되었다면 기존 종류의 실측표를
-  // 변경된 종류의 실측표와 섞지 않는다.
-  if (effective.category !== product.category) {
-    return {
-      category: effective.category,
-      sizeTable: effectiveTable,
     };
   }
 
