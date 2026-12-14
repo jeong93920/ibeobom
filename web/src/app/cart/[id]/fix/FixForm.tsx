@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FIX_LABELS, sameSize, type FixField } from '../../../../../../shared/effective-item.ts';
 import {
@@ -143,7 +144,12 @@ export default function FixForm({ cartItemId, back, product, initial }: FixFormP
   return (
     <main className="mx-auto w-full max-w-lg p-5">
       <header className="flex flex-col gap-1 pb-4">
-        <p className="text-xs text-gray-500">정보 채우기</p>
+        <div className="flex items-center justify-between text-xs text-gray-500">
+          <p>정보 채우기</p>
+          <Link href="/cart" className="underline">
+            장바구니
+          </Link>
+        </div>
         <h1 className="text-lg font-semibold leading-snug">
           {product.brand && <span className="mr-1 text-gray-500">{product.brand}</span>}
           {product.pending ? name || product.name : product.name}

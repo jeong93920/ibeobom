@@ -87,33 +87,69 @@ export function contentBox(img: RgbaImage, alphaMin = 16): Box | null {
 /**
  * 가장자리에서 시작해 이어진 배경색 픽셀만 지운다.
  * 옷 안쪽에 배경과 같은 색(흰 무늬 등)이 있어도 가장자리와 이어지지 않으면 남는다.
+ * 지운 뒤 옷 테두리 1~2px은 배경색과 섞인 정도만큼 반투명하게 만들어서 흰 테두리가 덜 보이게 한다.
  */
 export function removeSolidBackground(img: RgbaImage, options: CutoutOptions = {}): CutoutResult {
   const { width: w, height: h } = img;
+  const n = w * h;
   const tolerance = options.tolerance ?? DEFAULT_TOLERANCE;
   const data = new Uint8ClampedArray(img.data);
   const background = estimateBackground(img);
-  const isBg = (i: number) => colorDistance(pixelAt(data, i), background) < tolerance;
+  const [br, bg, bb] = background;
+  // 픽셀마다 배열을 만들지 않게 거리를 바로 계산 (600px 이미지에서 몇 배 빨라짐)
+  const dist = (i: number) =>
+    (Math.abs(data[i * 4] - br) + Math.abs(data[i * 4 + 1] - bg) + Math.abs(data[i * 4 + 2] - bb)) / 3;
 
-  const seen = new Uint8Array(w * h);
-  const stack = borderIndexes(w, h);
+  const removedMask = new Uint8Array(n);
+  const queued = new Uint8Array(n);
+  const stack = new Int32Array(n);
+  let top = 0;
+  const push = (i: number) => {
+    if (!queued[i]) {
+      queued[i] = 1;
+      stack[top++] = i;
+    }
+  };
+  for (const i of borderIndexes(w, h)) push(i);
+
   let removed = 0;
-  while (stack.length) {
-    const i = stack.pop()!;
-    if (seen[i]) continue;
-    seen[i] = 1;
-    if (!isBg(i)) continue;
+  while (top > 0) {
+    const i = stack[--top];
+    if (dist(i) >= tolerance) continue;
+    removedMask[i] = 1;
     data[i * 4 + 3] = 0;
     removed++;
     const x = i % w;
-    if (x > 0) stack.push(i - 1);
-    if (x < w - 1) stack.push(i + 1);
-    if (i >= w) stack.push(i - w);
-    if (i < w * (h - 1)) stack.push(i + w);
+    if (x > 0) push(i - 1);
+    if (x < w - 1) push(i + 1);
+    if (i >= w) push(i - w);
+    if (i < n - w) push(i + w);
+  }
+
+  // 테두리 정리: 지운 픽셀 바로 옆인데 배경색에 가까운 픽셀은 그만큼 투명하게
+  const soft = tolerance * 2.5;
+  for (let pass = 0; pass < 2; pass++) {
+    const edge: number[] = [];
+    for (let i = 0; i < n; i++) {
+      if (removedMask[i]) continue;
+      const x = i % w;
+      const nearRemoved =
+        (x > 0 && removedMask[i - 1]) ||
+        (x < w - 1 && removedMask[i + 1]) ||
+        (i >= w && removedMask[i - w]) ||
+        (i < n - w && removedMask[i + w]);
+      if (nearRemoved) edge.push(i);
+    }
+    for (const i of edge) {
+      const d = dist(i);
+      if (d < soft) data[i * 4 + 3] = Math.round((255 * (d - tolerance)) / (soft - tolerance)) || 0;
+      // 다음 줄 정리를 위해 이번 줄을 지운 것으로 표시 (거의 투명한 픽셀만)
+      if (data[i * 4 + 3] < 128) removedMask[i] = 1;
+    }
   }
 
   const image = { width: w, height: h, data };
-  return { image, background, removedRatio: removed / (w * h), box: contentBox(image) };
+  return { image, background, removedRatio: removed / n, box: contentBox(image) };
 }
 
 /** 지운 결과에서 옷 부분만 잘라낸 새 이미지 */

@@ -10,13 +10,12 @@ import FixForm from './FixForm';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 
-function Message({ title, children }: { title: string; children?: React.ReactNode }) {
+function Message({ title, href = '/cart', label = '장바구니로' }: { title: string; href?: string; label?: string }) {
   return (
     <main className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center gap-3 p-6 text-center">
       <h1 className="text-lg font-semibold">{title}</h1>
-      {children}
-      <Link href="/" className="text-sm text-gray-500 underline">
-        처음으로
+      <Link href={href} className="text-sm text-gray-500 underline">
+        {label}
       </Link>
     </main>
   );
@@ -38,13 +37,13 @@ async function FixContent({ params, searchParams }: PageProps<'/cart/[id]/fix'>)
   // 로그인 확인(Supabase)이 현재 시각을 읽으므로 미리 그리기를 여기서 멈추고 요청 때만 실행한다
   await connection();
   const { id } = await params;
-  const back = safeBack((await searchParams).back);
+  const back = safeBack((await searchParams).back, '/cart'); // back이 없거나 이상하면 장바구니로
 
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return <Message title="로그인이 필요해요" />;
+  if (!user) return <Message title="로그인이 필요해요" href="/" label="로그인하러 가기" />;
 
   if (!UUID.test(id)) return <Message title="장바구니에서 이 옷을 찾을 수 없어요" />;
 

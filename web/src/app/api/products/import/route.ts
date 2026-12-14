@@ -5,6 +5,7 @@ import { buildImport } from '../../../../../../server/parser/import.ts';
 import { ImportError } from '../../../../../../server/parser/types.ts';
 import { failureFromError, failuresFromImport } from '../../../../../../server/parser/failures.ts';
 import { recordImportFailures } from '@/lib/import-failures';
+import { findSameCartItem, keepExistingProduct } from '../../../../../../server/cart/import-merge.ts';
 
 function errorResponse(code: string, message: string, status: number) {
   return NextResponse.json({ error: { code, message } }, { status });
@@ -42,7 +43,7 @@ export async function POST(request: Request) {
     }
     throw e;
   }
-  const { product, selectedSize } = result;
+  const { product, selectedSize, source } = result;
   // 정보 대기 중으로 담았거나 빠진 정보가 있으면 남긴다 (#27)
   const failures = failuresFromImport(result);
   after(() => recordImportFailures(user.id, failures));
@@ -60,8 +61,8 @@ export async function POST(request: Request) {
     return errorResponse('DB_ERROR', '상품을 저장하지 못했어요.', 500);
   }
 
-  // 이미 정보가 있는 상품을 "정보 대기 중"으로 덮어쓰지 않는다
-  const keepExisting = existing && product.info_status === 'pending';
+  // 이미 있는 정보를 더 적은 정보로 덮어쓰지 않는다 (server/cart/import-merge.ts)
+  const keepExisting = existing && keepExistingProduct(existing, product, source);
   const { data: saved, error: saveError } = keepExisting
     ? await admin.from('products').select('*').eq('id', existing.id).single()
     : await admin
@@ -78,22 +79,23 @@ export async function POST(request: Request) {
   }
   const productId: string = saved.id;
 
-  // 같은 상품·같은 사이즈가 이미 장바구니에 있으면 다시 넣지 않는다 (본인 권한, RLS 적용)
-  const { data: inCart } = await supabase
+  // 같은 상품이 이미 장바구니에 있으면 다시 넣지 않는다 (본인 권한, RLS 적용)
+  // 같은 사이즈, 또는 사이즈 없이 담았으면 가장 최근 항목 (server/cart/import-merge.ts)
+  const CART_COLUMNS = 'id, product_id, selected_size, status, overrides, created_at';
+  const { data: sameProduct } = await supabase
     .from('cart_items')
-    .select('id, product_id, selected_size, status, created_at')
+    .select(CART_COLUMNS)
     .eq('user_id', user.id)
     .eq('product_id', productId)
-    .eq('selected_size', selectedSize)
-    .eq('status', 'cart')
-    .maybeSingle();
+    .eq('status', 'cart');
+  const inCart = findSameCartItem(sameProduct ?? [], selectedSize);
 
   let cartItem = inCart;
   if (!cartItem) {
     const { data: inserted, error: cartError } = await supabase
       .from('cart_items')
       .insert({ user_id: user.id, product_id: productId, selected_size: selectedSize })
-      .select('id, product_id, selected_size, status, created_at')
+      .select(CART_COLUMNS)
       .single();
     if (cartError || !inserted) {
       console.error('[import] cart_items 저장 실패', cartError);

@@ -1,0 +1,44 @@
+import type { ImportSource } from '../parser/import.ts';
+import { sameSize } from '../../shared/effective-item.ts';
+
+// 담기(POST /api/products/import)에서 이미 있는 상품·장바구니 항목과 새로 읽은 정보를 합치는 규칙.
+
+type Status = 'ready' | 'pending';
+
+/**
+ * 이미 저장된 상품 정보를 그대로 둘지 정한다. true면 새로 읽은 정보로 덮어쓰지 않는다.
+ *
+ * - "정보 대기 중"(링크만 받음)으로 정보가 있는 상품을 덮어쓰지 않는다.
+ * - 서버가 29CM 페이지를 읽은 정보(server_fetch)는 확장 프로그램이 화면에서 읽은 정보보다 적다
+ *   (사이즈 목록, 실측표가 빠질 때가 많음). 이미 정보가 있으면 덮어쓰지 않는다. (#26에서 발견)
+ * - 확장 프로그램이 화면에서 읽은 정보(page)는 가장 최신이라 항상 덮어쓴다.
+ */
+export function keepExistingProduct(
+  existing: { info_status: Status } | null,
+  incoming: { info_status: Status },
+  source: ImportSource,
+): boolean {
+  if (!existing) return false;
+  if (incoming.info_status === 'pending') return true;
+  if (source === 'page') return false;
+  return existing.info_status === 'ready';
+}
+
+interface CartRow {
+  id: string;
+  selected_size: string;
+  created_at: string;
+}
+
+/**
+ * 장바구니에 이미 있는 항목 중 이번 담기와 같은 것을 고른다. 없으면 null (새로 넣음).
+ *
+ * - 같은 사이즈가 있으면 그것 ("m"과 "M"은 같은 사이즈)
+ * - 사이즈 없이 담으면(모바일 링크) 같은 상품의 가장 최근 항목. 사이즈 빈 항목이 하나 더 생기지 않게 한다.
+ */
+export function findSameCartItem<T extends CartRow>(rows: T[], selectedSize: string): T | null {
+  const exact = rows.find((r) => sameSize(r.selected_size ?? '', selectedSize));
+  if (exact) return exact;
+  if (selectedSize.trim() !== '') return null;
+  return [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null;
+}
