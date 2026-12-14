@@ -1,0 +1,6 @@
+# 결과 그림·로그와 상품 주소(garments.local.json)는 올리지 않는다
+runs/
+*.local.json
+__pycache__/
+*.png
+*.jpg
