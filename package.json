@@ -8,6 +8,7 @@
   "scripts": {
     "test:parser": "node --test --no-warnings 'server/parser/*.test.ts'",
     "test:shared": "node --test --no-warnings 'shared/*.test.ts'",
-    "test:cart": "node --test --no-warnings 'server/cart/*.test.ts'"
+    "test:cart": "node --test --no-warnings 'server/cart/*.test.ts'",
+    "test:web": "node --test --no-warnings 'web/src/lib/**/*.test.ts'"
   }
 }
