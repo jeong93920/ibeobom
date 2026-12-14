@@ -96,12 +96,16 @@ test('API 키가 없으면 기본 설명을 반환한다', async (t) => {
 
   delete process.env.ANTHROPIC_API_KEY;
 
+  let callCount = 0;
+
   const mockFetch: typeof fetch = async () => {
-    assert.fail('API를 호출하면 안 됩니다.');
+    callCount++;
+    return new Response(null, { status: 500 });
   };
 
   const response = await explainSizeComparison(result, mockFetch);
 
+  assert.equal(callCount, 0);
   assert.equal(response.source, 'fallback');
   assert.equal(response.explanation, sentences.join(' '));
 });
