@@ -1,6 +1,6 @@
 // 쇼핑몰 장바구니 화면에서 읽은 줄을 다루는 공통 규칙 (#25)
 // 화면 읽기는 musinsa-cart.ts, cm29-cart.ts가 하고, 여기는 화면 없이 테스트할 수 있는 것만 둔다.
-import type { ShopType } from '../../../server/parser/types.ts';
+import type { ShopType } from '../../../shared/types.ts';
 import { sameSize } from '../../../shared/effective-item.ts';
 
 // 장바구니 한 줄
