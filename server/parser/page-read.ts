@@ -17,6 +17,11 @@ export function basisOf(name: string): MeasurementBasis | undefined {
   return undefined;
 }
 
+// 측정하지 않은 칸 ("-", 빈칸)
+function isBlankCell(text: string): boolean {
+  return /^[\s\-–—]*$/.test(text);
+}
+
 // 표 머리 칸 "1\n총장" → "총장"
 function cleanHeader(text: string): string {
   return text.replace(/^\s*\d+\s*\n/, '').replace(/\s+/g, ' ').trim();
@@ -30,26 +35,26 @@ export function buildSizeTable(headers: string[], rows: string[][], sizes: strin
   const names = headers.map(cleanHeader);
   const out: RawSizeTable['rows'] = [];
 
-  const numericRows = rows.filter((r) => r.length === names.length && r.every((c) => parseCm(c) !== null));
-  if (numericRows.length > 0 && numericRows.length === sizes.length) {
-    numericRows.forEach((r, i) => {
-      out.push({
-        size: sizes[i],
-        measurements: r.map((c, j) => ({ name: names[j], value: parseCm(c)!, basis: basisOf(names[j]) })),
-      });
+  // 칸마다 숫자, 또는 "-"·빈칸(측정 안 함)이면 읽을 수 있는 줄. 숫자는 하나 이상 있어야 한다
+  const readable = (cells: string[]) =>
+    cells.every((c) => parseCm(c) !== null || isBlankCell(c)) && cells.some((c) => parseCm(c) !== null);
+  const measurementsOf = (cells: string[], itemNames: string[]) =>
+    cells.flatMap((c, j) => {
+      const value = parseCm(c);
+      return value === null ? [] : [{ name: itemNames[j], value, basis: basisOf(itemNames[j]) }];
     });
+
+  const numericRows = rows.filter((r) => r.length === names.length && readable(r));
+  if (numericRows.length > 0 && numericRows.length === sizes.length) {
+    numericRows.forEach((r, i) => out.push({ size: sizes[i], measurements: measurementsOf(r, names) }));
   } else {
     // 첫 칸이 사이즈 이름인 표. 머리 첫 칸("사이즈", "cm" 등)은 항목 이름이 아님
     const itemNames = names.slice(1);
     for (const r of rows) {
       if (r.length !== names.length) continue;
       const [size, ...cells] = r;
-      const values = cells.map(parseCm);
-      if (!size.trim() || parseCm(size) !== null || values.some((v) => v === null)) continue;
-      out.push({
-        size: size.trim(),
-        measurements: values.map((v, j) => ({ name: itemNames[j], value: v!, basis: basisOf(itemNames[j]) })),
-      });
+      if (!size.trim() || parseCm(size) !== null || !readable(cells)) continue;
+      out.push({ size: size.trim(), measurements: measurementsOf(cells, itemNames) });
     }
   }
 

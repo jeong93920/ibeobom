@@ -41,8 +41,9 @@ export function parseProductUrl(url: URL): ProductRef | null {
   }
 
   if (CM29_HOSTS.has(host)) {
-    // /products/3931126, 예전 주소 product.29cm.co.kr/catalog/3931126
-    const m = path.match(/^\/(?:products|catalog)\/(\d+)(?:\/|$)/);
+    // /products/3931126, 예전 주소 product.29cm.co.kr/catalog/3931126,
+    // 장바구니에 걸린 주소 /product/catalog/3931126
+    const m = path.match(/^\/(?:products|catalog|product\/catalog)\/(\d+)(?:\/|$)/);
     if (!m) return null;
     return {
       shop: '29cm',
