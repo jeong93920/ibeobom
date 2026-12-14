@@ -315,6 +315,112 @@ test("측정 기준 충돌 시 변환 실패", () => {
 
 // 6. 테스트 결과 출력
 
+// 중복 사이즈 이름 검사 (#14)
+
+test('동일한 사이즈 이름이 중복되면 변환 실패', () => {
+  const input = {
+    category: 'top' as const,
+    unit: 'cm' as const,
+    rows: [
+      {
+        size: 'M',
+        measurements: [{ name: '총장', value: 70 }],
+      },
+      {
+        size: 'M',
+        measurements: [{ name: '총장', value: 74 }],
+      },
+    ],
+  };
+
+  const result = normalizeSizeTable(input);
+
+  assertEqual(result.success, false);
+  assertEqual(result.raw, input);
+
+  if (!result.success) {
+    assertEqual(result.reason, '중복 사이즈: M');
+  }
+});
+
+test('대소문자만 다른 사이즈도 중복으로 처리', () => {
+  const input = {
+    category: 'top' as const,
+    unit: 'cm' as const,
+    rows: [
+      {
+        size: 'M',
+        measurements: [{ name: '총장', value: 70 }],
+      },
+      {
+        size: 'm',
+        measurements: [{ name: '총장', value: 74 }],
+      },
+    ],
+  };
+
+  const result = normalizeSizeTable(input);
+
+  assertEqual(result.success, false);
+  assertEqual(result.raw, input);
+
+  if (!result.success) {
+    assertEqual(result.reason, '중복 사이즈: m');
+  }
+});
+
+test('공백만 다른 사이즈도 중복으로 처리', () => {
+  const input = {
+    category: 'top' as const,
+    unit: 'cm' as const,
+    rows: [
+      {
+        size: 'M',
+        measurements: [{ name: '총장', value: 70 }],
+      },
+      {
+        size: ' M ',
+        measurements: [{ name: '총장', value: 74 }],
+      },
+    ],
+  };
+
+  const result = normalizeSizeTable(input);
+
+  assertEqual(result.success, false);
+  assertEqual(result.raw, input);
+
+  if (!result.success) {
+    assertEqual(result.reason, '중복 사이즈: M');
+  }
+});
+
+test('서로 다른 사이즈는 정상적으로 변환', () => {
+  const input = {
+    category: 'top' as const,
+    unit: 'cm' as const,
+    rows: [
+      {
+        size: 'M',
+        measurements: [{ name: '총장', value: 70 }],
+      },
+      {
+        size: 'L',
+        measurements: [{ name: '총장', value: 74 }],
+      },
+    ],
+  };
+
+  const result = normalizeSizeTable(input);
+
+  assertEqual(result.success, true);
+
+  if (result.success) {
+    assertEqual(result.data.sizes.M.length, 70);
+    assertEqual(result.data.sizes.L.length, 74);
+  }
+});
+
 console.log("----------------------------");
 console.log(`Passed: ${passed}`);
 console.log(`Failed: ${failed}`);

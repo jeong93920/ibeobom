@@ -7,6 +7,7 @@ import type {
 } from '../../shared/size-types.ts';
 
 import type { RawSizeTable } from '../parser/types.ts';
+import { sameSize } from '../../shared/effective-item.ts';
 
 // 정규화된 실측 항목의 이름
 type MeasurementKey =
@@ -197,9 +198,10 @@ export function normalizeSizeTable(
       return fail("사이즈 이름 없음");
     }
 
-    if (Object.prototype.hasOwnProperty.call(sizes, size)) {
-      return fail(`중복 사이즈: ${size}`);
-    }
+    // 팀 공통 사이즈 비교 규칙으로 중복 검사
+if (Object.keys(sizes).some((existingSize) => sameSize(existingSize, size))) {
+  return fail(`중복 사이즈: ${size}`);
+}
 
     const measurements: Partial<
       Record<MeasurementKey, number>
