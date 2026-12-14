@@ -1,7 +1,7 @@
 // 2026-12-14에 무신사·29CM 장바구니 화면에서 본 옵션 글자로 만든 테스트
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_CART_IMPORT, optionCandidates, pickSize, totalFromSelectAll, uniqueRows, type CartRow } from './cart.ts';
+import { MAX_CART_IMPORT, cartProductUrl, optionCandidates, outcomeOf, pickSize, summarize, totalFromSelectAll, uniqueRows, type CartRow } from './cart.ts';
 
 test('옵션 글자: 29CM은 [사이즈] 값만', () => {
   assert.deepEqual(optionCandidates('[컬러]DFGY [사이즈]M'), ['M']);
@@ -46,4 +46,27 @@ test('전체 수: 29CM "전체선택 (1/3)"', () => {
   assert.equal(totalFromSelectAll('전체선택 (1/3)'), 3);
   assert.equal(totalFromSelectAll('장바구니 전체선택 (0/12) 선택삭제'), 12);
   assert.equal(totalFromSelectAll('장바구니가 비어 있어요'), null);
+});
+
+test('장바구니 줄 → 상품 주소 (주소는 상품 번호로 우리가 만든다)', () => {
+  assert.equal(cartProductUrl({ shop: 'musinsa', productId: '6968076', optionText: 'M', key: 'k' }), 'https://www.musinsa.com/products/6968076');
+  assert.equal(cartProductUrl({ shop: '29cm', productId: '4136312', optionText: '', key: 'k' }), 'https://www.29cm.co.kr/products/4136312');
+});
+
+test('담기 결과 나누기', () => {
+  assert.equal(outcomeOf(201, false), 'added');
+  assert.equal(outcomeOf(200, false), 'existing');
+  assert.equal(outcomeOf(201, true), 'pending');
+  assert.equal(outcomeOf(200, true), 'pending');
+  assert.equal(outcomeOf(401, false), 'login');
+  assert.equal(outcomeOf(500, false), 'failed');
+  assert.equal(outcomeOf(0, false), 'failed');
+});
+
+test('끝난 뒤 요약 글자', () => {
+  assert.equal(summarize(['added', 'added', 'existing']), '2벌 새로 담았어요. 1벌은 이미 있었어요.');
+  assert.equal(summarize(['added', 'pending', 'failed']), '1벌 새로 담았어요. 1벌은 정보를 채워야 해요. 1벌은 담지 못했어요.');
+  assert.equal(summarize(['login', 'login']), '입어봄에 로그인한 뒤 다시 눌러주세요.');
+  assert.equal(summarize(['existing']), '1벌은 이미 있었어요.');
+  assert.equal(summarize([]), '담은 옷이 없어요.');
 });

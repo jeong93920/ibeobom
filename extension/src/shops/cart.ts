@@ -65,3 +65,32 @@ export function totalFromSelectAll(text: string): number | null {
   const m = text.match(/전체\s*선택\s*\(\s*\d+\s*\/\s*(\d+)\s*\)/);
   return m ? Number(m[1]) : null;
 }
+
+// 상품 주소는 화면의 링크를 그대로 쓰지 않고 상품 번호로 우리가 만든다
+export function cartProductUrl(row: CartRow): string {
+  return row.shop === 'musinsa'
+    ? `https://www.musinsa.com/products/${row.productId}`
+    : `https://www.29cm.co.kr/products/${row.productId}`;
+}
+
+export type BulkOutcome = 'added' | 'existing' | 'pending' | 'failed' | 'login';
+
+// 담기 API 응답 → 결과. 201 새로 담음, 200 이미 있음 (서버의 같은 상품·사이즈 규칙)
+export function outcomeOf(status: number, pendingProduct: boolean): BulkOutcome {
+  if (status === 401) return 'login';
+  if (status !== 200 && status !== 201) return 'failed';
+  if (pendingProduct) return 'pending';
+  return status === 201 ? 'added' : 'existing';
+}
+
+export function summarize(outcomes: BulkOutcome[]): string {
+  const n = (o: BulkOutcome) => outcomes.filter((x) => x === o).length;
+  if (n('login') > 0) return '입어봄에 로그인한 뒤 다시 눌러주세요.';
+  const parts = [
+    n('added') && `${n('added')}벌 새로 담았어요.`,
+    n('existing') && `${n('existing')}벌은 이미 있었어요.`,
+    n('pending') && `${n('pending')}벌은 정보를 채워야 해요.`,
+    n('failed') && `${n('failed')}벌은 담지 못했어요.`,
+  ].filter(Boolean);
+  return parts.length ? parts.join(' ') : '담은 옷이 없어요.';
+}
