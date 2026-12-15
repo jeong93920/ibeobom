@@ -54,7 +54,7 @@ export async function DELETE() {
     if (failed.length > 0) {
       return NextResponse.json(
         {
-          error: `${failed.join(', ')}을(를) 지우지 못했습니다. 다시 시도해 주세요.`,
+          error: `아직 지우지 못한 정보가 있습니다: ${failed.join(', ')}. 다시 시도해 주세요.`,
           failed,
         },
         { status: 500 },
