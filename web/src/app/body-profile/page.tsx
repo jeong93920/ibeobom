@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/Button';
 import { StateView } from '@/components/ui/StateView';
 import { MannequinPreview } from '@/components/body/MannequinPreview';
 import { MeasurementGuide } from '@/components/body/MeasurementGuide';
+import { DeleteMyData } from '@/components/me/DeleteMyData';
 
 interface BodyProfileResponse {
   profile: {
@@ -259,6 +260,18 @@ const applyProfileResponse = useCallback(
       cancelled = true;
     };
   }, [applyProfileResponse]);
+
+  // 지운 치수가 화면에 남지 않게 처음 값으로 되돌린다.
+  const resetForm = () => {
+    setHeight('170');
+    setWeight('65');
+    setBodyType('normal');
+    setShoulder('');
+    setWaist('');
+    setShowDetail(false);
+    setPreviewInput(DEFAULT_PREVIEW);
+    setSaveMessage(null);
+  };
 
   const validation = buildValidBodyInput({
     height,
@@ -602,6 +615,8 @@ const applyProfileResponse = useCallback(
           </form>
         </div>
       )}
+
+      {status === 'ready' && <DeleteMyData onDeleted={resetForm} />}
     </main>
   );
 }

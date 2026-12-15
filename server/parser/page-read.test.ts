@@ -50,6 +50,40 @@ test('일반 실측표: 첫 칸이 사이즈 이름', () => {
   });
 });
 
+// 2026-12-14 무신사 5638946 (DD 재킷): 측정 안 한 칸은 "-", 맨 위에 "내 사이즈" 입력 줄이 낌
+test('무신사 실측표: "-" 칸은 빼고 읽는다', () => {
+  const headers = ['1\n총장', '2\n어깨너비', '3\n가슴단면', '4\n소매길이', '5\n밑단단면'];
+  const rows = [
+    ['사이즈를 직접 입력해주세요'],
+    ['60', '46', '55.5', '62.5', '-'],
+    ['63', '49.5', '61.5', '64', '-'],
+    ['66', '53', '67.5', '65.5', '-'],
+  ];
+  const t = buildSizeTable(headers, rows, ['1', '2', '3']);
+  assert.ok(t);
+  assert.deepEqual(
+    t.rows.map((r) => r.size),
+    ['1', '2', '3'],
+  );
+  assert.deepEqual(t.rows[1].measurements, [
+    { name: '총장', value: 63 },
+    { name: '어깨너비', value: 49.5 },
+    { name: '가슴단면', value: 61.5, basis: 'flat' },
+    { name: '소매길이', value: 64 },
+  ]);
+});
+
+test('일반 실측표: "-" 칸은 빼고, 숫자가 하나도 없는 줄은 버린다', () => {
+  const t = buildSizeTable(
+    ['사이즈', '총장', '가슴둘레'],
+    [
+      ['S', '70', '-'],
+      ['M', '-', '-'],
+    ],
+  );
+  assert.deepEqual(t, { unit: 'cm', rows: [{ size: 'S', measurements: [{ name: '총장', value: 70 }] }] });
+});
+
 test('읽을 줄이 없으면 null', () => {
   assert.equal(buildSizeTable(['', '', ''], [['', '', '']]), null);
 });

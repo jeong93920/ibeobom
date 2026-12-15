@@ -49,6 +49,13 @@ test('29CM 상품 주소와 예전 catalog 주소', () => {
   assert.equal(parseProductUrl(new URL('https://product.29cm.co.kr/catalog/3931126'))?.shop, '29cm');
 });
 
+test('29CM 장바구니에 걸린 /product/catalog 주소', () => {
+  assert.equal(
+    parseProductUrl(new URL('https://www.29cm.co.kr/product/catalog/4136312'))?.canonicalUrl,
+    'https://www.29cm.co.kr/products/4136312',
+  );
+});
+
 test('상품 페이지가 아니면 null', () => {
   assert.equal(parseProductUrl(new URL('https://www.musinsa.com/main/musinsa/ranking')), null);
   assert.equal(parseProductUrl(new URL('https://www.example.com/products/1')), null);
