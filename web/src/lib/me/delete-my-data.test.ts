@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { deleteMyData, removeFolder, type PhotoFolder } from './delete-my-data.ts';
+import { deleteMyData, isBodyProfileDeleted, removeFolder, type PhotoFolder } from './delete-my-data.ts';
 
 // 지운 순서를 기록하는 가짜 저장소. fail에 적은 것만 실패한다.
 function fakeStore(fail: string[] = []) {
@@ -68,6 +68,17 @@ test('하나가 실패해도 나머지를 지우고, 실패한 것을 알려 준
   const store = fakeStore(['looks']);
   assert.deepEqual(await deleteMyData(store), { failed: ['저장한 코디'] });
   assert.ok(store.calls.includes('closet_items'));
+});
+
+test('다른 정보만 실패하면 체형 정보는 지워진 것으로 본다', async () => {
+  const { failed } = await deleteMyData(fakeStore(['photos']));
+  assert.equal(isBodyProfileDeleted(failed), true);
+});
+
+test('체형 정보를 못 지웠거나 결과를 모르면 지워진 것으로 보지 않는다', async () => {
+  const { failed } = await deleteMyData(fakeStore(['body_profiles']));
+  assert.equal(isBodyProfileDeleted(failed), false);
+  assert.equal(isBodyProfileDeleted(undefined), false);
 });
 
 test('사진이 한 번에 불러오는 개수보다 많아도 끝까지 지운다', async () => {
