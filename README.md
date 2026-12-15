@@ -49,7 +49,13 @@
 
 > 개발이 진행되면서 채웁니다. 채점 기준이 "README만 보고 실행할 수 있는지"이므로 마감 전에 반드시 완성합니다. (README는 12/21 이후에도 수정 가능)
 
-1. 웹사이트 실행: _작성 예정_
+1. 웹사이트 실행 (Node.js 22.18 이상)
+   ```bash
+   npm ci
+   cp .env.example web/.env.local
+   npm run dev --workspace web
+   ```
+   `web/.env.local`에 환경 변수를 채운 뒤 실행하고 http://localhost:3000 을 엽니다.
 2. 확장 프로그램 설치 (스크린샷 추가 예정)
    ```bash
    cd extension
@@ -57,7 +63,10 @@
    npm run build
    ```
    크롬 → `chrome://extensions` → 오른쪽 위 "개발자 모드" 켜기 → "압축해제된 확장 프로그램 로드" → `extension/` 폴더 선택. 무신사·29CM 상품 페이지 왼쪽 아래에 "피팅룸에 담기" 버튼이 생깁니다. 웹사이트(`http://localhost:3000`)에 로그인되어 있어야 내 장바구니에 담깁니다.
-3. 환경 변수 (`.env.example` 참고): _작성 예정_
+3. 환경 변수: Supabase 프로젝트의 Settings → API에서 확인합니다.
+   - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`: 로그인과 DB 연결
+   - `SUPABASE_SERVICE_ROLE_KEY`: 서버 전용. 공개하면 안 됩니다.
+4. 배포: [배포하기](docs/deploy.md)
 
 ## 일정
 
