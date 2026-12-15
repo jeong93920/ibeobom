@@ -27,7 +27,7 @@ export default function HomePage() {
   };
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-6">
+    <main className="flex min-h-[calc(100svh-var(--site-nav-height))] flex-col items-center justify-center gap-4 p-6">
       <h1 className="text-2xl font-bold">입어봄</h1>
       {user ? (
         <div className="flex flex-col items-center gap-3">

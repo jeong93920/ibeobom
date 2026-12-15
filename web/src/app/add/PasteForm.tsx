@@ -81,7 +81,7 @@ export default function PasteForm({ initialText }: { initialText: string }) {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-lg flex-col gap-5 p-6">
+    <main className="mx-auto flex min-h-[calc(100svh-var(--site-nav-height))] w-full max-w-lg flex-col gap-5 p-6">
       <header className="flex flex-col gap-1">
         <div className="flex items-center justify-between">
           <h1 className="text-xl font-bold">링크로 옷 담기</h1>

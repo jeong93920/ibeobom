@@ -12,7 +12,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function Message({ title, href = '/cart', label = '장바구니로' }: { title: string; href?: string; label?: string }) {
   return (
-    <main className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center gap-3 p-6 text-center">
+    <main className="mx-auto flex min-h-[calc(100svh-var(--site-nav-height))] max-w-lg flex-col items-center justify-center gap-3 p-6 text-center">
       <h1 className="text-lg font-semibold">{title}</h1>
       <Link href={href} className="text-sm text-gray-500 underline">
         {label}

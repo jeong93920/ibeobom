@@ -32,7 +32,7 @@ async function AddContent({ searchParams }: PageProps<'/add'>) {
   } = await supabase.auth.getUser();
   if (!user) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center gap-3 p-6 text-center">
+      <main className="mx-auto flex min-h-[calc(100svh-var(--site-nav-height))] max-w-lg flex-col items-center justify-center gap-3 p-6 text-center">
         <h1 className="text-lg font-semibold">로그인이 필요해요</h1>
         <p className="text-sm text-gray-500">로그인한 뒤 다시 공유하거나 붙여넣어 주세요.</p>
         <Link href="/" className="text-sm text-gray-500 underline">
