@@ -29,6 +29,14 @@ export async function DELETE() {
           .eq('user_id', user.id);
         if (error) throw error;
       },
+      async deleteBoughtClothes() {
+        const { error } = await supabase
+          .from('cart_items')
+          .delete()
+          .eq('user_id', user.id)
+          .eq('status', 'closet');
+        if (error) throw error;
+      },
       async removePhotos() {
         // 폴더 이름은 로그인한 사용자의 id로만 정해서 남의 사진은 건드릴 수 없다.
         const bucket = createAdminClient().storage.from(CLOSET_BUCKET);

@@ -2,6 +2,8 @@
 
 export interface MyDataStore {
   deleteRows(table: string): Promise<void>;
+  // 장바구니에서 "샀어요"로 옮긴 옷 (cart_items.status = 'closet', #23)
+  deleteBoughtClothes(): Promise<void>;
   removePhotos(): Promise<void>;
 }
 
@@ -14,8 +16,9 @@ export async function deleteMyData(
     ['기준 옷 치수', () => store.deleteRows('reference_garments')],
     ['공유 링크', () => store.deleteRows('shares')],
     ['저장한 코디', () => store.deleteRows('looks')],
+    ['옷장의 산 옷', () => store.deleteBoughtClothes()],
     [
-      '내 옷장',
+      '내 옷 사진',
       async () => {
         // 사진을 못 지웠는데 기록만 사라지면 사진이 남은 줄 모르게 되므로 사진이 먼저다.
         await store.removePhotos();

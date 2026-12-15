@@ -11,6 +11,10 @@ function fakeStore(fail: string[] = []) {
       calls.push(table);
       if (fail.includes(table)) throw new Error(table);
     },
+    async deleteBoughtClothes() {
+      calls.push('bought');
+      if (fail.includes('bought')) throw new Error('bought');
+    },
     async removePhotos() {
       calls.push('photos');
       if (fail.includes('photos')) throw new Error('photos');
@@ -35,7 +39,7 @@ test('체형, 기준 옷, 코디, 공유 링크, 옷장을 모두 지운다', as
   const store = fakeStore();
   assert.deepEqual(await deleteMyData(store), { failed: [] });
   assert.deepEqual([...store.calls].sort(), [
-    'body_profiles', 'closet_items', 'looks', 'photos', 'reference_garments', 'shares',
+    'body_profiles', 'bought', 'closet_items', 'looks', 'photos', 'reference_garments', 'shares',
   ]);
 });
 
@@ -54,7 +58,7 @@ test('사진을 먼저 지우고 옷장 기록을 지운다', async () => {
 
 test('사진을 못 지우면 옷장 기록은 남기고 나머지는 지운다', async () => {
   const store = fakeStore(['photos']);
-  assert.deepEqual(await deleteMyData(store), { failed: ['내 옷장'] });
+  assert.deepEqual(await deleteMyData(store), { failed: ['내 옷 사진'] });
   assert.equal(store.calls.includes('closet_items'), false);
   assert.ok(store.calls.includes('body_profiles'));
   assert.ok(store.calls.includes('looks'));
