@@ -1,12 +1,25 @@
 'use client';
 
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { NAV_ITEMS, isActivePath } from './nav-items';
 
+// /cart/[id]/fix 같은 동적 주소는 빌드할 때 지금 주소를 알 수 없다 (cacheComponents).
+// 표시 없는 같은 메뉴를 먼저 보여 주고, 주소를 알게 되면 지금 화면을 표시한다.
 export default function SiteNav() {
-  const pathname = usePathname();
+  return (
+    <Suspense fallback={<NavBar pathname={null} />}>
+      <CurrentNavBar />
+    </Suspense>
+  );
+}
 
+function CurrentNavBar() {
+  return <NavBar pathname={usePathname()} />;
+}
+
+function NavBar({ pathname }: { pathname: string | null }) {
   return (
     <header className="sticky top-0 z-40 border-b border-[#E5E5E5] bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-12 w-full max-w-3xl items-center gap-3 px-4">
