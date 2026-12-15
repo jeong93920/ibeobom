@@ -408,6 +408,18 @@ const GARMENTS = [
   { id: 'bottom', label: '하의 · 워시드 팬츠', kind: 'bottom', size: 'M', on: true,
     sizes: { S: { length: 102, waist: 35, hip: 51, rise: 27.5, thigh: 31, hem: 25 }, M: { length: 105, waist: 36.5, hip: 53, rise: 28, thigh: 32, hem: 25.5 },
       L: { length: 106, waist: 38.5, hip: 55, rise: 29, thigh: 33, hem: 26.5 } } },
+  // 기본 반팔 티 흰색 (실측표 그대로)
+  { id: 'tee', label: '상의 · 흰 반팔 티 (AI 1장 + 사이즈 변형)', kind: 'top', size: 'L', on: false,
+    sizes: { 'S': { length: 66.5, shoulder: 43, chest: 49, sleeve: 22, cuff: 16.9 }, 'M': { length: 68, shoulder: 44.5, chest: 51.5, sleeve: 23, cuff: 17.7 }, 'L': { length: 69.5, shoulder: 46, chest: 54, sleeve: 24, cuff: 18.5 }, 'XL': { length: 71, shoulder: 47.5, chest: 56.5, sleeve: 25, cuff: 19.3 }, '2XL': { length: 72.5, shoulder: 49, chest: 59, sleeve: 26, cuff: 20.1 }, '3XL': { length: 74, shoulder: 50.5, chest: 61.5, sleeve: 27, cuff: 20.9 } } },
+  // 기모 맨투맨 (실측표 그대로)
+  { id: 'sweat', label: '상의 · 맨투맨 (AI 1장 + 사이즈 변형)', kind: 'top', size: 'L', on: false,
+    sizes: { 'S': { length: 65.2, shoulder: 47, chest: 54, sleeve: 61.6 }, 'M': { length: 67.1, shoulder: 49, chest: 56.5, sleeve: 62.8 }, 'L': { length: 69, shoulder: 51, chest: 59, sleeve: 64 }, 'XL': { length: 70.9, shoulder: 53, chest: 61.5, sleeve: 65.2 }, '2XL': { length: 72.8, shoulder: 55, chest: 64, sleeve: 66.4 }, '3XL': { length: 73.7, shoulder: 57, chest: 66.5, sleeve: 67 } } },
+  // 밴딩 반바지 (band: 허리 실측은 안 늘어난 길이)
+  { id: 'shorts', label: '하의 · 밴딩 반바지 (AI 1장 + 사이즈 변형)', kind: 'bottom', size: '30', on: false,
+    sizes: { '26': { length: 46, waist: 32.5, hip: 49.5, thigh: 31.75, rise: 29, hem: 30, band: true }, '28': { length: 48, waist: 35, hip: 52, thigh: 33, rise: 30, hem: 30.5, band: true }, '30': { length: 49, waist: 37.5, hip: 54.5, thigh: 34.25, rise: 30.5, hem: 31, band: true }, '32': { length: 49, waist: 40, hip: 57, thigh: 35.5, rise: 31, hem: 31.5, band: true }, '34': { length: 50, waist: 42.5, hip: 59.5, thigh: 36.75, rise: 32, hem: 32, band: true }, '36': { length: 50, waist: 45, hip: 62, thigh: 38, rise: 33, hem: 32.5, band: true }, '38': { length: 51, waist: 47.5, hip: 64.5, thigh: 39.25, rise: 34, hem: 33, band: true } } },
+  // 스웨트 팬츠 (밴딩 허리, 밑단 시보리)
+  { id: 'sweatp', label: '하의 · 스웨트 팬츠 (AI 1장 + 사이즈 변형)', kind: 'bottom', size: 'L', on: false,
+    sizes: { 'S': { length: 100, waist: 34, hip: 49.5, thigh: 31, rise: 28.5, hem: 12.6, band: true }, 'M': { length: 101, waist: 36.5, hip: 52, thigh: 32.25, rise: 29.5, hem: 13.3, band: true }, 'L': { length: 102, waist: 39, hip: 54.5, thigh: 33.5, rise: 30.5, hem: 14, band: true }, 'XL': { length: 103, waist: 41.5, hip: 57, thigh: 34.75, rise: 31.5, hem: 14.7, band: true }, '2XL': { length: 104, waist: 44, hip: 59.5, thigh: 36, rise: 32.5, hem: 15.4, band: true } } },
   // 스트레이트 청바지 (실측표 그대로, 13사이즈)
   { id: 'jean', label: '하의 · 스트레이트 청바지 (AI 1장 + 사이즈 변형)', kind: 'bottom', size: '30', on: false,
     sizes: { '26': { length: 101, waist: 35, hip: 45, thigh: 27.3, rise: 27, hem: 19.9 }, '27': { length: 101, waist: 36.3, hip: 45.8, thigh: 27.9, rise: 27, hem: 20.3 }, '28': { length: 102, waist: 37.5, hip: 47, thigh: 28.5, rise: 27.5, hem: 20.6 }, '29': { length: 102, waist: 38.8, hip: 48.3, thigh: 29.1, rise: 27.5, hem: 21 }, '30': { length: 103, waist: 40, hip: 49.5, thigh: 29.8, rise: 28, hem: 21.3 }, '31': { length: 103, waist: 41.3, hip: 50.8, thigh: 30.4, rise: 28, hem: 21.7 }, '32': { length: 103, waist: 42.5, hip: 52, thigh: 31, rise: 28.5, hem: 22 }, '33': { length: 103, waist: 43.8, hip: 53.3, thigh: 31.6, rise: 29, hem: 22.4 }, '34': { length: 104, waist: 45, hip: 54.5, thigh: 32.3, rise: 29.5, hem: 22.7 }, '36': { length: 104, waist: 47.5, hip: 57, thigh: 33.5, rise: 30.5, hem: 23.4 }, '38': { length: 105, waist: 50, hip: 59.5, thigh: 34.8, rise: 31.5, hem: 24.1 }, '40': { length: 105, waist: 52.5, hip: 62, thigh: 36, rise: 32.5, hem: 24.8 }, '42': { length: 106, waist: 55, hip: 64.5, thigh: 37.3, rise: 33.5, hem: 25.5 } } },
@@ -446,6 +458,7 @@ function garmentDraw(show) {
   // (y, x)에서 dir쪽으로 몸 픽셀이 이어지는 끝 (최대 max m). (y, x)가 몸이 아니면 null
   const edgeAt = show ? (y, x, dir, max) => { const r = Math.round(1290 - y * PX0), c0 = Math.round(AW / 2 + x * PX0); const on = (c) => c >= 0 && c < AW && r >= 0 && r < AH && aiBuf[((AH - 1 - r) * AW + c) * 4] > 20; if (!on(c0)) return null; let c = c0; for (let k = 1; k <= Math.round(max * PX0) && on(c0 + dir * k); k++) c = c0 + dir * k; return (c - AW / 2) / PX0; } : null;
   const p = geo.attributes.position.array, B = bodyGeom(p, w, NV, hull, RINGS[state.sex], PARTS[state.sex], topAt, outAt, edgeAt), res = [];
+  B.sex = state.sex; // 하의 허리선 높이가 남녀 다르다
   for (const g of GARMENTS) if (g.on) res.push([g, (g.kind === 'top' ? topOutline : bottomOutline)(B, g.sizes[g.size])]);
   const ctx = gCanvas.getContext('2d'); ctx.clearRect(0, 0, AW, AH); gCanvas.style.display = show ? 'block' : 'none';
   // 렌더가 있는 몸(성별·키·몸무게 같고 세부 체형 그대로)이면 입은 옷마다 AI 결과 그림을 깔고, 그 옷 윤곽은 그리지 않는다

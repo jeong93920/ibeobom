@@ -45,17 +45,44 @@ if O['sizes'][base]['polys'][0]['kind'] == 'pants':
         while l > 0 and not row[l - 1]: l -= 1
         while rr < m.shape[1] - 1 and not row[rr + 1]: rr += 1
         if rr - l > 8 * O['pxPerCm']: break
-        if body[r, l:rr + 1].mean() >= 0.9: extra[r, l:rr + 1] = 1; continue
+        if rr - l <= 3 * O['pxPerCm'] and body[r, l:rr + 1].mean() >= 0.9: extra[r, l:rr + 1] = 1; continue   # 좁은 틈만 통째로 (넓은 ∩ 틈은 둔다)
         # 허벅지가 떨어지기 시작하는 줄: 양쪽 가장자리에 붙은 몸 픽셀만 메우고, 더 없으면 멈춘다
         k1 = l; k2 = rr
         while k1 <= rr and body[r, k1]: k1 += 1
         while k2 >= l and body[r, k2]: k2 -= 1
         if k1 == l and k2 == rr: break
+        # 한쪽에 1.5cm까지만. 반바지처럼 다리 사이가 넓게 벌어지면 보이는 허벅지는 살로 둔다
+        cap = int(1.5 * O['pxPerCm']); k1 = min(k1, l + cap); k2 = max(k2, rr - cap)
         extra[r, l:k1] = 1; extra[r, k2 + 1:rr + 1] = 1
     print('다리 사이 메움', int(extra.sum()), 'px')
     save_gray(extra, os.path.join(run, 'in-extra.png')); m = np.maximum(m, extra)
     m[(grow(extra, 1.5) > 0.5) & (m > 0.2)] = 1.0   # 메운 곳과 윤곽 사이 흐린 경계선 지우기
+# 실루엣은 AI에 맡긴다: 윤곽은 높이(허리선·밑단·어깨·소매끝)만 쓰고, 옆으로만 넉넉하게 넓힌 자리를 보낸다.
+# 바지통·품은 AI가 상품 사진을 보고 정한다 (윤곽대로 칠하게 했더니 상품 사진 핏과 너무 달랐다).
+# 옆으로만 넓히니 위아래 끝 높이는 그대로다. 넓힌 자리 중 팔·손·목처럼 원래 윤곽 밖의 몸은 뺀다
+fit = m.copy(); save_gray(fit, os.path.join(run, 'in-fit.png'))
+R = int((7 if O['sizes'][base]['polys'][0]['kind'] == 'pants' else 6) * O['pxPerCm'])
+fb = fit > 0.5; area = fb.copy()
+for d in range(1, R + 1): area[:, d:] |= fb[:, :-d]; area[:, :-d] |= fb[:, d:]
+area &= ~((a[..., 0] > 0.5) & (grow(fit, 1 * O['pxPerCm']) < 0.5))
+m = np.maximum(fit, area.astype(np.float32))
+save_gray(m, os.path.join(run, 'in-area.png'))
 save_gray(m, os.path.join(run, 'in-mask.png'))
+
+# 높이(바지 허리선·밑단, 상의 밑단)는 검사에서 AI가 그린 옷과 비교하려고 in-rows.json에 남긴다
+ppc = O['pxPerCm']; kind = O['sizes'][base]['polys'][0]['kind']
+if kind == 'pants': rows = {'waist': int(np.where(fb.any(1))[0][0]), 'hem': int(np.where(fb.any(1))[0][-1])}
+else:
+    bm = poly_mask([p for p in O['sizes'][base]['polys'] if p['kind'] == 'body']) > 0.5
+    rows = {'hem': int(np.where(bm.any(1))[0][-1])}
+# 마스크·높이 표시는 AI가 무시했다(허리를 6~8cm 올림). 그래서 초록 마네킹 위에 옷 윤곽선 하나만 빨갛게 그린 그림(in-guide.png)과
+# 상품 사진만 보낸다. in-green.png는 선 없이 두고(오려낼 때 비교용), 선 자리는 in-marks.png로 남겨 오려낼 때 뺀다
+fbb = blur(fit, 0.8 * ppc) > 0.5   # 가랑이 메운 곳의 계단을 다듬은 선
+edge = fbb & ~(np.roll(fbb, 1, 0) & np.roll(fbb, -1, 0) & np.roll(fbb, 1, 1) & np.roll(fbb, -1, 1))
+marks = (grow(edge.astype(np.float32), 1.2) > 0.5).astype(np.float32)
+guide = gman.copy(); guide[marks > 0.5] = np.array([230, 20, 20], np.float32)
+save_rgb(guide, os.path.join(run, 'in-guide.png')); save_gray(marks, os.path.join(run, 'in-marks.png'))
+jdump(rows, os.path.join(run, 'in-rows.json'))
 
 jdump({'id': rid, 'kind': O['sizes'][base]['polys'][0]['kind'], 'base': base, 'cm': O['cm'], 'pxPerCm': O['pxPerCm'], 'sizes': list(O['sizes'].keys())}, os.path.join(run, 'job.json'))
 

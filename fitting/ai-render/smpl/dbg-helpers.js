@@ -23,7 +23,9 @@ window.__dumpTop = async (name, sizes, gid = 'top') => {
   const cm = state_cm(), zk = Math.min(1, 1.9 / (cm / 100)), PX = 672 * zk, out = { cm, pxPerCm: PX / 100, sizes: {} };
   for (const sz of sizes) {
     __size(gid, sz); await __wait(1200);
-    const [g, o] = window.__garm.res.find((r) => r[0].id === gid);
+    let hit; for (let k = 0; k < 40 && !(hit = window.__garm?.res?.find((r) => r[0].id === gid)); k++) await __wait(250); // 몸·옷을 바꾼 직후엔 윤곽이 아직 없을 수 있다
+    if (!hit) throw new Error('윤곽 없음 ' + gid + ' ' + sz);
+    const [g, o] = hit;
     out.sizes[sz] = { measure: g.sizes[sz], fit: o.fit, notes: o.notes, polys: o.polys.map((p) => ({ kind: p.kind, side: p.side, anchors: p.anchors, pts: p.pts.map(([x, y]) => [+(384 + x * PX).toFixed(2), +(1290 - y * PX).toFixed(2)]) })) };
   }
   const post = (n, body) => fetch('http://127.0.0.1:8766/' + n, { method: 'POST', body });

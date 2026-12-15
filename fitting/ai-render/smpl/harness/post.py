@@ -11,12 +11,12 @@ from common import *
 SNAP_CM = 5.0
 LIMITS = {'outside_pct': 1.5, 'fill_min': 0.90, 'spill_max': 0.10, 'hem_cm': 4.5, 'cuff_cm': 4.5}
 
-def cut_garment(raw, gin, body, mask, ppc):
+def cut_garment(raw, gin, body, mask, ppc, reach=4):
     """초록 마네킹 위에 그린 결과에서 옷만 0~1로. 초록이 아니고, (원래 몸이었거나 배경이 바뀐) 곳 = 옷"""
     R, G, B = raw[..., 0], raw[..., 1], raw[..., 2]
     greenish = np.clip((G - np.maximum(R, B) - 4) / 12, 0, 1)
     changed = np.clip((np.abs(raw - gin).sum(2) - 30) / 30, 0, 1)
-    region = grow(mask, 4 * ppc)   # 6cm로 넓혔더니 손 옆 배경 그림자까지 옷으로 잡혀 천 조각처럼 보였다
+    region = grow(mask, reach * ppc)   # 6cm로 넓혔더니 손 옆 배경 그림자까지 옷으로 잡혀 천 조각처럼 보였다
     g = (1 - greenish) * np.maximum(body, changed) * region
     g = grow(grow(g, 1), -1)          # 작은 구멍 메우기
     g = grow(grow(g, -1), 1)          # 작은 티끌 지우기
@@ -37,14 +37,21 @@ def check(run, raw_p):
     polys = O['sizes'][job['base']]['polys']; mask = poly_mask(polys)
     ex = os.path.join(run, 'in-extra.png')   # 후드처럼 윤곽 밖에 더 그려도 되는 자리
     if os.path.exists(ex): mask = np.maximum(mask, np.asarray(Image.open(ex), dtype=np.float32) / 255)
-    g = cut_garment(raw, gin, body, mask, ppc)
+    ar = os.path.join(run, 'in-area.png')   # 실루엣을 AI에 맡긴 입력: 넉넉한 자리 안이면 어디든 옷일 수 있다
+    loose = os.path.exists(ar); fitm = mask
+    if loose: mask = np.asarray(Image.open(ar), dtype=np.float32) / 255
+    g = cut_garment(raw, gin, body, mask, ppc, 1 if loose else 4)
+    mk = os.path.join(run, 'in-marks.png')   # 빨간 선을 그려 보낸 입력(v4)이면, 몸 위에 남은 선은 옷이 아니다
+    if os.path.exists(os.path.join(run, 'in-fill.png')): mk = ''   # 칠한 입력(v5)에는 선이 없다
+    if mk and os.path.exists(mk): g = g * (1 - grow((np.asarray(Image.open(mk)) > 128).astype(np.float32), 1))
     far = 1 - grow(mask, 3 * ppc)
     diff = np.abs(raw - gin).sum(2) > 45
     M, Gm = mask > 0.5, g > 0.5
     s = {}
     s['outside_pct'] = float(diff[far > 0.5].mean() * 100)
-    s['fill'] = float((Gm & M).sum() / M.sum())
-    s['spill'] = float((Gm & ~M).sum() / M.sum())
+    F_ = fitm > 0.5   # 채움은 몸에 붙는 윤곽 기준으로 (넉넉한 자리를 다 채울 필요는 없다)
+    s['fill'] = float((Gm & F_).sum() / F_.sum())
+    s['spill'] = float((Gm & ~M).sum() / F_.sum())
     bp = next((p for p in polys if p['kind'] == 'body'), None)
     if bp:
         A = bp['anchors']; P = np.array(bp['pts'])
@@ -62,14 +69,33 @@ def check(run, raw_p):
     for sp in [p for p in polys if p['kind'] == 'sleeve']:
         Q = np.array(sp['pts']); a = sp['anchors']; xa, xb = sorted([Q[a[1]][0], Q[a[2]][0]])
         cc = np.linspace(xa + 0.25 * (xb - xa), xb - 0.25 * (xb - xa), 5)
-        cuffs.append(float(np.median(lowest_row(Gm, cc) - lowest_row(M, cc)) / ppc))
+        # 넉넉한 자리(loose)는 옆으로 넓혀서 소매 칸 아래에 몸판이 걸린다. 소매 끝은 실측 윤곽과 비교한다
+        cuffs.append(float(np.median(lowest_row(Gm, cc) - lowest_row(fitm > 0.5, cc)) / ppc))
     s['cuff_cm'] = cuffs
+    rj = os.path.join(run, 'in-rows.json')
+    if loose and os.path.exists(rj):
+        # 표시한 높이와 AI가 그린 높이 비교. 허리 밴드가 흰 자리보다 위로 올라가면 오려내기에서 잘리니, 위로 넉넉히 다시 찾는다
+        rows = jload(rj); gw = cut_garment(raw, gin, body, mask, ppc, 10) > 0.5
+        if mk and os.path.exists(mk): gw &= ~(np.asarray(Image.open(mk)) > 128)
+        fx = np.where(fitm[min(rows['hem'], fitm.shape[0] - 1)] > 0.5)[0]   # 밑단 줄의 몸판 가운데 70%만 본다 (긴소매 끝이 밑단보다 낮을 수 있다)
+        if 'waist' not in rows:
+            bp_ = poly_mask([p for p in polys if p['kind'] == 'body']) > 0.5; fx = np.where(bp_[rows['hem'] - 2])[0]
+        x0 = int(fx[0] + 0.15 * (fx[-1] - fx[0])); x1 = int(fx[-1] - 0.15 * (fx[-1] - fx[0]))
+        cnt = gw[:, x0:x1].sum(1); big = np.where(cnt > min(6 * ppc, 0.3 * (x1 - x0)))[0]   # 옷이 넉넉히 있는 줄만 (그림자·티끌 빼기)
+        if len(big):
+            if 'waist' in rows: s['waist_cm'] = float((rows['waist'] - big[0]) / ppc)   # +면 표시보다 위로 올라감
+            s['hem_cm'] = float((big[-1] - rows['hem']) / ppc)   # -면 표시보다 짧음
     col = raw[Gm & M].reshape(-1, 3); s['color_rgb'] = [round(float(v)) for v in np.median(col, 0)]
     fails = []
     if s['outside_pct'] > LIMITS['outside_pct']: fails.append(f"옷 자리 밖이 {s['outside_pct']:.1f}% 바뀜")
-    if s['fill'] < LIMITS['fill_min']: fails.append(f"옷 자리를 {s['fill']*100:.0f}%만 채움")
+    if not loose and s['fill'] < LIMITS['fill_min']: fails.append(f"옷 자리를 {s['fill']*100:.0f}%만 채움")
     if s['spill'] > LIMITS['spill_max']: fails.append(f"옷 자리 밖으로 {s['spill']*100:.0f}% 넘침")
-    if abs(s['hem_cm']) > LIMITS['hem_cm']: fails.append(f"밑단 {s['hem_cm']:+.1f}cm")
+    # 발목·바닥까지 오는 바지는 발을 뚫고 내려갈 수 없어 발등에서 멈추거나 발목 시보리로 모인다. 이런 바지는 짧은 쪽으로 5cm까지 받는다
+    floor = loose and 'waist_cm' in s and os.path.exists(rj) and (1290 - jload(rj)['hem']) / ppc < 15
+    lim = 2.5 if loose else LIMITS['hem_cm']
+    if s['hem_cm'] > lim or s['hem_cm'] < -(5.0 if floor else lim): fails.append(f"밑단 {s['hem_cm']:+.1f}cm")
+    # 칠한 입력에서도 밴드를 2~3cm 올려 그리는 편이라 3cm까지 받는다
+    if abs(s.get('waist_cm', 0)) > 3.0: fails.append(f"허리선 {s['waist_cm']:+.1f}cm (+는 위로)")
     for i, c in enumerate(cuffs):
         if abs(c) > LIMITS['cuff_cm']: fails.append(f"소매끝{i+1} {c:+.1f}cm")
     s['pass'] = not fails; s['fails'] = fails

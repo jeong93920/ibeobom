@@ -1,0 +1,11 @@
+Image 1 is a mannequin painted flat chroma green, standing straight, front view. It already wears a flat, untextured placeholder of the trousers: a plain colored shape.
+Image 2 is the product photo: {desc}. Use only these trousers, ignore the person, the top and the shoes in the photo.
+
+Replace the flat placeholder in image 1 with the real trousers from image 2.
+- The placeholder is only a guide for position and size. Its flat color is not the final color: paint the real trousers fully opaque in the fabric and color of image 2, with natural shading and folds. Nothing of the mannequin shows through the trousers.
+- Keep the placeholder's exact position and size. The top edge of the waistband is exactly the top edge of the placeholder. The hems are exactly the bottom edge of the placeholder. Do not move the waistband up and do not shorten or lengthen the legs.
+- On this mannequin {waist}, and {hem}. The model in the photo is taller, so on this mannequin the trousers sit lower and look longer than in the photo. That is correct, keep it.
+- Copy the look of the trousers from image 2: fabric, color, waistband, drawstring, pockets, seams, drape and folds: {details}.
+- Add only these trousers. No top, no shoes, no belt, no accessories. The upper body stays bare green.
+- Everything outside the placeholder stays exactly as in image 1: the green head, green torso, green arms and hands, green legs and feet, background, lighting and camera do not change. Do not change the color of the mannequin.
+- Plain studio lighting, photo-realistic fabric, no text, no outline.

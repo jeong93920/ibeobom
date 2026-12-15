@@ -41,7 +41,9 @@ export async function gen(opts) {
 async function gen1({ model = 'gemini-2.5-flash-image', prompt, images = [], out, aspectRatio = '9:16' }) {
   const parts = [...(await Promise.all(images.map(imagePart))), { text: prompt }];
   const t = Date.now();
-  const url = `https://us-central1-aiplatform.googleapis.com/v1/projects/${PROJECT}/locations/us-central1/publishers/google/models/${model}:generateContent`;
+  // gemini-3 계열(3.1 flash image, 3 pro image)은 global 엔드포인트에만 있다
+  const loc = /^gemini-3/.test(model) ? 'global' : 'us-central1', host = loc === 'global' ? 'aiplatform.googleapis.com' : `${loc}-aiplatform.googleapis.com`;
+  const url = `https://${host}/v1/projects/${PROJECT}/locations/${loc}/publishers/google/models/${model}:generateContent`;
   const r = await fetch(url, {
     method: 'POST',
     headers: { authorization: `Bearer ${getToken()}`, 'x-goog-user-project': PROJECT, 'content-type': 'application/json' },

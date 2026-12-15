@@ -1,0 +1,13 @@
+Image 1 is a mannequin painted flat chroma green, standing straight, front view. A thin red horizontal guide line is drawn across image 1 at the hem height.
+Image 2 is a black and white mask of the same size. The white area is the space the garment may use on image 1. It is deliberately wider than the garment.
+Image 3 is the product photo: {desc}. Use only this garment, ignore the person and any other clothes in the photo.
+
+Dress the green mannequin in image 1 with the garment from image 3.
+- Heights come from image 1 and image 2, never from the photo. The bottom hem of the body of the garment lies exactly on the red line and the bottom edge of the white area, not shorter and not longer. Each sleeve ends at the bottom edge of its part of the white area.
+- The neckline and shoulders sit where the white area meets the green neck and shoulders.
+- Keep the fit and silhouette of the garment as in image 3: the same body width relative to the person, the same sleeve width, the same drape and folds. Do not make it wider just to fill the white area.
+- Parts of the white area that the garment does not cover show the plain studio background, the same as the rest of image 1, with no shadow or smudge.
+- Reproduce the garment faithfully: {details}.
+- Add only this one garment. No trousers, no shoes, no accessories.
+- Remove the red guide line in the result: where it crosses the body paint green skin, where it crosses the background paint background. Everything else outside the white area stays exactly as in image 1: the green head, green hands, green legs, background, lighting and camera do not change. Do not change the color of the mannequin.
+- Plain studio lighting, photo-realistic fabric, no text, no outline or colored guide lines on the garment.

@@ -1,0 +1,11 @@
+Image 1 is a mannequin painted flat chroma green, standing straight, front view. It already wears a flat, untextured placeholder of the garment: a plain colored shape.
+Image 2 is the product photo: {desc}. Use only this garment, ignore the person and any other clothes in the photo.
+
+Replace the flat placeholder in image 1 with the real garment from image 2.
+- The placeholder is only a guide for position and size. Its flat color is not the final color: paint the real garment fully opaque in the fabric and color of image 2, with natural shading and folds. Nothing of the mannequin shows through the garment.
+- Keep the placeholder's exact position and size: neckline, shoulders, sleeve length and width, body width and hem. The bottom hem is exactly the bottom edge of the placeholder and each sleeve ends exactly where the placeholder's sleeve ends. Do not shorten or lengthen it.
+- On this mannequin {hem_top}. The model in the photo may be a different height, so the garment may look longer or shorter than in the photo. That is correct, keep it.
+- Copy the look of the garment from image 2: fabric, color, neckline, seams, drape and folds: {details}.
+- Add only this one garment. No trousers, no shoes, no accessories.
+- Everything outside the placeholder stays exactly as in image 1: the green head, green hands, green legs, background, lighting and camera do not change. Do not change the color of the mannequin.
+- Plain studio lighting, photo-realistic fabric, no text, no outline.

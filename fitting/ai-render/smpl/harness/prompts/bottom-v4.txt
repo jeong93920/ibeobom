@@ -1,0 +1,10 @@
+Image 1 is a mannequin painted flat chroma green, standing straight, front view. A thin red outline is drawn on it: it shows exactly where the trousers go.
+Image 2 is the product photo: {desc}. Use only these trousers, ignore the person, the top and the shoes in the photo.
+
+Dress the green mannequin in image 1 with the trousers from image 2.
+- The red outline sets the position and size. The top edge of the waistband lies exactly on the top line of the red outline. The bottom of each leg ends exactly on the bottom line of the red outline. The trousers fill the red outline.
+- Heights come from the red outline, never from the photo. If the photo shows the trousers worn higher or with a different length, follow the red outline instead. Above the outline the green belly and waist stay bare green.
+- Copy the look of the trousers from image 2: fabric, color, waistband, pockets, seams, drape and folds: {details}.
+- Add only these trousers. No top, no shoes, no belt, no accessories. The upper body stays bare green.
+- Remove the red outline completely in the result. Everything outside the trousers stays exactly as in image 1: the green head, green torso, green arms and hands, green feet, background, lighting and camera do not change. Do not change the color of the mannequin.
+- Plain studio lighting, photo-realistic fabric, no text, no outline or colored guide lines in the result.

@@ -162,8 +162,8 @@ def scale_sleeve(rgb, a, Ob, Os, cx, cy, sx, sy, ppc=6.72):
 
 
 def pants_main(run, raw_p, O, base, name, rgb, a, man):
-    """바지: 허리 가운데를 기준으로 통째로 비율만 키우고(가로 = 윤곽 엉덩이 폭 비율, 세로 = 윤곽 총장 비율),
-    두 다리만 그 사이즈의 다리 자리로 가로 위치를 옮긴다 (가랑이에서 0 → 밑단에서 최대, 자르지 않고 휜다).
+    """바지: 통째로 실측 비율만 키운다 (가로 = 엉덩이단면 비율, 세로 = 총장 비율). 다리 위치는 따로 옮기지 않는다.
+    윗단(허리 가운데)만 그 사이즈의 허리선 높이에 놓는다. 그래서 큰 사이즈일수록 아래로 길어진다. 바닥 아래로 나간 부분은 자른다.
     AI가 기준 사이즈를 윤곽보다 짧게·좁게 그린 만큼은 비율에 같이 넣는다 (10% 넘으면 넣지 않고 알린다)."""
     from measure import measure_pants
     ppc = O['pxPerCm']; Pb = O['sizes'][base]['polys'][0]; h, w = a.shape
@@ -181,26 +181,24 @@ def pants_main(run, raw_p, O, base, name, rgb, a, man):
     Kb = keypts(Pb)
     want_b = measure_pants(poly_mask([Pb]), Pb, ppc); got_b = measure_pants((a > 0.5).astype(np.float32), Pb, ppc)
     kx = want_b['hip_w'] / got_b['hip_w']; ky = want_b['length'] / got_b['length']
+    if os.path.exists(os.path.join(run, 'in-area.png')): kx = 1.0   # 실루엣은 AI 것을 그대로 쓴다 (총장만 실측에 맞춘다)
     if abs(kx - 1) > 0.10: print(f'경고: 기준 그림 폭이 윤곽과 {abs(kx - 1) * 100:.0f}% 달라 보정 안 함'); kx = 1.0
     if abs(ky - 1) > 0.10: print(f'경고: 기준 그림 총장이 윤곽과 {abs(ky - 1) * 100:.0f}% 달라 보정 안 함'); ky = 1.0
     print(f"기준 {base}: 윤곽 총장 {want_b['length']:.1f} 엉덩이 폭 {want_b['hip_w']:.1f} / AI {got_b['length']:.1f} {got_b['hip_w']:.1f} → 보정 가로 x{kx:.3f} 세로 x{ky:.3f}")
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float64); outs = {}; report = []
+    FLOOR = 1290   # 그림 좌표의 바닥 높이 (row = 1290 - y·PX, y=0이 바닥)
     for sz, S in O['sizes'].items():
         Ps = S['polys'][0]; Ks = keypts(Ps); ws = measure_pants(poly_mask([Ps]), Ps, ppc)
-        sx = ws['hip_w'] / want_b['hip_w'] * kx; sy = ws['length'] / want_b['length'] * ky
+        m, mb = S['measure'], O['sizes'][base]['measure']
+        sx = m['hip'] / mb['hip'] * kx; sy = m['length'] / mb['length'] * ky
         (cx, cy), (cxs, cys) = Kb['waist'], Ks['waist']
-        # 다리 보정: 비율로 키운 기준 밑단 가운데 → 이 사이즈 밑단 가운데의 가로 차이. 가랑이 높이에서 0, 밑단에서 전부. 가운데 1cm에 걸쳐 두 다리를 섞는다
-        dxs = [ls[0] - (cxs + sx * (lb[0] - cx)) for lb, ls in zip(Kb['legs'], Ks['legs'])]
-        t = np.clip((yy - Ks['crotch_y']) / max(1.0, Ks['hem_y'] - Ks['crotch_y']), 0, 1)
-        side = 0.5 + 0.5 * np.tanh((xx - cxs) / (1.0 * ppc))   # 1 = 그림 오른쪽 다리(anchors 3·4 쪽)
-        corr = t * (side * dxs[0] + (1 - side) * dxs[1])
-        xs = cx + (xx - corr - cxs) / sx; ys = cy + (yy - cys) / sy
-        c, ins = bilin(rgb, xs, ys); aa, _ = bilin(a, xs, ys); aa = aa * ins
+        xs = cx + (xx - cxs) / sx; ys = cy + (yy - cys) / sy
+        c, ins = bilin(rgb, xs, ys); aa, _ = bilin(a, xs, ys); aa = aa * ins * (yy <= FLOOR)
         comp = man * (1 - aa[..., None]) + c * aa[..., None]
         save_rgb(comp, os.path.join(run, f'scale-{name}-{sz}.png'))
         Image.fromarray(np.dstack([np.clip(c, 0, 255), np.clip(aa * 255, 0, 255)]).astype(np.uint8), 'RGBA').save(os.path.join(run, f'layer-{name}-{sz}.png'))
         report.append({'size': sz, 'want': ws, 'got': measure_pants((aa > 0.5).astype(np.float32), Ps, ppc)}); outs[sz] = comp
-        print(sz, f'가로 x{sx:.3f} 세로 x{sy:.3f} 다리 옮김 {dxs[0] / ppc:+.1f} {dxs[1] / ppc:+.1f}cm')
+        print(sz, f'가로 x{sx:.3f} 세로 x{sy:.3f} 윗단 {(cys - cy) / ppc:+.1f}cm')
     from common import jdump; jdump(report, os.path.join(run, f'scale-report-{name}.json'))
     F = ImageFont.truetype('/System/Library/Fonts/AppleSDGothicNeo.ttc', 20); tiles = []
     for sz, comp in outs.items():
@@ -231,6 +229,7 @@ if __name__ == '__main__':
     bpoly = O['sizes'][base]['polys'][0]
     want = measure(poly_mask(O['sizes'][base]['polys']), bpoly, ppc); got = measure((a > 0.5).astype(np.float32), bpoly, ppc)
     kx = want['hem_w'] / got['hem_w'] if want['hem_w'] and got['hem_w'] else 1.0; ky = want['length'] / got['length']
+    if os.path.exists(os.path.join(run, 'in-area.png')): kx = 1.0   # 실루엣은 AI 것을 그대로 쓴다 (총장만 실측에 맞춘다)
     for nm, k in (('폭', kx), ('총장', ky)):
         if abs(k - 1) > 0.10: print(f'경고: 기준 그림 {nm}이 윤곽과 {abs(k - 1) * 100:.0f}% 달라 보정 안 함'); kx, ky = (1.0, ky) if nm == '폭' else (kx, 1.0)
     print(f"기준 {base}: 윤곽 총장 {want['length']:.1f} 폭 {want['hem_w']:.1f} / AI {got['length']:.1f} {got['hem_w']:.1f} → 보정 가로 x{kx:.3f} 세로 x{ky:.3f}")

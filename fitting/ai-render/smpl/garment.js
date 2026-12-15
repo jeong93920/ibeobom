@@ -206,20 +206,35 @@ export function topOutline(B, m) {
   return out;
 }
 
+// 둘레 P, 반두께 b인 타원의 반폭 a (라마누잔 근사로 이분법)
+function ellipseHalfWidth(P, b) {
+  const per = (a) => Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
+  if (per(b) >= P) return P / (2 * Math.PI);
+  let lo = b, hi = P / 4;
+  for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (per(mid) < P) lo = mid; else hi = mid; }
+  return lo;
+}
+
 // 하의: { length 총장, waist 허리단면, hip 엉덩이단면, rise 밑위, thigh 허벅지단면, hem 밑단단면 } (cm)
 export function bottomOutline(B, m) {
   const out = { polys: [], notes: [], fit: {} }, fab = 0.004;
-  // 밑위는 앞 솔기를 따라 잰 길이라, 세로 높이는 약 3cm 짧다. 옷 가랑이는 몸 가랑이보다 1.5cm 아래
-  const yCr = B.crotch - 0.015, yTop = yCr + (m.rise - 3) / 100, yHem0 = yTop - m.length / 100;
+  // 밑위는 가랑이 아래로 휘어 들어가는 앞 솔기를 따라 잰 길이라, 세로 높이는 그보다 7.5cm 짧다. 옷 가랑이는 몸 가랑이보다 1.5cm 아래.
+  // (3cm만 뺐더니 허리선이 배꼽 높이(키의 약 60%)에 와서 배를 덮었다. 지금은 32 청바지가 175cm 몸 배꼽 3~4cm 아래)
+  // 여자 몸은 같은 밑위로 올리면 허리선이 배까지 올라가서, 팀원이 그어 준 높이(4.5cm 아래)에 맞춘다
+  // 총장은 허리선부터 재니, 허리선이 내려가면 밑단도 같이 내려간다
+  const yCr = B.crotch - 0.015, yTop = yCr + (m.rise - 7.5 - (B.sex === 'f' ? 4.5 : 0)) / 100, yHem0 = yTop - m.length / 100;
   const yHem = Math.max(0.01, yHem0);
   const ank = (B.s[1].ankle[1] + B.s[-1].ankle[1]) / 2;
-  out.notes.push(yHem0 < 0.01 ? `밑단이 바닥에 ${((0.01 - yHem0) * 100).toFixed(1)}cm 쌓임 (접거나 줄여야 함)` : yHem0 > ank + 0.02 ? `복사뼈 위 ${((yHem0 - ank) * 100).toFixed(1)}cm (크롭 기장)` : '밑단이 발등~복사뼈 근처');
+  if (m.length < 70) out.notes.push(`반바지: 밑단이 바닥에서 ${(yHem0 * 100).toFixed(0)}cm 높이`);
+  else out.notes.push(yHem0 < 0.01 ? `밑단이 바닥에 ${((0.01 - yHem0) * 100).toFixed(1)}cm 쌓임 (접거나 줄여야 함)` : yHem0 > ank + 0.02 ? `복사뼈 위 ${((yHem0 - ank) * 100).toFixed(1)}cm (크롭 기장)` : '밑단이 발등~복사뼈 근처');
   // 허리: 옷 허리선 높이의 몸 둘레와 비교. 작으면 못 잠그니 몸 폭에 그리고 경고
   // 허리 밴드는 살을 조금 눌러서, 몸 둘레의 96%면 잠긴다고 본다 (175cm 70kg 몸 허리선 둘레 85cm → 32인치 바지가 맞는 정도)
-  const sw = B.slice(B.pelvis, yTop) || B.slice(B.torso, yTop), Gw = m.waist * 2, ew = Gw - sw.C * 100 * 0.96;
+  // 밴딩 허리(band)는 실측이 늘어나지 않은 길이라, 30%까지 늘어난다고 보고 잠기는지 본다. 남으면 밴드가 줄여 주니 벨트 안내는 없다
+  const sw = B.slice(B.pelvis, yTop) || B.slice(B.torso, yTop), Gw = m.waist * 2, ew = Gw * (m.band ? 1.3 : 1) - sw.C * 100 * 0.96;
   out.fit.waist = { ease: ew, label: fitOf('waist', ew) };
-  if (ew < -1) out.notes.push(`허리가 ${(-ew).toFixed(1)}cm 작아 잠기지 않음`);
-  else if (ew > 8) out.notes.push(`허리가 ${ew.toFixed(1)}cm 커서 벨트가 필요함`);
+  if (ew < -1) out.notes.push(`허리가 ${(-ew).toFixed(1)}cm 작아 ${m.band ? '밴드가 다 늘어나도 ' : ''}잠기지 않음`);
+  else if (ew > 8 && !m.band) out.notes.push(`허리가 ${ew.toFixed(1)}cm 커서 벨트가 필요함`);
+  else if (m.band) out.notes.push('밴딩 허리 (늘어나서 맞음)');
   const hwTop = sw.hw * Math.min(1.06, Math.max(1, Gw / (sw.C * 100))) + fab; // 허리는 벨트로 조이니 몸에서 많이 뜨지 않는다
   const sh = B.slice(B.pelvis, B.hip), Gh = (m.hip || m.waist * 1.25) * 2, eh = Gh - sh.C * 100;
   out.fit.hip = { ease: eh, label: fitOf('hip', eh) };
@@ -233,7 +248,10 @@ export function bottomOutline(B, m) {
       const t = (yCr - y) / Math.max(0.01, yCr - yHem), G = lerp(Gt, m.hem * 2, Math.min(1, t * 1.1)) / 100;
       const sl = B.slice(ix, Math.max(y, 0.03), 0.01);
       const ty = Math.min(1, Math.max(0, (yCr - y) / (yCr - S.ankle[1]))), c = sl ? sl.cx : lerp(top.cx, S.ankle[0], ty);
-      const hw = Math.max(sl ? sl.hw + fab : 0, G / Math.PI / 2);
+      // 바지통: 남는 천은 앞뒤로 눌려 납작하게 늘어진다. 앞뒤 두께는 다리 두께, 둘레는 실측(단면×2)인 타원으로 보고 정면 폭을 구한다.
+      // 다리에 꼭 맞으면 다리 폭, 넉넉할수록 실측 단면에 가까워진다 (청바지 밑단 22cm → 정면 약 19.5cm).
+      // 전에는 늘 원통(둘레/π)으로 봐서 와이드 팬츠도 스트레이트처럼 좁게 그려졌다
+      const hw = Math.max(sl ? sl.hw + fab : 0, ellipseHalfWidth(G, sl ? sl.C / (2 * Math.PI) : G / (2 * Math.PI)));
       L.push([c, y, hw]);
     }
     // 단면 폭은 1cm마다 들쭉날쭉해서 위아래 9cm로 다듬는다

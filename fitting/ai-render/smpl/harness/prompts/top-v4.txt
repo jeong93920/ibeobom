@@ -1,0 +1,10 @@
+Image 1 is a mannequin painted flat chroma green, standing straight, front view. A thin red outline is drawn on it: it shows exactly where the garment goes.
+Image 2 is the product photo: {desc}. Use only this garment, ignore the person and any other clothes in the photo.
+
+Dress the green mannequin in image 1 with the garment from image 2.
+- The red outline sets the position and size: neckline, shoulders, sleeve length and width, body width and hem. The bottom hem lies exactly on the bottom line of the red outline and each sleeve ends exactly where the outline of that sleeve ends. The garment fills the red outline.
+- Lengths come from the red outline, never from the photo. If the photo shows a different length, follow the red outline instead.
+- Copy the look of the garment from image 2: fabric, color, neckline, seams, drape and folds: {details}.
+- Add only this one garment. No trousers, no shoes, no accessories.
+- Remove the red outline completely in the result. Everything outside the garment stays exactly as in image 1: the green head, green hands, green legs, background, lighting and camera do not change. Do not change the color of the mannequin.
+- Plain studio lighting, photo-realistic fabric, no text, no outline or colored guide lines in the result.
