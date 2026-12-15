@@ -43,7 +43,9 @@ test('체형, 기준 옷, 코디, 공유 링크, 옷장을 모두 지운다', as
   ]);
 });
 
-test('장바구니와 계정은 지우지 않는다', async () => {
+// 산 옷(cart_items 중 status = 'closet')은 deleteBoughtClothes로만 지운다.
+// cart_items를 통째로 지우면 아직 안 산 장바구니 옷까지 사라진다.
+test('장바구니 전체와 계정은 지우지 않는다', async () => {
   const store = fakeStore();
   await deleteMyData(store);
   assert.equal(store.calls.includes('cart_items'), false);
