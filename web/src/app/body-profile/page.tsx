@@ -616,6 +616,23 @@ const applyProfileResponse = useCallback(
         </div>
       )}
 
+      {status === 'ready' && (
+        <section className="mt-8 flex items-center justify-between gap-3 rounded-xl border border-[#E5E5E5] bg-white p-4 sm:p-5">
+          <div>
+            <h2 className="text-sm font-semibold text-[#111111]">내 기준 옷</h2>
+            <p className="mt-1 text-xs text-[#666666]">
+              잘 맞는 옷의 치수를 넣으면 새 옷 사이즈와 비교할 수 있습니다.
+            </p>
+          </div>
+          <Link
+            href="/reference-garments"
+            className="shrink-0 rounded-lg border border-[#E5E5E5] bg-white px-3 py-1.5 text-xs font-semibold text-[#111111] hover:bg-[#F5F5F5]"
+          >
+            치수 입력
+          </Link>
+        </section>
+      )}
+
       {status === 'ready' && <DeleteMyData onDeleted={resetForm} />}
     </main>
   );
