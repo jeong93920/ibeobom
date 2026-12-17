@@ -195,7 +195,7 @@ export function sizeDiffText(table: SizeTable | null, saved: string, size: strin
     const diff = round(b - a);
     return diff === 0 ? [] : [`${FIELD_LABELS[key]} ${diff > 0 ? '+' : '−'}${Math.abs(diff)}cm`];
   });
-  return parts.length ? `${saved}보다 ${parts.join(', ')}` : `${saved}와 크기가 같아요`;
+  return parts.length ? `${saved}보다 ${parts.join(', ')}` : `${saved} 사이즈와 크기가 같아요`;
 }
 
 /**
