@@ -267,7 +267,7 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
     <div className="md:grid md:grid-cols-2 md:items-start md:gap-8">
       {/* 좁은 화면에서는 마네킹이 위에 붙어 있고 옷 목록만 넘어간다 */}
       <section className="sticky top-[var(--site-nav-height,0px)] z-10 -mx-4 bg-white px-4 pb-3 md:mx-0 md:px-0">
-        <div className="relative h-[44svh] min-h-64 rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] px-3 pb-8 pt-3 md:h-[calc(100svh-var(--site-nav-height,0px)-9rem)]">
+        <div className="relative h-[44svh] min-h-64 rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-3 md:h-[calc(100svh-var(--site-nav-height,0px)-9rem)]">
           <FittingStage body={body} worn={worn} />
           {preparing && (
             <p className="absolute left-3 top-3 rounded-full bg-white px-2.5 py-1 text-xs text-[#666666]">

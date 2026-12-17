@@ -10,15 +10,18 @@ export interface StageLayer extends FittingItem {
 export function FittingStage({ body, worn }: { body: Body; worn: StageLayer[] }) {
   const { paths, ellipses } = mannequinShapes(body);
   const layers = dress({ worn }, toGeometry(body), calculateGarmentPlacement);
+  // 긴 바지는 발밑까지 내려온다. 화면 밖으로 잘리거나 넘치지 않게 그만큼 넓게 본다
+  const [left, top, width, height] = viewBox(body).split(' ').map(Number);
+  const bottom = Math.max(top + height, ...layers.map(({ placement: p }) => p.yCm + p.heightCm + 2));
   const names = worn.map((w) => w.label).join(', ');
   const skin = { fill: '#E7E5E4', stroke: '#A8A29E', strokeWidth: 0.4 };
 
   return (
     <svg
-      viewBox={viewBox(body)}
+      viewBox={`${left} ${top} ${width} ${bottom - top}`}
       role="img"
       aria-label={`키 ${body.heightCm}cm 마네킹${names ? `, 입은 옷: ${names}` : ''}`}
-      className="h-full w-full overflow-visible"
+      className="h-full w-full"
     >
       {paths.map((d, i) => (
         <path key={i} d={d} strokeLinejoin="round" {...skin} />
