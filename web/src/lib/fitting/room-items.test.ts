@@ -46,18 +46,22 @@ test('담아 둔 사이즈와 실측표를 그대로 쓴다', () => {
 });
 
 test('사이즈를 바꾸면 담아 둔 사이즈와의 차이를 알려준다', () => {
-  const { sizeTable } = fromCart(cart('a'));
-  assert.equal(sizeDiffText(sizeTable, 'M', 'L'), 'M보다 총장 +2cm, 가슴단면 +2.5cm');
-  assert.equal(sizeDiffText(sizeTable, 'L', 'M'), 'L보다 총장 −2cm, 가슴단면 −2.5cm');
-  assert.equal(sizeDiffText(sizeTable, 'M', 'M'), null);
-  assert.equal(sizeDiffText(sizeTable, 'XL', 'M'), null);
+  const item = fromCart(cart('a'));
+  assert.equal(sizeDiffText(item, 'L'), 'M 사이즈보다 총장 +2cm, 가슴단면 +2.5cm');
+  assert.equal(sizeDiffText({ ...item, savedSize: 'L' }, 'M'), 'L 사이즈보다 총장 −2cm, 가슴단면 −2.5cm');
+  assert.equal(sizeDiffText(item, 'M'), null);
+  assert.equal(sizeDiffText({ ...item, savedSize: 'XL' }, 'M'), null);
 });
 
 test('직접 넣은 실측은 그 사이즈에만 쓰고 다른 사이즈는 쇼핑몰 실측을 쓴다', () => {
   const overrides = { measurements: [{ name: '총장', value: 80 }], measurementsSize: 'M' };
-  const { sizeTable } = fromCart(cart('a', {}, { overrides }));
+  const item = fromCart(cart('a', {}, { overrides }));
+  const { sizeTable } = item;
   assert.equal(sizeTable?.sizes.M.length, 80);
   assert.equal(sizeTable?.sizes.L.length, 70);
+  // 직접 넣은 값이 더 커서 L이 짧게 나와도 왜 그런지 알 수 있게
+  assert.equal(sizeDiffText(item, 'L'), '직접 넣은 M 실측보다 총장 −10cm');
+  assert.equal(fromCart(cart('b')).ownSize, null);
 });
 
 test('실측표 한 줄이 잘못돼도 나머지 사이즈는 쓴다', () => {

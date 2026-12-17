@@ -37,7 +37,7 @@ export function GarmentCard({
   const ready = photo.status === 'ready';
   const sizes = sizesOf(item.sizeTable);
   const measures = measureText(item.sizeTable, size);
-  const diff = sizeDiffText(item.sizeTable, item.savedSize, size);
+  const diff = sizeDiffText(item, size);
   const canPick = item.images.length > 0 && item.category !== null && !item.isCutout;
   const needsInfo = !item.category || item.images.length === 0 || !measures;
   const thumbnail = ready ? photo.photo.src : (item.pickedImage ?? item.images[0]);
@@ -59,7 +59,14 @@ export function GarmentCard({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-xs text-[#666666]">
-            {[item.category && CATEGORY_LABEL[item.category], item.brand].filter(Boolean).join(' · ')}
+            {[
+              item.category && CATEGORY_LABEL[item.category],
+              item.brand,
+              // 같은 옷을 사이즈만 달리 담았을 때 구분되게
+              item.source === 'cart' && item.savedSize,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </span>
           <span className="block truncate text-sm font-semibold text-[#111111]">{item.name}</span>
           <span className={`block text-xs ${worn ? 'font-semibold text-[#111111]' : 'text-[#666666]'}`}>
@@ -90,6 +97,7 @@ export function GarmentCard({
             </div>
           )}
           <p className="text-xs leading-5 text-[#666666]">
+            {measures && item.ownSize === size && '직접 넣은 실측: '}
             {measures ?? `${size ? `${size} ` : ''}실측이 없어서 기본 크기로 그렸어요`}
           </p>
           {diff && <p className="text-xs font-semibold leading-5 text-[#111111]">{diff}</p>}

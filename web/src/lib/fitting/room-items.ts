@@ -22,6 +22,8 @@ export interface RoomItem {
   sizeTable: SizeTable | null;
   /** 담아 둔 사이즈. 실측표에 있으면 실측표의 표기 */
   savedSize: string;
+  /** 쇼핑몰 실측 대신 사용자가 직접 넣은 실측을 쓰는 사이즈. 없으면 null */
+  ownSize: string | null;
   overrides: CartItemOverrides;
 }
 
@@ -91,6 +93,9 @@ export function fromCart(entry: CartEntry): RoomItem {
   const category = toCategory(e.category);
   const sizeTable = toSizeTable(category, mergeOwnRow(e.sizeTable, product.size_table));
   const picked = overrides.imageUrl;
+  const savedSize = matchSize(sizeTable, e.selectedSize);
+  // 직접 넣은 실측은 넣을 때의 사이즈와 지금 사이즈가 같을 때만 쓴다 (effectiveItem과 같은 기준)
+  const usesOwn = Boolean(overrides.measurements?.length) && sameSize(overrides.measurementsSize ?? '', e.selectedSize);
   return {
     id: entry.id,
     source: 'cart',
@@ -101,7 +106,8 @@ export function fromCart(entry: CartEntry): RoomItem {
     pickedImage: picked && product.images.includes(picked) ? picked : null,
     isCutout: false,
     sizeTable,
-    savedSize: matchSize(sizeTable, e.selectedSize),
+    savedSize,
+    ownSize: usesOwn ? savedSize : null,
     overrides,
   };
 }
@@ -126,6 +132,7 @@ export function fromCloset(entry: ClosetEntry): RoomItem {
     isCutout: uploaded,
     sizeTable,
     savedSize: matchSize(sizeTable, uploaded ? MY_SIZE : (entry.selected_size ?? '')),
+    ownSize: null,
     overrides: {},
   };
 }
@@ -183,7 +190,10 @@ export function measureText(table: SizeTable | null, size: string): string | nul
 }
 
 /** 담아 둔 사이즈와 다른 사이즈를 입혔을 때 "M보다 총장 +2cm, 가슴단면 +2.5cm" */
-export function sizeDiffText(table: SizeTable | null, saved: string, size: string): string | null {
+export function sizeDiffText(
+  { sizeTable: table, savedSize: saved, ownSize }: Pick<RoomItem, 'sizeTable' | 'savedSize' | 'ownSize'>,
+  size: string,
+): string | null {
   if (!table || saved === size) return null;
   const from = rowOf(table, saved);
   const to = rowOf(table, size);
@@ -195,7 +205,9 @@ export function sizeDiffText(table: SizeTable | null, saved: string, size: strin
     const diff = round(b - a);
     return diff === 0 ? [] : [`${FIELD_LABELS[key]} ${diff > 0 ? '+' : '−'}${Math.abs(diff)}cm`];
   });
-  return parts.length ? `${saved}보다 ${parts.join(', ')}` : `${saved} 사이즈와 크기가 같아요`;
+  // 직접 넣은 값과 쇼핑몰 값을 비교하면 큰 사이즈가 더 작게 나올 수도 있어서 무엇과 비교했는지 밝힌다
+  const base = ownSize === saved ? `직접 넣은 ${saved} 실측` : `${saved} 사이즈`;
+  return parts.length ? `${base}보다 ${parts.join(', ')}` : `${base}와 크기가 같아요`;
 }
 
 /**
