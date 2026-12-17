@@ -17,5 +17,7 @@ export function safeBack(back: string | string[] | undefined, fallback = '/'): s
     return fallback;
   }
   if (url.origin !== BASE) return fallback;
+  // "/.//evil.example"은 정리하면 "//evil.example", 즉 다른 사이트가 된다
+  if (url.pathname.startsWith('//')) return fallback;
   return `${url.pathname}${url.search}${url.hash}`;
 }
