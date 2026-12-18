@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
+import { isBodyProfileDeleted } from '@/lib/me/delete-my-data';
 
 type Step = 'idle' | 'confirm' | 'deleting' | 'done';
 
+// onDeleted: 체형 정보가 지워졌을 때 부른다 (다른 정보를 못 지웠어도)
 export function DeleteMyData({ onDeleted }: { onDeleted: () => void }) {
   const [step, setStep] = useState<Step>('idle');
   const [error, setError] = useState('');
@@ -17,7 +19,9 @@ export function DeleteMyData({ onDeleted }: { onDeleted: () => void }) {
       if (!res.ok) {
         const data = (await res.json().catch(() => null)) as {
           error?: string;
+          failed?: unknown;
         } | null;
+        if (isBodyProfileDeleted(data?.failed)) onDeleted();
         throw new Error(data?.error ?? '삭제하지 못했습니다. 다시 시도해 주세요.');
       }
       setStep('done');
