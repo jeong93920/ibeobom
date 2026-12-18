@@ -262,21 +262,21 @@ export default function CartPage() {
     <main className="mx-auto flex w-full max-w-6xl flex-col px-4 pb-40 pt-8 sm:px-8">
       <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-[#999999]">통합 장바구니</p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#111111] sm:text-4xl">
-            입어볼 옷 <span className="text-[#BBBBBB]">{items.length}</span>
+          <p className="text-sm font-medium text-[#939BA6]">통합 장바구니</p>
+          <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#0F1217] sm:text-4xl">
+            입어볼 옷 <span className="text-[#B7BEC7]">{items.length}</span>
           </h1>
         </div>
         <div className="flex items-center gap-2">
           <Link
             href="/add"
-            className="inline-flex h-10 items-center gap-1.5 border border-[#E5E5E5] px-4 text-sm font-medium text-[#111111] hover:bg-[#F5F5F5]"
+            className="inline-flex h-10 items-center gap-1.5 border border-[#E2E6EB] px-4 text-sm font-medium text-[#0F1217] hover:bg-[#F3F5F8]"
           >
             <Icon name="plus" size={16} /> 링크로 담기
           </Link>
           <Link
             href="/closet"
-            className="inline-flex h-10 items-center gap-1.5 border border-[#E5E5E5] px-4 text-sm font-medium text-[#111111] hover:bg-[#F5F5F5]"
+            className="inline-flex h-10 items-center gap-1.5 border border-[#E2E6EB] px-4 text-sm font-medium text-[#0F1217] hover:bg-[#F3F5F8]"
           >
             <Icon name="hanger" size={16} /> 내 옷장
           </Link>
@@ -285,7 +285,7 @@ export default function CartPage() {
 
       <div role="status">
         {movedName && (
-          <p className="mb-6 bg-[#F2F2F2] px-5 py-3 text-sm text-[#111111]">
+          <p className="mb-6 bg-[#EFF2F5] px-5 py-3 text-sm text-[#0F1217]">
             옷장으로 옮겼어요: {movedName}{' '}
             <Link href="/closet" className="font-semibold underline underline-offset-2">
               내 옷장 보기
@@ -306,7 +306,7 @@ export default function CartPage() {
           extra={
             <Link
               href="/?next=%2Fcart"
-              className="inline-flex h-10 items-center justify-center bg-[#111111] px-5 text-sm font-semibold text-white hover:bg-[#333333]"
+              className="inline-flex h-10 items-center justify-center bg-[#0F1217] px-5 text-sm font-semibold text-white hover:bg-[#2D333C]"
             >
               로그인하러 가기
             </Link>
@@ -332,7 +332,7 @@ export default function CartPage() {
           extra={
             <Link
               href="/add"
-              className="inline-flex h-10 items-center justify-center bg-[#111111] px-5 text-sm font-semibold text-white hover:bg-[#333333]"
+              className="inline-flex h-10 items-center justify-center bg-[#0F1217] px-5 text-sm font-semibold text-white hover:bg-[#2D333C]"
             >
               링크로 담기
             </Link>
@@ -343,16 +343,16 @@ export default function CartPage() {
       {status === 'ready' && items.length > 0 && (
         <div className="flex flex-col gap-8 md:flex-row">
           <aside className="md:w-48 md:shrink-0">
-            <p className="mb-3 hidden text-base font-semibold text-[#111111] md:block">카테고리</p>
+            <p className="mb-3 hidden text-base font-semibold text-[#0F1217] md:block">카테고리</p>
             <FilterList tabs={categoryTabs} value={categoryFilter} onChange={setCategoryFilter} />
-            <p className="mb-3 mt-6 hidden text-base font-semibold text-[#111111] md:block">쇼핑몰</p>
+            <p className="mb-3 mt-6 hidden text-base font-semibold text-[#0F1217] md:block">쇼핑몰</p>
             <div className="mt-2 md:mt-0">
               <FilterList tabs={shopTabs} value={shopFilter} onChange={setShopFilter} />
             </div>
             <button
               type="button"
               onClick={toggleSelectAll}
-              className="mt-4 hidden text-sm text-[#777777] underline underline-offset-2 hover:text-[#111111] md:block"
+              className="mt-4 hidden text-sm text-[#6E7783] underline underline-offset-2 hover:text-[#0F1217] md:block"
             >
               {allFilteredSelected ? '모두 선택 해제' : '모두 선택'}
             </button>
@@ -419,7 +419,7 @@ export default function CartPage() {
                             value={item.selected_size}
                             disabled={isBusy || sizeOptions.length === 0}
                             onChange={(e) => void handleSizeChange(item.id, e.target.value)}
-                            className="h-8 min-w-0 border border-[#E5E5E5] bg-white px-3 text-xs font-medium text-[#111111] disabled:opacity-50"
+                            className="h-8 min-w-0 border border-[#E2E6EB] bg-white px-3 text-xs font-medium text-[#0F1217] disabled:opacity-50"
                           >
                             {sizeOptions.length === 0 ? (
                               <option value="">사이즈 없음</option>
@@ -438,7 +438,7 @@ export default function CartPage() {
                               rel="noopener noreferrer"
                               aria-label="쇼핑몰에서 보기"
                               title="쇼핑몰에서 보기"
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#777777] hover:bg-[#F2F2F2] hover:text-[#111111]"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#6E7783] hover:bg-[#EFF2F5] hover:text-[#0F1217]"
                             >
                               <Icon name="arrowUpRight" size={16} />
                             </a>
@@ -448,7 +448,7 @@ export default function CartPage() {
                               onClick={() => void handleDelete(item.id)}
                               aria-label="장바구니에서 삭제"
                               title="삭제"
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#777777] hover:bg-[#F2F2F2] hover:text-[#111111] disabled:opacity-50"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#6E7783] hover:bg-[#EFF2F5] hover:text-[#0F1217] disabled:opacity-50"
                             >
                               <Icon name="close" size={16} />
                             </button>
@@ -461,13 +461,13 @@ export default function CartPage() {
                             type="button"
                             disabled={isBusy}
                             onClick={() => void handleBought(item.id, effective.name)}
-                            className="h-9 flex-1 border border-[#E5E5E5] text-xs font-semibold text-[#111111] hover:bg-[#F5F5F5] disabled:opacity-50"
+                            className="h-9 flex-1 border border-[#E2E6EB] text-xs font-semibold text-[#0F1217] hover:bg-[#F3F5F8] disabled:opacity-50"
                           >
                             샀어요
                           </button>
                           <Link
                             href={`/fitting-room?items=${encodeURIComponent(item.id)}`}
-                            className="inline-flex h-9 flex-1 items-center justify-center bg-[#111111] text-xs font-semibold text-white hover:bg-[#333333]"
+                            className="inline-flex h-9 flex-1 items-center justify-center bg-[#0F1217] text-xs font-semibold text-white hover:bg-[#2D333C]"
                           >
                             입어보기
                           </Link>
@@ -484,14 +484,14 @@ export default function CartPage() {
 
       {status === 'ready' && items.length > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-30 px-3 pb-3 sm:px-6">
-          <div className="mx-auto flex w-full max-w-3xl items-center gap-4 rounded-2xl bg-[#1A1A1A] py-3 pl-5 pr-3 text-white shadow-[0_8px_30px_rgba(0,0,0,0.18)]">
+          <div className="mx-auto flex w-full max-w-3xl items-center gap-4 rounded-2xl bg-[#151A21] py-3 pl-5 pr-3 text-white shadow-[0_8px_30px_rgba(0,0,0,0.18)]">
             <div className="min-w-0 flex-1">
-              <p className="text-xs text-[#AAAAAA]">고른 {selectedItems.length}벌 코디 총액</p>
+              <p className="text-xs text-[#A6ADB7]">고른 {selectedItems.length}벌 코디 총액</p>
               <p className="text-lg font-bold">{selectedTotalPrice.toLocaleString('ko-KR')}원</p>
             </div>
             <Link
               href={fittingRoomHref}
-              className="inline-flex h-11 shrink-0 items-center gap-1.5 bg-white px-5 text-sm font-semibold text-[#111111] hover:bg-[#EEEEEE]"
+              className="inline-flex h-11 shrink-0 items-center gap-1.5 bg-white px-5 text-sm font-semibold text-[#0F1217] hover:bg-[#ECEFF3]"
             >
               {selectedItems.length}벌 입어보기 <Icon name="arrowRight" size={16} />
             </Link>
@@ -524,15 +524,15 @@ function FilterList<T extends string>({
               className={[
                 'flex h-9 w-full items-center justify-between gap-3 px-4 text-sm transition-colors md:rounded-lg md:px-3',
                 active
-                  ? 'bg-[#111111] font-semibold text-white md:bg-[#F2F2F2] md:text-[#111111]'
-                  : 'bg-[#F2F2F2] text-[#666666] hover:text-[#111111] md:bg-transparent',
+                  ? 'bg-[#0F1217] font-semibold text-white md:bg-[#EFF2F5] md:text-[#0F1217]'
+                  : 'bg-[#EFF2F5] text-[#5E6773] hover:text-[#0F1217] md:bg-transparent',
               ].join(' ')}
             >
               {tab.label}
               <span
                 className={[
                   'rounded-md px-1.5 text-[11px] font-semibold',
-                  active ? 'bg-white/20 md:bg-[#111111] md:text-white' : 'text-[#999999]',
+                  active ? 'bg-white/20 md:bg-[#0F1217] md:text-white' : 'text-[#939BA6]',
                 ].join(' ')}
               >
                 {tab.count}

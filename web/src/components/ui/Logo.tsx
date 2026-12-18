@@ -49,10 +49,10 @@ export function Logo({ variant = 'ruler', className = '' }: { variant?: LogoVari
       <span aria-hidden="true" className="relative mt-[0.06em] px-[0.03em]">
         <Ticks variant={variant} />
         {variant === 'ruler' && (
-          <span className="absolute left-full top-0 ml-[0.1em] text-[0.26em] font-bold leading-none text-[#888888]">cm</span>
+          <span className="absolute left-full top-0 ml-[0.1em] text-[0.26em] font-bold leading-none text-[#808994]">cm</span>
         )}
         {labels && (
-          <span className="relative mt-[0.1em] block h-[0.2em] text-[0.16em] font-medium tracking-normal text-[#888888]">
+          <span className="relative mt-[0.1em] block h-[0.2em] text-[0.16em] font-medium tracking-normal text-[#808994]">
             {labels.map((label, i) => (
               <span
                 key={label}

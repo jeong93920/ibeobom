@@ -162,7 +162,7 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
         extra={
           <Link
             href={`/?next=${encodeURIComponent('/fitting-room')}`}
-            className="inline-flex h-9 items-center justify-center rounded-lg bg-[#111111] px-4 text-xs font-semibold text-white hover:bg-[#2B2B2B]"
+            className="inline-flex h-9 items-center justify-center rounded-lg bg-[#0F1217] px-4 text-xs font-semibold text-white hover:bg-[#262C35]"
           >
             로그인하러 가기
           </Link>
@@ -285,10 +285,10 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
     <div className="md:grid md:grid-cols-[1.15fr_1fr] md:items-start md:gap-10">
       {/* 좁은 화면에서는 마네킹이 위에 붙어 있고 옷 목록만 넘어간다 */}
       <section className="sticky top-[var(--site-nav-height,0px)] z-10 -mx-4 bg-white px-4 pb-3 md:mx-0 md:px-0">
-        <div className="relative h-[44svh] min-h-64 bg-[#EFEFEF] p-3 md:h-[calc(100svh-var(--site-nav-height,0px)-12rem)] md:min-h-[520px]">
+        <div className="relative h-[44svh] min-h-64 bg-[#EDF0F4] p-3 md:h-[calc(100svh-var(--site-nav-height,0px)-12rem)] md:min-h-[520px]">
           <FittingStage body={body} worn={worn} />
           {preparing && (
-            <p className="absolute left-4 top-4 bg-white px-3 py-1 text-xs text-[#666666]">
+            <p className="absolute left-4 top-4 bg-white px-3 py-1 text-xs text-[#5E6773]">
               옷 준비 중…
             </p>
           )}
@@ -307,20 +307,20 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
 
       <section>
         {!room.body && (
-          <p className="mb-4 rounded-2xl bg-[#F5F5F5] px-4 py-3 text-sm leading-6 text-[#666666]">
+          <p className="mb-4 rounded-2xl bg-[#F3F5F8] px-4 py-3 text-sm leading-6 text-[#5E6773]">
             지금은 키 170cm 기본 마네킹이에요.{' '}
-            <Link href="/body-profile" className="font-semibold text-[#111111] underline underline-offset-2">
+            <Link href="/body-profile" className="font-semibold text-[#0F1217] underline underline-offset-2">
               내 체형 넣기
             </Link>
           </p>
         )}
 
-        <div className="mb-4 flex items-center gap-2 text-[#111111]">
+        <div className="mb-4 flex items-center gap-2 text-[#0F1217]">
           <Icon name="hanger" size={20} />
           <h2 className="text-lg font-semibold">옷걸이</h2>
-          <span className="text-sm text-[#999999]">누르면 입혀요</span>
+          <span className="text-sm text-[#939BA6]">누르면 입혀요</span>
         </div>
-        <div aria-hidden="true" className="mb-4 h-1.5 rounded-full bg-[#1A1A1A]" />
+        <div aria-hidden="true" className="mb-4 h-1.5 rounded-full bg-[#151A21]" />
 
         <div role="group" aria-label="옷 목록 고르기" className="mb-4 flex gap-1.5">
           {tabs.map(({ key, label }) => (
@@ -330,7 +330,7 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
               aria-pressed={tab === key}
               onClick={() => setTab(key)}
               className={`h-9 px-4 text-sm ${
-                tab === key ? 'bg-[#111111] font-semibold text-white' : 'bg-[#F2F2F2] text-[#666666] hover:text-[#111111]'
+                tab === key ? 'bg-[#0F1217] font-semibold text-white' : 'bg-[#EFF2F5] text-[#5E6773] hover:text-[#0F1217]'
               }`}
             >
               {label}
@@ -338,7 +338,7 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
           ))}
         </div>
 
-        <p role="status" className="mb-3 text-xs font-semibold text-[#111111] empty:hidden">
+        <p role="status" className="mb-3 text-xs font-semibold text-[#0F1217] empty:hidden">
           {notice}
         </p>
 

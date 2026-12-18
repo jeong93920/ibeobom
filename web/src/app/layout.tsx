@@ -30,7 +30,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko" className={`${notoSansKr.variable} ${inter.variable}`}>
-      <body className="min-h-screen bg-white text-[#111111] antialiased">
+      <body className="min-h-screen bg-white text-[#0F1217] antialiased">
         <SiteNav />
         {children}
         <SiteFooter />

@@ -100,19 +100,19 @@ export default function HomePage() {
     router.push(url ? `/add?url=${encodeURIComponent(url)}` : '/add');
   };
 
-  const label = 'text-[11px] font-semibold uppercase leading-6 tracking-[0.32em] text-[#111111]';
+  const label = 'text-[11px] font-semibold uppercase leading-6 tracking-[0.32em] text-[#0F1217]';
 
   return (
-    <main className="bg-[#F4F4F2] text-[#111111]">
+    <main className="bg-[#F3F5F8] text-[#0F1217]">
       {/* 첫 화면: 큰 글자 앞에 마네킹 */}
-      <section className="relative h-[560px] overflow-hidden bg-[#DADAD8] sm:h-[680px]">
+      <section className="relative h-[560px] overflow-hidden bg-[#D9DEE4] sm:h-[680px]">
         <p className={`absolute left-6 top-10 z-20 sm:left-14 sm:top-14 ${label}`}>
           Try it
           <br />
           before
           <br />
           you buy.
-          <span className="mt-2 block h-px w-8 bg-[#111111]" />
+          <span className="mt-2 block h-px w-8 bg-[#0F1217]" />
         </p>
 
         <p
@@ -130,19 +130,19 @@ export default function HomePage() {
 
         <div className="absolute bottom-10 left-6 z-20 flex items-center gap-6 sm:left-14">
           {user ? (
-            <Link href="/fitting-room" className="flex h-11 items-center bg-[#111111] px-6 text-xs font-semibold tracking-[0.1em] text-white hover:bg-[#333333]">
+            <Link href="/fitting-room" className="flex h-11 items-center bg-[#0F1217] px-6 text-xs font-semibold tracking-[0.1em] text-white hover:bg-[#2D333C]">
               입어보기 시작
             </Link>
           ) : (
             <button
               type="button"
               onClick={handleGoogleLogin}
-              className="flex h-11 items-center bg-[#111111] px-6 text-xs font-semibold tracking-[0.1em] text-white hover:bg-[#333333]"
+              className="flex h-11 items-center bg-[#0F1217] px-6 text-xs font-semibold tracking-[0.1em] text-white hover:bg-[#2D333C]"
             >
               Google로 시작하기
             </button>
           )}
-          <Link href="/add" className="hidden border-b border-[#111111] pb-0.5 text-xs font-semibold tracking-[0.1em] sm:block">
+          <Link href="/add" className="hidden border-b border-[#0F1217] pb-0.5 text-xs font-semibold tracking-[0.1em] sm:block">
             링크로 담기
           </Link>
         </div>
@@ -153,34 +153,34 @@ export default function HomePage() {
           to fit
           <br />
           2026
-          <span className="ml-auto mt-2 block h-px w-8 bg-[#111111]" />
+          <span className="ml-auto mt-2 block h-px w-8 bg-[#0F1217]" />
         </p>
       </section>
 
       {/* 로그인했으면 링크 붙여넣기 */}
       {user && (
         <form onSubmit={handleAdd} className="flex items-center gap-3 border-b border-black/5 bg-white px-6 py-4 sm:px-14">
-          <Icon name="link" size={16} className="shrink-0 text-[#999999]" />
+          <Icon name="link" size={16} className="shrink-0 text-[#939BA6]" />
           <input
             value={link}
             onChange={(e) => setLink(e.target.value)}
             placeholder="무신사·29CM 상품 링크를 붙여 넣으면 바로 담아요"
             aria-label="상품 링크"
-            className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-[#AAAAAA]"
+            className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-[#A6ADB7]"
           />
-          <button type="submit" className="h-10 shrink-0 bg-[#111111] px-6 text-xs font-semibold tracking-[0.1em] text-white hover:bg-[#333333]">
+          <button type="submit" className="h-10 shrink-0 bg-[#0F1217] px-6 text-xs font-semibold tracking-[0.1em] text-white hover:bg-[#2D333C]">
             담기
           </button>
         </form>
       )}
 
       {/* 3단계 검은 띠 */}
-      <section className="bg-[#111111] px-6 py-10 text-white sm:px-14">
+      <section className="bg-[#0F1217] px-6 py-10 text-white sm:px-14">
         <div className="mx-auto grid max-w-6xl gap-8 sm:grid-cols-3">
           {STEPS.map((s) => (
             <Link key={s.no} href={s.href} className="group flex items-center gap-5">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={s.img} alt="" className="h-24 w-20 shrink-0 bg-[#F6F6F6] object-contain p-2" />
+              <img src={s.img} alt="" className="h-24 w-20 shrink-0 bg-[#F4F6F9] object-contain p-2" />
               <div>
                 <p className="text-[10px] tracking-[0.3em] text-white/50">{s.no}</p>
                 <p className="mt-1 text-lg font-semibold tracking-[0.06em]">{s.title}</p>
@@ -195,7 +195,7 @@ export default function HomePage() {
       </section>
 
       {/* AI 피팅 큰 칸 */}
-      <section className="relative grid overflow-hidden bg-[linear-gradient(to_bottom,#D3D3D3,#C8C8C8_55%,#E2E2E2)] sm:h-[520px] sm:grid-cols-2">
+      <section className="relative grid overflow-hidden bg-[linear-gradient(to_bottom,#D2D7DD,#C8C8C8_55%,#E0E5EA)] sm:h-[520px] sm:grid-cols-2">
         <div className="z-10 flex flex-col justify-center px-6 py-14 sm:px-14">
           <p className={label}>AI Fitting</p>
           <h2 className="mt-5 font-[family-name:var(--font-logo)] text-6xl font-black uppercase leading-[0.92] tracking-[-0.04em] sm:text-7xl">
@@ -204,7 +204,7 @@ export default function HomePage() {
             My size
           </h2>
           <p className="mt-6 max-w-xs text-sm leading-6">내 체형과 가장 가까운 마네킹에 S부터 XL까지 바꿔 입혀 보세요.</p>
-          <Link href="/ai-fitting" className="mt-8 flex h-11 w-fit items-center bg-[#111111] px-6 text-xs font-semibold tracking-[0.1em] text-white hover:bg-[#333333]">
+          <Link href="/ai-fitting" className="mt-8 flex h-11 w-fit items-center bg-[#0F1217] px-6 text-xs font-semibold tracking-[0.1em] text-white hover:bg-[#2D333C]">
             AI 피팅 해보기
           </Link>
         </div>
@@ -215,14 +215,14 @@ export default function HomePage() {
       </section>
 
       {/* 장점 4개 */}
-      <section className="border-b border-black/5 bg-[#EAEAE8] px-6 py-10 sm:px-14">
+      <section className="border-b border-black/5 bg-[#E8ECF0] px-6 py-10 sm:px-14">
         <div className="mx-auto grid max-w-6xl grid-cols-2 gap-8 md:grid-cols-4">
           {FEATURES.map((f) => (
             <div key={f.title} className="flex items-center gap-4">
               <Icon name={f.icon} size={28} strokeWidth={1.4} />
               <div>
                 <p className="text-xs font-semibold tracking-[0.04em]">{f.title}</p>
-                <p className="mt-0.5 text-xs text-[#666666]">{f.text}</p>
+                <p className="mt-0.5 text-xs text-[#5E6773]">{f.text}</p>
               </div>
             </div>
           ))}
@@ -234,7 +234,7 @@ export default function HomePage() {
         <div className="mx-auto max-w-6xl">
           <div className="mb-8 flex items-end justify-between">
             <h2 className="text-2xl font-black tracking-[-0.02em]">{picks.length > 0 ? '내 장바구니' : '이런 옷을 입혀 봐요'}</h2>
-            <Link href={picks.length > 0 ? '/cart' : '/ai-fitting'} className="border-b border-[#111111] pb-0.5 text-[11px] font-semibold tracking-[0.1em]">
+            <Link href={picks.length > 0 ? '/cart' : '/ai-fitting'} className="border-b border-[#0F1217] pb-0.5 text-[11px] font-semibold tracking-[0.1em]">
               전체 보기
             </Link>
           </div>
@@ -242,7 +242,7 @@ export default function HomePage() {
             {picks.length > 0
               ? picks.map((p) => (
                   <Link key={p.id} href={`/fitting-room?items=${encodeURIComponent(p.id)}`} className="group block">
-                    <div className="relative aspect-[4/5] overflow-hidden bg-[#E4E4E2]">
+                    <div className="relative aspect-[4/5] overflow-hidden bg-[#E3E7EC]">
                       {(p.product.cutout_image_path ?? p.product.images[0]) && (
                         // 쇼핑몰 이미지라 next/image 최적화를 거치지 않는다
                         // eslint-disable-next-line @next/next/no-img-element
@@ -257,14 +257,14 @@ export default function HomePage() {
                       </span>
                     </div>
                     <p className="mt-3 line-clamp-1 text-sm font-medium">{p.product.name}</p>
-                    <p className="mt-0.5 text-xs text-[#777777]">
+                    <p className="mt-0.5 text-xs text-[#6E7783]">
                       {p.product.brand} · {MALL_LABEL[p.product.shop]} · {p.selected_size}
                     </p>
                   </Link>
                 ))
               : SAMPLES.map((p) => (
                   <Link key={p.name} href="/ai-fitting" className="group block">
-                    <div className="relative aspect-[4/5] bg-[#E4E4E2]">
+                    <div className="relative aspect-[4/5] bg-[#E3E7EC]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={p.img} alt="" className="h-full w-full object-contain p-8 mix-blend-multiply transition-transform duration-300 group-hover:scale-[1.03]" />
                       <span className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white">
@@ -272,15 +272,15 @@ export default function HomePage() {
                       </span>
                     </div>
                     <p className="mt-3 text-sm font-medium">{p.name}</p>
-                    <p className="mt-0.5 text-xs text-[#777777]">{p.meta}</p>
+                    <p className="mt-0.5 text-xs text-[#6E7783]">{p.meta}</p>
                   </Link>
                 ))}
           </div>
 
           {user && (
-            <p className="mt-12 text-center text-xs text-[#999999]">
+            <p className="mt-12 text-center text-xs text-[#939BA6]">
               {user.email} 로그인됨 ·{' '}
-              <button type="button" onClick={handleLogout} className="underline underline-offset-2 hover:text-[#111111]">
+              <button type="button" onClick={handleLogout} className="underline underline-offset-2 hover:text-[#0F1217]">
                 로그아웃
               </button>
             </p>

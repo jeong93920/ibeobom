@@ -110,15 +110,15 @@ export default function ClosetPage() {
     <main className="mx-auto flex w-full max-w-6xl flex-col px-4 pb-16 pt-8 sm:px-8">
       <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-[#999999]">산 옷과 가진 옷</p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#111111] sm:text-4xl">
-            내 옷장 {status === 'ready' && <span className="text-[#BBBBBB]">{items.length}</span>}
+          <p className="text-sm font-medium text-[#939BA6]">산 옷과 가진 옷</p>
+          <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#0F1217] sm:text-4xl">
+            내 옷장 {status === 'ready' && <span className="text-[#B7BEC7]">{items.length}</span>}
           </h1>
         </div>
         <div className="flex items-center gap-2">
           <Link
             href="/cart"
-            className="inline-flex h-10 items-center gap-1.5 border border-[#E5E5E5] px-4 text-sm font-medium text-[#111111] hover:bg-[#F5F5F5]"
+            className="inline-flex h-10 items-center gap-1.5 border border-[#E2E6EB] px-4 text-sm font-medium text-[#0F1217] hover:bg-[#F3F5F8]"
           >
             <Icon name="bag" size={16} /> 장바구니
           </Link>
@@ -129,7 +129,7 @@ export default function ClosetPage() {
                 setMessage('');
                 setAdding(true);
               }}
-              className="inline-flex h-10 items-center gap-1.5 bg-[#111111] px-4 text-sm font-semibold text-white hover:bg-[#333333]"
+              className="inline-flex h-10 items-center gap-1.5 bg-[#0F1217] px-4 text-sm font-semibold text-white hover:bg-[#2D333C]"
             >
               <Icon name="plus" size={16} /> 내 옷 사진 등록
             </button>
@@ -149,7 +149,7 @@ export default function ClosetPage() {
           extra={
             <Link
               href="/"
-              className="inline-flex h-9 items-center justify-center rounded-lg bg-[#111111] px-4 text-xs font-semibold text-white hover:bg-[#2B2B2B]"
+              className="inline-flex h-9 items-center justify-center rounded-lg bg-[#0F1217] px-4 text-xs font-semibold text-white hover:bg-[#262C35]"
             >
               로그인하러 가기
             </Link>
@@ -174,7 +174,7 @@ export default function ClosetPage() {
       {status === 'ready' && (
         <>
           {adding && (
-            <div className="mb-8 bg-[#F5F5F5] p-5">
+            <div className="mb-8 bg-[#F3F5F8] p-5">
               <AddClothes
                 onCancel={() => setAdding(false)}
                 onAdded={() => {
@@ -190,7 +190,7 @@ export default function ClosetPage() {
 
           <p
             role="status"
-            className="mb-6 bg-[#F2F2F2] px-5 py-3 text-sm text-[#111111] empty:hidden"
+            className="mb-6 bg-[#EFF2F5] px-5 py-3 text-sm text-[#0F1217] empty:hidden"
           >
             {message}
           </p>
@@ -219,8 +219,8 @@ export default function ClosetPage() {
                     className={[
                       'h-9 shrink-0 px-4 text-sm transition-colors',
                       filter === key
-                        ? 'bg-[#111111] font-semibold text-white'
-                        : 'bg-[#F2F2F2] text-[#666666] hover:text-[#111111]',
+                        ? 'bg-[#0F1217] font-semibold text-white'
+                        : 'bg-[#EFF2F5] text-[#5E6773] hover:text-[#0F1217]',
                     ].join(' ')}
                   >
                     {label}
@@ -238,8 +238,8 @@ export default function ClosetPage() {
                     key={item.id}
                     className="flex min-w-0 flex-col"
                   >
-                    <div className="relative aspect-square overflow-hidden bg-[#F2F2F2]">
-                      <span className="absolute right-3 top-3 z-10 bg-white px-3 py-1 text-[11px] font-medium text-[#111111]">
+                    <div className="relative aspect-square overflow-hidden bg-[#EFF2F5]">
+                      <span className="absolute right-3 top-3 z-10 bg-white px-3 py-1 text-[11px] font-medium text-[#0F1217]">
                         {(CATEGORY_LABELS as Record<string, string>)[item.category] ?? '기타'}
                       </span>
                       {item.image_url ? (
@@ -257,22 +257,22 @@ export default function ClosetPage() {
                           ].join(' ')}
                         />
                       ) : (
-                        <div className="flex h-full items-center justify-center text-xs text-[#666666]">
+                        <div className="flex h-full items-center justify-center text-xs text-[#5E6773]">
                           이미지 없음
                         </div>
                       )}
                     </div>
 
                     <div className="mt-3 flex flex-1 flex-col gap-1">
-                      <span className="truncate text-xs text-[#666666]">
+                      <span className="truncate text-xs text-[#5E6773]">
                         {item.source === 'uploaded'
                           ? '직접 등록'
                           : (item.brand ?? '산 옷')}
                       </span>
-                      <h2 className="line-clamp-2 text-sm font-medium leading-5 text-[#111111] sm:text-[15px]">
+                      <h2 className="line-clamp-2 text-sm font-medium leading-5 text-[#0F1217] sm:text-[15px]">
                         {item.name}
                       </h2>
-                      <span className="text-xs text-[#666666]">
+                      <span className="text-xs text-[#5E6773]">
                         {item.source === 'purchased'
                           ? `사이즈 ${item.selected_size ?? '미선택'}`
                           : item.measurements
@@ -305,7 +305,7 @@ export default function ClosetPage() {
                           <>
                             <Link
                               href={`/fitting-room?items=${encodeURIComponent(item.id)}`}
-                              className="inline-flex h-8 items-center bg-[#111111] px-3.5 text-xs font-semibold text-white hover:bg-[#333333]"
+                              className="inline-flex h-8 items-center bg-[#0F1217] px-3.5 text-xs font-semibold text-white hover:bg-[#2D333C]"
                             >
                               입어보기
                             </Link>

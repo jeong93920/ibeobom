@@ -43,7 +43,7 @@ export function GarmentCard({
   const thumbnail = ready ? photo.photo.src : (item.pickedImage ?? item.images[0]);
 
   return (
-    <li className={` p-3 transition-colors ${worn ? 'bg-white ring-2 ring-[#111111]' : 'bg-[#F5F5F5] hover:bg-[#EFEFEF]'}`}>
+    <li className={` p-3 transition-colors ${worn ? 'bg-white ring-2 ring-[#0F1217]' : 'bg-[#F3F5F8] hover:bg-[#EDF0F4]'}`}>
       <button
         type="button"
         onClick={onToggle}
@@ -58,7 +58,7 @@ export function GarmentCard({
           )}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-xs text-[#666666]">
+          <span className="block truncate text-xs text-[#5E6773]">
             {[
               item.category && CATEGORY_LABEL[item.category],
               item.brand,
@@ -68,15 +68,15 @@ export function GarmentCard({
               .filter(Boolean)
               .join(' · ')}
           </span>
-          <span className="block truncate text-sm font-semibold text-[#111111]">{item.name}</span>
-          <span className={`block text-xs ${worn ? 'font-semibold text-[#111111]' : 'text-[#666666]'}`}>
+          <span className="block truncate text-sm font-semibold text-[#0F1217]">{item.name}</span>
+          <span className={`block text-xs ${worn ? 'font-semibold text-[#0F1217]' : 'text-[#5E6773]'}`}>
             {statusText(item, photo, worn)}
           </span>
         </span>
       </button>
 
       {worn && (
-        <div className="mt-3 border-t border-[#EBEBEB] pt-3">
+        <div className="mt-3 border-t border-[#E8ECF0] pt-3">
           {sizes.length > 1 && (
             <div role="group" aria-label={`${item.name} 사이즈`} className="mb-2 flex flex-wrap gap-1.5">
               {sizes.map((s) => (
@@ -87,8 +87,8 @@ export function GarmentCard({
                   onClick={() => onSize(s)}
                   className={`${chip} ${
                     s === size
-                      ? 'border-[#111111] bg-[#111111] text-white'
-                      : 'border-[#E5E5E5] bg-white text-[#111111] hover:bg-[#F5F5F5]'
+                      ? 'border-[#0F1217] bg-[#0F1217] text-white'
+                      : 'border-[#E2E6EB] bg-white text-[#0F1217] hover:bg-[#F3F5F8]'
                   }`}
                 >
                   {s}
@@ -96,13 +96,13 @@ export function GarmentCard({
               ))}
             </div>
           )}
-          <p className="text-xs leading-5 text-[#666666]">
+          <p className="text-xs leading-5 text-[#5E6773]">
             {measures && item.ownSize === size && '직접 넣은 실측: '}
             {measures ?? `${size ? `${size} ` : ''}실측이 없어서 기본 크기로 그렸어요`}
           </p>
-          {diff && <p className="text-xs font-semibold leading-5 text-[#111111]">{diff}</p>}
+          {diff && <p className="text-xs font-semibold leading-5 text-[#0F1217]">{diff}</p>}
           {ready && photo.photo.rough && (
-            <p className="text-xs leading-5 text-[#666666]">
+            <p className="text-xs leading-5 text-[#5E6773]">
               옷만 찍힌 사진이 아니라서 모델이나 배경이 같이 보일 수 있어요
             </p>
           )}
@@ -115,7 +115,7 @@ export function GarmentCard({
         </div>
       )}
 
-      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-[#666666] empty:hidden">
+      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-[#5E6773] empty:hidden">
         {photo.status === 'error' && canPick && (
           <button type="button" onClick={onRetry} className="underline underline-offset-2">
             다시 시도
@@ -150,7 +150,7 @@ export function GarmentCard({
                 }}
                 aria-label={`${i + 1}번째 사진으로 입히기`}
                 className={`block h-20 w-16 overflow-hidden rounded-lg border ${
-                  ready && photo.photo.from === src ? 'border-2 border-[#111111]' : 'border-[#E5E5E5]'
+                  ready && photo.photo.from === src ? 'border-2 border-[#0F1217]' : 'border-[#E2E6EB]'
                 }`}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}

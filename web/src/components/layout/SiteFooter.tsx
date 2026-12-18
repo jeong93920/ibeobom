@@ -25,22 +25,22 @@ const COLUMNS = [
 
 export default function SiteFooter() {
   return (
-    <footer className="mt-20 border-t border-[#EBEBEB] bg-white">
+    <footer className="mt-20 border-t border-[#E8ECF0] bg-white">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-5 py-12 sm:px-8 md:flex-row md:justify-between">
         <div className="max-w-xs">
-          <Logo variant="ruler" className="text-[30px] text-[#111111]" />
-          <p className="mt-2 text-sm leading-6 text-[#777777]">
+          <Logo variant="ruler" className="text-[30px] text-[#0F1217]" />
+          <p className="mt-2 text-sm leading-6 text-[#6E7783]">
             사기 전에, 장바구니 옷을 내 체형 마네킹에 실제 치수대로 입혀 보는 피팅룸.
           </p>
         </div>
         <div className="flex gap-14">
           {COLUMNS.map((col) => (
             <div key={col.title}>
-              <p className="text-sm font-semibold text-[#111111]">{col.title}</p>
+              <p className="text-sm font-semibold text-[#0F1217]">{col.title}</p>
               <ul className="mt-3 flex flex-col gap-2">
                 {col.links.map((link) => (
                   <li key={link.href}>
-                    <Link href={link.href} className="text-sm text-[#777777] hover:text-[#111111]">
+                    <Link href={link.href} className="text-sm text-[#6E7783] hover:text-[#0F1217]">
                       {link.label}
                     </Link>
                   </li>
@@ -50,10 +50,10 @@ export default function SiteFooter() {
           ))}
         </div>
       </div>
-      <div className="border-t border-[#F0F0F0]">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-5 text-xs text-[#999999] sm:px-8">
+      <div className="border-t border-[#EEF1F4]">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-5 text-xs text-[#939BA6] sm:px-8">
           <span>© 2026 입어봄 · 인공지능 프로그래밍 기말 프로젝트</span>
-          <a href={REPO} target="_blank" rel="noopener noreferrer" className="hover:text-[#111111]">
+          <a href={REPO} target="_blank" rel="noopener noreferrer" className="hover:text-[#0F1217]">
             GitHub
           </a>
         </div>

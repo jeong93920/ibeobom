@@ -38,12 +38,12 @@ export function ProductCard({
 }: ProductCardProps) {
   return (
     <article className="flex min-w-0 flex-col">
-      <div className="relative aspect-square overflow-hidden bg-[#F2F2F2]">
+      <div className="relative aspect-square overflow-hidden bg-[#EFF2F5]">
         {imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={imageUrl} alt={name} className="h-full w-full object-cover mix-blend-multiply" loading="lazy" />
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-xs text-[#999999]">이미지 없음</div>
+          <div className="flex h-full w-full items-center justify-center text-xs text-[#939BA6]">이미지 없음</div>
         )}
 
         {onSelect && (
@@ -54,7 +54,7 @@ export function ProductCard({
             aria-label={isSelected ? `${name} 선택 해제` : `${name} 선택`}
             className={[
               'absolute left-3 top-3 inline-flex h-7 w-7 items-center justify-center rounded-full border transition-colors',
-              isSelected ? 'border-[#111111] bg-[#111111] text-white' : 'border-[#D4D4D4] bg-white/90 text-transparent hover:border-[#111111]',
+              isSelected ? 'border-[#0F1217] bg-[#0F1217] text-white' : 'border-[#D3D8DE] bg-white/90 text-transparent hover:border-[#0F1217]',
             ].join(' ')}
           >
             <Icon name="check" size={15} strokeWidth={2.2} />
@@ -62,7 +62,7 @@ export function ProductCard({
         )}
 
         {tag && (
-          <span className="absolute right-3 top-3 bg-white px-3 py-1 text-[11px] font-medium text-[#111111]">
+          <span className="absolute right-3 top-3 bg-white px-3 py-1 text-[11px] font-medium text-[#0F1217]">
             {tag}
           </span>
         )}
@@ -71,10 +71,10 @@ export function ProductCard({
       </div>
 
       <div className="mt-3 flex flex-col gap-0.5 lg:flex-row lg:items-start lg:justify-between lg:gap-2">
-        <h3 className="line-clamp-2 min-w-0 text-sm font-medium leading-5 text-[#111111] sm:text-[15px]">{name}</h3>
-        <span className="shrink-0 text-sm font-semibold text-[#111111] sm:text-[15px]">{price.toLocaleString('ko-KR')}원</span>
+        <h3 className="line-clamp-2 min-w-0 text-sm font-medium leading-5 text-[#0F1217] sm:text-[15px]">{name}</h3>
+        <span className="shrink-0 text-sm font-semibold text-[#0F1217] sm:text-[15px]">{price.toLocaleString('ko-KR')}원</span>
       </div>
-      <p className="mt-1 truncate text-xs text-[#888888]">
+      <p className="mt-1 truncate text-xs text-[#808994]">
         {brand} · {MALL_LABEL[mall]}
       </p>
 
