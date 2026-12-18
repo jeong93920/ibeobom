@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 
 // 마네킹 만들기 화면(public/mannequin, SMPL 몸)을 띄우고 값을 주고받는다.
 // 화면 안에서 몸을 바꿀 때마다 지금 값과 재 본 치수가 오고, 저장된 값은 처음 한 번 넣어 준다.
+// 확정하면 지금 그려진 내 마네킹 그림(PNG)도 같이 넘긴다. 피팅룸은 이 그림 위에 옷을 입힌다.
 
 export interface BuilderBody {
   sex: 'm' | 'f';
@@ -20,19 +21,23 @@ const SEX_LABEL = { m: '남자', f: '여자' } as const;
 export function MannequinBuilder({
   initial,
   saving,
+  confirmed,
   message,
   onSave,
 }: {
   initial: Partial<BuilderBody> | null;
   saving: boolean;
+  /** 피팅룸에 쓸 마네킹으로 확정했는지 */
+  confirmed: boolean;
   message: { type: 'success' | 'error'; text: string } | null;
-  onSave: (body: BuilderBody) => void;
+  onSave: (body: BuilderBody, png: string) => void;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [body, setBody] = useState<BuilderBody | null>(null);
   const [ready, setReady] = useState(false);
   // 안쪽 화면 높이에 맞춰 늘려서 iframe 안에 스크롤이 생기지 않게 한다
   const [height, setHeight] = useState<number | null>(null);
+  const shot = useRef<((png: string | null) => void) | null>(null);
   const initialRef = useRef(initial);
   useEffect(() => {
     initialRef.current = initial;
@@ -50,6 +55,10 @@ export function MannequinBuilder({
           );
         }
       }
+      if (e.data?.type === 'ibeobom-snapshot-done') {
+        shot.current?.(typeof e.data.png === 'string' ? e.data.png : null);
+        shot.current = null;
+      }
       if (e.data?.type === 'ibeobom-body') {
         setBody(e.data.body as BuilderBody);
         if (typeof e.data.height === 'number') setHeight(e.data.height);
@@ -60,6 +69,24 @@ export function MannequinBuilder({
   }, []);
 
   const m = body?.measures;
+  // 바꾼 몸이 저장된 값과 다르면 다시 확정해야 피팅룸에 반영된다
+  const changed =
+    !!body &&
+    !!initial &&
+    (body.sex !== initial.sex ||
+      body.cm !== initial.cm ||
+      body.kg !== initial.kg ||
+      JSON.stringify(body.u ?? {}) !== JSON.stringify(initial.u ?? {}));
+
+  const confirm = async () => {
+    if (!body) return;
+    const png = await new Promise<string | null>((resolve) => {
+      shot.current = resolve;
+      frame.current?.contentWindow?.postMessage({ type: 'ibeobom-snapshot' }, window.location.origin);
+      setTimeout(() => resolve(null), 5000);
+    });
+    if (png) onSave(body, png);
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -96,6 +123,13 @@ export function MannequinBuilder({
           ) : (
             <p>왼쪽에서 성별, 키·몸무게, 체형을 정해 주세요.</p>
           )}
+          {!message && (
+            <p className={confirmed && !changed ? 'text-[#111111]' : 'font-semibold text-[#111111]'}>
+              {confirmed && !changed
+                ? '확정한 마네킹이에요. 피팅룸에서 이 몸에 장바구니 옷을 입혀 봐요.'
+                : '확정해야 피팅룸에서 이 마네킹에 옷을 입혀 볼 수 있어요.'}
+            </p>
+          )}
           {message && (
             <p className={message.type === 'success' ? 'text-[#111111]' : 'text-[#DC2626]'}>{message.text}</p>
           )}
@@ -110,10 +144,10 @@ export function MannequinBuilder({
           <button
             type="button"
             disabled={!body || saving}
-            onClick={() => body && onSave(body)}
+            onClick={() => void confirm()}
             className="h-10 rounded-lg bg-[#111111] px-5 text-sm font-semibold text-white hover:bg-[#2B2B2B] disabled:opacity-40"
           >
-            {saving ? '저장 중…' : '마네킹 저장하기'}
+            {saving ? '확정하는 중…' : '이 마네킹으로 확정'}
           </button>
         </div>
       </div>

@@ -20,6 +20,7 @@ interface BodyProfileResponse {
     weight: number;
     body_type: BodyType;
     detail_measurements: { waist_cm?: number; mannequin?: SavedMannequin } | null;
+    fitting_confirmed?: boolean;
   } | null;
 }
 
@@ -40,6 +41,7 @@ export default function BodyProfilePage() {
   // 지운 뒤에는 마네킹 화면을 새로 띄워 처음 몸으로 돌린다
   const [builderKey, setBuilderKey] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const apply = useCallback(async (res: Response, isCancelled?: () => boolean) => {
@@ -57,6 +59,7 @@ export default function BodyProfilePage() {
       if (isCancelled?.()) return;
       const p = data.profile;
       const mq = p?.detail_measurements?.mannequin;
+      setConfirmed(!!p?.fitting_confirmed);
       setInitial(
         p
           ? {
@@ -96,7 +99,7 @@ export default function BodyProfilePage() {
     };
   }, [load]);
 
-  const save = async (body: BuilderBody) => {
+  const save = async (body: BuilderBody, png: string) => {
     setSaving(true);
     setMessage(null);
     try {
@@ -118,8 +121,20 @@ export default function BodyProfilePage() {
         const err = (await res.json().catch(() => null)) as { error?: string } | null;
         throw new Error(err?.error ?? '저장에 실패했습니다.');
       }
+      // 체형을 저장하면 예전 확정이 풀린다. 지금 그림으로 다시 확정한다
+      setConfirmed(false);
+      const shot = await fetch('/api/fitting/mannequin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ png }),
+      });
+      if (!shot.ok) {
+        const err = (await shot.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(err?.error ?? '마네킹을 확정하지 못했어요.');
+      }
+      setConfirmed(true);
       setInitial({ sex: body.sex, cm: body.cm, kg: body.kg, u: body.u, bodyType: body.bodyType });
-      setMessage({ type: 'success', text: '내 마네킹을 저장했어요. 피팅룸이 이 몸에 가장 가까운 마네킹으로 시작해요.' });
+      setMessage({ type: 'success', text: '내 마네킹을 확정했어요. 이제 피팅룸에서 장바구니 옷을 이 몸에 입혀 볼 수 있어요.' });
     } catch (err) {
       setMessage({ type: 'error', text: err instanceof Error ? err.message : '저장에 실패했습니다.' });
     } finally {
@@ -180,11 +195,19 @@ export default function BodyProfilePage() {
 
       {status === 'ready' && (
         <>
-          <MannequinBuilder key={builderKey} initial={initial} saving={saving} message={message} onSave={save} />
+          <MannequinBuilder
+            key={builderKey}
+            initial={initial}
+            saving={saving}
+            confirmed={confirmed}
+            message={message}
+            onSave={save}
+          />
           <div className="mt-6">
             <DeleteMyData
               onDeleted={() => {
                 setInitial(null);
+                setConfirmed(false);
                 setMessage(null);
                 setBuilderKey((k) => k + 1);
               }}
