@@ -53,12 +53,13 @@
   .row > span:last-child { white-space: nowrap; color: #999; font-size: 11px; }
   .row { grid-template-columns: 48px 1fr 84px; }
   /* 넓은 화면: 마네킹은 그대로 보이고 왼쪽 설정만 스크롤된다 */
-  @media (min-width: 701px) {
-    .wrap { height: 680px; }
-    .wrap > div:first-child { height: 680px; box-sizing: border-box; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #e5e5e5 transparent; }
-    #view { height: 680px; }
-  }
-  @media (max-width: 700px) { .wrap { grid-template-columns: 1fr; gap: 16px; } .wrap > div:first-child { padding: 16px; } }
+  /* 넓은 화면: 왼쪽 설정은 스크롤 없이 다 보이고, 마네킹 칸은 왼쪽 높이에 맞춰 늘어난다 */
+  .wrap { align-items: stretch; }
+  h2 { margin: 16px 0 6px; }
+  .row { margin: 6px 0; }
+  #parts .row { margin: 5px 0; }
+  #view { height: auto; min-height: 640px; }
+  @media (max-width: 700px) { .wrap { grid-template-columns: 1fr; gap: 16px; } .wrap > div:first-child { padding: 16px; } #view { height: 480px; min-height: 0; } }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700&display=swap"></head>
 <body>
@@ -85,7 +86,7 @@
     <div class="seg hide" id="look"><button data-v="3d">3D</button><button data-v="ai">AI 마네킹</button></div>
     <h2>피부톤</h2>
     <div id="skin" class="sw"></div>
-    <label class="note" style="display:flex;align-items:center;gap:8px;margin-top:8px">직접 고르기 <input id="skinc" type="color" style="width:40px;height:24px;border:0;padding:0;background:none"></label>
+    <input id="skinc" type="color" class="hide">
     <p class="note longnote">몸 모양: 키·몸무게에서 가장 흔한 SMPL 몸 (실제 사람 스캔으로 만든 모델). 머리는 한국인 평균(키의 1/7.25), 다리는 키의 약 47%로 맞췄습니다. 여자는 가슴·허리·골반이 더 여자 몸매답게 기본으로 들어가 있습니다 (키·몸무게는 그대로). 세부 체형을 바꿔도 키는 그대로입니다.</p>
     <p class="note hide" id="perf"></p>
   </div>
@@ -146,7 +147,8 @@ const TYPES = {
 };
 for (const s of ['m', 'f']) SLX[s] = SLX[s].filter((x) => !x.missing);
 const STYLE_K = Number(new URLSearchParams(location.search).get('style') ?? 1); // 여자 기본 몸매 세기 (비교용으로 주소에 ?style=0)
-const SKIN = [['#f5dcc9', '밝은'], ['#ecc7a8', '약간 밝은'], ['#ddb08e', '중간'], ['#c8946f', '약간 어두운'], ['#a46d4b', '구릿빛'], ['#6f4632', '어두운']];
+// 실제 사람 피부색 다섯 가지 (밝은 쪽부터). 두 번째가 기본
+const SKIN = [['#f2d3be', '밝은'], ['#e3b898', '밝은 중간'], ['#c99572', '중간'], ['#a06a48', '어두운 중간'], ['#6b4430', '어두운']];
 const state = { sex: 'm', cm: 175, kg: 70, skin: SKIN[1][0], look: 'ai', p: {}, u: {} };
 
 // 키·몸무게 → 체형값: 5cm·5kg 간격 표를 이어서 읽는다
@@ -943,33 +945,37 @@ function aiDraw(A) {
   if (window.AIDBG === 1) for (let y = 1; y < AH - 1; y++) for (let x = 1; x < AW - 1; x++) { // 확인용: 지금 몸 부위 경계(빨강 팔, 파랑 나머지)
     const l = aiBuf[px(x, y)]; if (l && (aiBuf[px(x + 1, y)] !== l || aiBuf[px(x - 1, y)] !== l || aiBuf[px(x, y + 1)] !== l || aiBuf[px(x, y - 1)] !== l)) O.set(l === 80 || l === 120 ? [255, 0, 0, 255] : [0, 0, 255, 255], (y * AW + x) * 4);
   }
-  skinTone(O, aiBuf, BX0, BX1);
+  skinTone(O, aiBuf, BX0, BX1, A);
   aiCanvas.getContext('2d').putImageData(aiOut, 0, 0);
 }
-// 피부톤: AI 마네킹 사진의 살을 고른 색으로 칠한다. 밝기(명암)만 사진에서 가져온다.
-// 살인 곳은 지금 몸 부위 그림(aiBuf)으로 정한다. 예전엔 픽셀마다 '따뜻한 색인지'로 골랐더니
-// 사진의 잔잔한 점까지 칠하는 정도가 흔들려 점무늬가 생기고, 덜 따뜻한 하이라이트는 원래 색으로 남아 얼룩졌다.
-// 몸 부위 그림 바깥(가장자리 1~2px, 사진 손가락)만 따뜻한 정도로 섞는다
-const SKIN_BASE = '#ecc7a8';
-function skinTone(O, lab, x0, x1) { // 몸이 있는 가로 범위(x0~x1)만 본다
-  if (state.skin.toLowerCase() === SKIN_BASE) return; // 기본색이면 사진 그대로
+// 피부톤: AI 마네킹 사진의 살을 고른 색으로 칠한다. 사진에서는 밝기(명암)만 가져온다.
+// - 몸 안쪽(지금 몸 부위 그림에서 2px 안쪽)은 모두 살로 본다. 픽셀 색으로 고르면 사진의 잔점 때문에 점무늬·얼룩이 생겼다
+// - 가장자리는 배경과 얼마나 섞였는지(살색 정도)를 알파로 써서 배경과 부드럽게 섞는다. 부위 그림 경계로 자르면 계단처럼 각지고 진한 테가 생겼다
+// - 실제 살처럼: 그림자는 붉은 기를 남기며 어두워지고(파랑이 더 빨리 준다), 밝은 곳은 살짝 하얗게 윤이 난다
+function skinTone(O, lab, x0, x1, A) {
   const hx = parseInt(state.skin.slice(1), 16), S = [hx >> 16 & 255, hx >> 8 & 255, hx & 255];
-  const L = (i) => 0.299 * O[i] + 0.587 * O[i + 1] + 0.114 * O[i + 2];
-  const inBody = (x, y) => lab[((AH - 1 - y) * AW + x) * 4] > 0;
-  // 사진 살의 평균 밝기 → 고른 색이 되도록 (몸 안쪽만 듬성듬성 재기)
-  let sum = 0, n = 0;
-  for (let y = 0; y < AH; y += 6) for (let x = x0; x < x1; x += 6) if (inBody(x, y)) { sum += L((y * AW + x) * 4); n++; }
-  if (!n) return; const k = 1 / (sum / n);
-  for (let y = 0; y < AH; y++) {
-    const lr = (AH - 1 - y) * AW * 4;
-    for (let x = x0; x < x1; x++) {
-      const i = (y * AW + x) * 4, r = O[i], g = O[i + 1], b = O[i + 2];
-      let w = 1;
-      if (!lab[lr + x * 4]) { w = (r - b - 12) / 28; if (w <= 0) continue; if (w > 1) w = 1; }
-      const t = (0.299 * r + 0.587 * g + 0.114 * b) * k; // 1이면 살 평균 밝기
-      const v0 = S[0] * t, v1 = S[1] * t, v2 = S[2] * t;
-      O[i] = r + ((v0 > 255 ? 255 : v0) - r) * w; O[i + 1] = g + ((v1 > 255 ? 255 : v1) - g) * w; O[i + 2] = b + ((v2 > 255 ? 255 : v2) - b) * w;
-    }
+  const G = [0.85, 1, 1.2], bg = A.bgc, bgL = 0.299 * bg[0] + 0.587 * bg[1] + 0.114 * bg[2], bgRB = bg[0] - bg[2];
+  const W4 = AW * 4, inL = (x, y) => lab[((AH - 1 - y) * AW + x) * 4] > 0;
+  const inside = (x, y) => inL(x, y) && inL(x - 2, y) && inL(x + 2, y) && inL(x, y - 2) && inL(x, y + 2);
+  const near = (x, y) => inL(x, y) || inL(x - 5, y) || inL(x + 5, y) || inL(x, y - 5) || inL(x, y + 5) || inL(x - 3, y - 3) || inL(x + 3, y - 3) || inL(x - 3, y + 3) || inL(x + 3, y + 3); // 몸 둘레 5px 안 (바닥 그림자 같은 곳은 건드리지 않게)
+  // 사진 살의 평균 밝기와 살색 정도 (몸 안쪽만 듬성듬성)
+  let sL = 0, sRB = 0, n = 0;
+  for (let y = 4; y < AH - 4; y += 6) for (let x = x0 + 2; x < x1 - 2; x += 6) if (inside(x, y)) { const i = (y * AW + x) * 4; sL += 0.299 * O[i] + 0.587 * O[i + 1] + 0.114 * O[i + 2]; sRB += O[i] - O[i + 2]; n++; }
+  if (!n) return;
+  const k = n / sL, rbFull = Math.max(10, (sRB / n - bgRB) * 0.7);
+  const v = new Float32Array(3);
+  const tone = (t) => { // 살 평균 밝기를 1로 본 밝기 t → 색
+    const sh = t > 1 ? Math.min(0.25, (t - 1) * 0.35) : 0;
+    for (let c = 0; c < 3; c++) { let x = S[c] * Math.pow(t, t < 1 ? G[c] : 1); x += (255 - x) * sh; v[c] = x > 255 ? 255 : x; }
+  };
+  for (let y = 5; y < AH - 5; y++) for (let x = Math.max(5, x0); x < Math.min(AW - 5, x1); x++) {
+    const i = (y * AW + x) * 4, r = O[i], g = O[i + 1], b = O[i + 2], L = 0.299 * r + 0.587 * g + 0.114 * b;
+    if (inside(x, y)) { tone(L * k); O[i] = v[0]; O[i + 1] = v[1]; O[i + 2] = v[2]; continue; }
+    if (!near(x, y)) continue;
+    let a = (r - b - bgRB - 3) / rbFull; if (a <= 0) continue; if (a > 1) a = 1;
+    const Ls = Math.max(0, (L - (1 - a) * bgL) / a); // 배경을 뺀 살 밝기
+    tone(Ls * k);
+    for (let c = 0; c < 3; c++) O[i + c] = v[c] * a + bg[c] * (1 - a);
   }
 }
 const ringMean = (pos, idx) => { const c = [0, 0, 0]; for (const i of idx) for (let k = 0; k < 3; k++) c[k] += pos[i * 3 + k]; return c.map((x) => x / idx.length); };
@@ -977,6 +983,7 @@ const mesh = new THREE.Mesh(geo, mats.skin); scene.add(mesh);
 const floor = new THREE.Mesh(new THREE.CircleGeometry(0.5, 48), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.06 })); floor.rotation.x = -Math.PI / 2; floor.scale.set(1, 0.35, 1); scene.add(floor);
 function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h); const half = 1.05, a = w / h; Object.assign(cam, { left: -half * a, right: half * a, top: half, bottom: -half }); cam.updateProjectionMatrix(); }
 addEventListener('resize', () => { resize(); draw(); }); resize();
+let started = false; new ResizeObserver(() => { resize(); if (started) redraw(); }).observe(view);
 
 // 키 범위는 성별마다, 몸무게는 그 키에서 BMI 16~35인 범위만 고를 수 있다 (말이 안 되는 조합은 몸도 사진도 어색해진다)
 const HR = { m: [150, 200], f: [140, 190] }, BMI_R = [16, 35];
@@ -1122,7 +1129,10 @@ addEventListener('message', (e) => {
   const b = e.data.body || {};
   const sex = b.sex === 'f' ? 'f' : 'm';
   if (sex !== state.sex) { state.sex = sex; buildSliders(); }
-  if (/^#[0-9a-f]{6}$/i.test(b.skin || '')) { state.skin = b.skin; document.getElementById('skinc').value = b.skin; }
+  if (/^#[0-9a-f]{6}$/i.test(b.skin || '')) { // 다섯 가지 중 가장 가까운 색으로 (예전에 고른 색이 목록에 없을 수 있다)
+    const rgb = (h) => { const v = parseInt(h.slice(1), 16); return [v >> 16 & 255, v >> 8 & 255, v & 255]; }, t = rgb(b.skin);
+    state.skin = SKIN.map(([c]) => c).reduce((best, c) => { const d = (q) => rgb(q).reduce((s, x, i) => s + (x - t[i]) ** 2, 0); return d(c) < d(best) ? c : best; });
+  }
   if (b.cm) setCm(Number(b.cm)); if (b.kg) setKg(Number(b.kg));
   rows.forEach((r) => r.set(Number(b.u?.[r.key]) || 0)); markType(b.bodyType || (Object.values(b.u || {}).some(Number) ? null : '보통')); redraw();
 });
@@ -1143,7 +1153,7 @@ addEventListener('message', (e) => {
   a.querySelector('input').onchange = (e) => { aiFitOn = e.target.checked; redraw(); };
   box.append(a);
 }
-draw();
+draw(); started = true;
 loadAI(state.sex === 'm' ? 'f' : 'm').then(() => redraw()); // 다른 성별 사진은 뒤에서
 if (parent !== window) parent.postMessage({ type: 'ibeobom-ready' }, location.origin);
 </script>
