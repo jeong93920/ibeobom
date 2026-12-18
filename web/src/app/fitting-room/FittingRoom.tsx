@@ -6,6 +6,7 @@ import { makeBody, type BodyInput } from '@ibeobom/fitting';
 import { FittingStage, type StageLayer } from '@/components/fitting/FittingStage';
 import { GarmentCard } from '@/components/fitting/GarmentCard';
 import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
 import { StateView } from '@/components/ui/StateView';
 import { cutPhoto, preparePhoto, type PhotoState } from '@/lib/fitting/garment-image';
 import {
@@ -281,13 +282,13 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
   ];
 
   return (
-    <div className="md:grid md:grid-cols-2 md:items-start md:gap-8">
+    <div className="md:grid md:grid-cols-[1.15fr_1fr] md:items-start md:gap-10">
       {/* 좁은 화면에서는 마네킹이 위에 붙어 있고 옷 목록만 넘어간다 */}
       <section className="sticky top-[var(--site-nav-height,0px)] z-10 -mx-4 bg-white px-4 pb-3 md:mx-0 md:px-0">
-        <div className="relative h-[44svh] min-h-64 rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-3 md:h-[calc(100svh-var(--site-nav-height,0px)-9rem)]">
+        <div className="relative h-[44svh] min-h-64 rounded-[28px] bg-[#EFEFEF] p-3 md:h-[calc(100svh-var(--site-nav-height,0px)-12rem)] md:min-h-[520px]">
           <FittingStage body={body} worn={worn} />
           {preparing && (
-            <p className="absolute left-3 top-3 rounded-full bg-white px-2.5 py-1 text-xs text-[#666666]">
+            <p className="absolute left-4 top-4 rounded-full bg-white px-3 py-1 text-xs text-[#666666]">
               옷 준비 중…
             </p>
           )}
@@ -295,7 +296,7 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
             <Button
               size="sm"
               variant="outline"
-              className="absolute bottom-3 right-3"
+              className="absolute bottom-4 right-4"
               onClick={() => setWornIds([])}
             >
               모두 벗기
@@ -306,7 +307,7 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
 
       <section>
         {!room.body && (
-          <p className="mb-3 rounded-lg bg-[#F5F5F5] p-3 text-xs leading-5 text-[#666666]">
+          <p className="mb-4 rounded-2xl bg-[#F5F5F5] px-4 py-3 text-sm leading-6 text-[#666666]">
             지금은 키 170cm 기본 마네킹이에요.{' '}
             <Link href="/body-profile" className="font-semibold text-[#111111] underline underline-offset-2">
               내 체형 넣기
@@ -314,15 +315,22 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
           </p>
         )}
 
-        <div role="group" aria-label="옷 목록 고르기" className="mb-3 flex gap-1.5">
+        <div className="mb-4 flex items-center gap-2 text-[#111111]">
+          <Icon name="hanger" size={20} />
+          <h2 className="text-lg font-semibold">옷걸이</h2>
+          <span className="text-sm text-[#999999]">누르면 입혀요</span>
+        </div>
+        <div aria-hidden="true" className="mb-4 h-1.5 rounded-full bg-[#1A1A1A]" />
+
+        <div role="group" aria-label="옷 목록 고르기" className="mb-4 flex gap-1.5">
           {tabs.map(({ key, label }) => (
             <button
               key={key}
               type="button"
               aria-pressed={tab === key}
               onClick={() => setTab(key)}
-              className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
-                tab === key ? 'bg-[#111111] text-white' : 'bg-[#F5F5F5] text-[#666666] hover:bg-[#E5E5E5]'
+              className={`h-9 rounded-full px-4 text-sm ${
+                tab === key ? 'bg-[#111111] font-semibold text-white' : 'bg-[#F2F2F2] text-[#666666] hover:text-[#111111]'
               }`}
             >
               {label}
@@ -335,7 +343,7 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
         </p>
 
         {shown.length > 0 ? (
-          <ul className="flex flex-col gap-2">
+          <ul className="flex flex-col gap-2.5">
             {shown.map((item) => (
               <GarmentCard
                 key={item.id}
