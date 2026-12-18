@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { sharedText } from '../../../../server/parser/paste.ts';
+import { addPathFor, sharedText } from '../../../../server/parser/paste.ts';
 import PasteForm from './PasteForm';
 
 function first(v: string | string[] | undefined): string | undefined {
@@ -34,8 +34,10 @@ async function AddContent({ searchParams }: PageProps<'/add'>) {
     return (
       <main className="mx-auto flex min-h-[calc(100svh-var(--site-nav-height))] max-w-lg flex-col items-center justify-center gap-3 p-6 text-center">
         <h1 className="text-lg font-semibold">로그인이 필요해요</h1>
-        <p className="text-sm text-gray-500">로그인한 뒤 다시 공유하거나 붙여넣어 주세요.</p>
-        <Link href="/" className="text-sm text-gray-500 underline">
+        <p className="text-sm text-gray-500">
+          {initialText ? '로그인하면 공유한 링크로 바로 돌아와요.' : '로그인하면 링크로 옷을 담을 수 있어요.'}
+        </p>
+        <Link href={`/?next=${encodeURIComponent(addPathFor(initialText))}`} className="text-sm text-gray-500 underline">
           로그인하러 가기
         </Link>
       </main>
