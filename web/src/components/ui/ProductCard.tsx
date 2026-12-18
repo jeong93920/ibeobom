@@ -38,7 +38,7 @@ export function ProductCard({
 }: ProductCardProps) {
   return (
     <article className="flex min-w-0 flex-col">
-      <div className="relative aspect-square overflow-hidden rounded-[20px] bg-[#F2F2F2]">
+      <div className="relative aspect-square overflow-hidden bg-[#F2F2F2]">
         {imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={imageUrl} alt={name} className="h-full w-full object-cover mix-blend-multiply" loading="lazy" />
@@ -62,7 +62,7 @@ export function ProductCard({
         )}
 
         {tag && (
-          <span className="absolute right-3 top-3 rounded-full bg-white px-3 py-1 text-[11px] font-medium text-[#111111]">
+          <span className="absolute right-3 top-3 bg-white px-3 py-1 text-[11px] font-medium text-[#111111]">
             {tag}
           </span>
         )}

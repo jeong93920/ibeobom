@@ -270,13 +270,13 @@ export default function CartPage() {
         <div className="flex items-center gap-2">
           <Link
             href="/add"
-            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#E5E5E5] px-4 text-sm font-medium text-[#111111] hover:bg-[#F5F5F5]"
+            className="inline-flex h-10 items-center gap-1.5 border border-[#E5E5E5] px-4 text-sm font-medium text-[#111111] hover:bg-[#F5F5F5]"
           >
             <Icon name="plus" size={16} /> 링크로 담기
           </Link>
           <Link
             href="/closet"
-            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#E5E5E5] px-4 text-sm font-medium text-[#111111] hover:bg-[#F5F5F5]"
+            className="inline-flex h-10 items-center gap-1.5 border border-[#E5E5E5] px-4 text-sm font-medium text-[#111111] hover:bg-[#F5F5F5]"
           >
             <Icon name="hanger" size={16} /> 내 옷장
           </Link>
@@ -285,7 +285,7 @@ export default function CartPage() {
 
       <div role="status">
         {movedName && (
-          <p className="mb-6 rounded-full bg-[#F2F2F2] px-5 py-3 text-sm text-[#111111]">
+          <p className="mb-6 bg-[#F2F2F2] px-5 py-3 text-sm text-[#111111]">
             옷장으로 옮겼어요: {movedName}{' '}
             <Link href="/closet" className="font-semibold underline underline-offset-2">
               내 옷장 보기
@@ -306,7 +306,7 @@ export default function CartPage() {
           extra={
             <Link
               href="/?next=%2Fcart"
-              className="inline-flex h-10 items-center justify-center rounded-full bg-[#111111] px-5 text-sm font-semibold text-white hover:bg-[#333333]"
+              className="inline-flex h-10 items-center justify-center bg-[#111111] px-5 text-sm font-semibold text-white hover:bg-[#333333]"
             >
               로그인하러 가기
             </Link>
@@ -332,7 +332,7 @@ export default function CartPage() {
           extra={
             <Link
               href="/add"
-              className="inline-flex h-10 items-center justify-center rounded-full bg-[#111111] px-5 text-sm font-semibold text-white hover:bg-[#333333]"
+              className="inline-flex h-10 items-center justify-center bg-[#111111] px-5 text-sm font-semibold text-white hover:bg-[#333333]"
             >
               링크로 담기
             </Link>
@@ -403,7 +403,7 @@ export default function CartPage() {
                           <Link
                             href={`/cart/${item.id}/fix?back=/cart`}
                             title={`보완 필요: ${missingText}`}
-                            className="flex h-8 items-center justify-center rounded-full bg-white/95 text-xs font-semibold text-[#DC2626] hover:bg-white"
+                            className="flex h-8 items-center justify-center bg-white/95 text-xs font-semibold text-[#DC2626] hover:bg-white"
                           >
                             정보 채우기 ({needsFix.length})
                           </Link>
@@ -419,7 +419,7 @@ export default function CartPage() {
                             value={item.selected_size}
                             disabled={isBusy || sizeOptions.length === 0}
                             onChange={(e) => void handleSizeChange(item.id, e.target.value)}
-                            className="h-8 min-w-0 rounded-full border border-[#E5E5E5] bg-white px-3 text-xs font-medium text-[#111111] disabled:opacity-50"
+                            className="h-8 min-w-0 border border-[#E5E5E5] bg-white px-3 text-xs font-medium text-[#111111] disabled:opacity-50"
                           >
                             {sizeOptions.length === 0 ? (
                               <option value="">사이즈 없음</option>
@@ -461,13 +461,13 @@ export default function CartPage() {
                             type="button"
                             disabled={isBusy}
                             onClick={() => void handleBought(item.id, effective.name)}
-                            className="h-9 flex-1 rounded-full border border-[#E5E5E5] text-xs font-semibold text-[#111111] hover:bg-[#F5F5F5] disabled:opacity-50"
+                            className="h-9 flex-1 border border-[#E5E5E5] text-xs font-semibold text-[#111111] hover:bg-[#F5F5F5] disabled:opacity-50"
                           >
                             샀어요
                           </button>
                           <Link
                             href={`/fitting-room?items=${encodeURIComponent(item.id)}`}
-                            className="inline-flex h-9 flex-1 items-center justify-center rounded-full bg-[#111111] text-xs font-semibold text-white hover:bg-[#333333]"
+                            className="inline-flex h-9 flex-1 items-center justify-center bg-[#111111] text-xs font-semibold text-white hover:bg-[#333333]"
                           >
                             입어보기
                           </Link>
@@ -491,7 +491,7 @@ export default function CartPage() {
             </div>
             <Link
               href={fittingRoomHref}
-              className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-white px-5 text-sm font-semibold text-[#111111] hover:bg-[#EEEEEE]"
+              className="inline-flex h-11 shrink-0 items-center gap-1.5 bg-white px-5 text-sm font-semibold text-[#111111] hover:bg-[#EEEEEE]"
             >
               {selectedItems.length}벌 입어보기 <Icon name="arrowRight" size={16} />
             </Link>
@@ -522,7 +522,7 @@ function FilterList<T extends string>({
               onClick={() => onChange(tab.key)}
               aria-pressed={active}
               className={[
-                'flex h-9 w-full items-center justify-between gap-3 rounded-full px-4 text-sm transition-colors md:rounded-lg md:px-3',
+                'flex h-9 w-full items-center justify-between gap-3 px-4 text-sm transition-colors md:rounded-lg md:px-3',
                 active
                   ? 'bg-[#111111] font-semibold text-white md:bg-[#F2F2F2] md:text-[#111111]'
                   : 'bg-[#F2F2F2] text-[#666666] hover:text-[#111111] md:bg-transparent',

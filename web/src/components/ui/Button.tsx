@@ -20,9 +20,9 @@ const VARIANT_STYLES: Record<ButtonVariant, string> = {
 };
 
 const SIZE_STYLES: Record<ButtonSize, string> = {
-  sm: 'h-8 px-3.5 text-xs rounded-full',
-  md: 'h-10 px-5 text-sm rounded-full',
-  lg: 'h-12 px-6 text-base rounded-full',
+  sm: 'h-8 px-3.5 text-xs',
+  md: 'h-10 px-5 text-sm',
+  lg: 'h-12 px-6 text-base',
 };
 
 export function Button({

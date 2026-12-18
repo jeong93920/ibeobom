@@ -285,10 +285,10 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
     <div className="md:grid md:grid-cols-[1.15fr_1fr] md:items-start md:gap-10">
       {/* 좁은 화면에서는 마네킹이 위에 붙어 있고 옷 목록만 넘어간다 */}
       <section className="sticky top-[var(--site-nav-height,0px)] z-10 -mx-4 bg-white px-4 pb-3 md:mx-0 md:px-0">
-        <div className="relative h-[44svh] min-h-64 rounded-[28px] bg-[#EFEFEF] p-3 md:h-[calc(100svh-var(--site-nav-height,0px)-12rem)] md:min-h-[520px]">
+        <div className="relative h-[44svh] min-h-64 bg-[#EFEFEF] p-3 md:h-[calc(100svh-var(--site-nav-height,0px)-12rem)] md:min-h-[520px]">
           <FittingStage body={body} worn={worn} />
           {preparing && (
-            <p className="absolute left-4 top-4 rounded-full bg-white px-3 py-1 text-xs text-[#666666]">
+            <p className="absolute left-4 top-4 bg-white px-3 py-1 text-xs text-[#666666]">
               옷 준비 중…
             </p>
           )}
@@ -329,7 +329,7 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
               type="button"
               aria-pressed={tab === key}
               onClick={() => setTab(key)}
-              className={`h-9 rounded-full px-4 text-sm ${
+              className={`h-9 px-4 text-sm ${
                 tab === key ? 'bg-[#111111] font-semibold text-white' : 'bg-[#F2F2F2] text-[#666666] hover:text-[#111111]'
               }`}
             >

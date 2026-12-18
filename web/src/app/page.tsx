@@ -76,7 +76,7 @@ export default function HomePage() {
 
   return (
     <main className="mx-auto w-full max-w-6xl px-3 pt-4 sm:px-6">
-      <section className="relative h-[420px] overflow-hidden rounded-[28px] bg-[#D6D6D6] sm:h-[540px]">
+      <section className="relative h-[420px] overflow-hidden bg-[#D6D6D6] sm:h-[540px]">
         <HeroMannequins />
         <p
           aria-hidden="true"
@@ -92,7 +92,7 @@ export default function HomePage() {
           <p className="mt-1 text-sm text-[#777777]">장바구니 옷을 내 체형 마네킹에 실제 치수대로</p>
         </div>
         {user ? (
-          <form onSubmit={handleAdd} className="flex w-full items-center gap-2 rounded-full border border-[#E5E5E5] bg-white py-1.5 pl-4 pr-1.5 md:w-[420px]">
+          <form onSubmit={handleAdd} className="flex w-full items-center gap-2 border border-[#E5E5E5] bg-white py-1.5 pl-4 pr-1.5 md:w-[420px]">
             <Icon name="link" size={16} className="shrink-0 text-[#999999]" />
             <input
               value={link}
@@ -101,7 +101,7 @@ export default function HomePage() {
               aria-label="상품 링크"
               className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-[#AAAAAA]"
             />
-            <button type="submit" className="h-9 shrink-0 rounded-full bg-[#111111] px-5 text-sm font-semibold text-white hover:bg-[#333333]">
+            <button type="submit" className="h-9 shrink-0 bg-[#111111] px-5 text-sm font-semibold text-white hover:bg-[#333333]">
               담기
             </button>
           </form>
@@ -109,7 +109,7 @@ export default function HomePage() {
           <button
             type="button"
             onClick={handleGoogleLogin}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#111111] px-6 text-sm font-semibold text-white hover:bg-[#333333]"
+            className="inline-flex h-11 items-center justify-center gap-2 bg-[#111111] px-6 text-sm font-semibold text-white hover:bg-[#333333]"
           >
             Google로 시작하기
             <Icon name="arrowRight" size={16} />
@@ -127,8 +127,8 @@ export default function HomePage() {
         <div className="mt-6 grid gap-5 md:grid-cols-3">
           {STEPS.map((step) => (
             <article key={step.no} className="flex flex-col">
-              <div className="relative flex aspect-[16/8] items-center md:aspect-[16/10] justify-center rounded-[20px] bg-[#F2F2F2]">
-                <span className="absolute right-3 top-3 rounded-full bg-white px-3 py-1 text-[11px] font-medium text-[#111111]">
+              <div className="relative flex aspect-[16/8] items-center md:aspect-[16/10] justify-center bg-[#F2F2F2]">
+                <span className="absolute right-3 top-3 bg-white px-3 py-1 text-[11px] font-medium text-[#111111]">
                   {step.tag}
                 </span>
                 <span className="absolute left-4 top-3 text-sm font-semibold text-[#BBBBBB]">{step.no}</span>
@@ -140,7 +140,7 @@ export default function HomePage() {
               <p className="mt-1 flex-1 text-sm leading-6 text-[#777777]">{step.body}</p>
               <Link
                 href={step.href}
-                className="mt-4 inline-flex h-10 items-center justify-center rounded-full bg-[#111111] text-sm font-semibold text-white hover:bg-[#333333]"
+                className="mt-4 inline-flex h-10 items-center justify-center bg-[#111111] text-sm font-semibold text-white hover:bg-[#333333]"
               >
                 {step.cta}
               </Link>
@@ -149,7 +149,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="mt-16 flex flex-col gap-6 rounded-[20px] bg-[#1A1A1A] px-6 py-9 text-white sm:px-10 md:flex-row md:items-end md:justify-between">
+      <section className="mt-16 flex flex-col gap-6 bg-[#1A1A1A] px-6 py-9 text-white sm:px-10 md:flex-row md:items-end md:justify-between">
         <h2 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
           보던 쇼핑몰에서
           <br />
@@ -164,7 +164,7 @@ export default function HomePage() {
             href={EXTENSION_GUIDE}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-[#111111] hover:bg-[#EEEEEE]"
+            className="mt-4 inline-flex h-10 items-center gap-2 bg-white px-5 text-sm font-semibold text-[#111111] hover:bg-[#EEEEEE]"
           >
             설치 방법 보기 <Icon name="arrowUpRight" size={16} />
           </a>

@@ -19,7 +19,7 @@ export function StateView({
   extra,
 }: StateViewProps) {
   return (
-    <div className="flex min-h-[240px] w-full flex-col items-center justify-center gap-3 rounded-[20px] bg-[#F5F5F5] p-8 text-center">
+    <div className="flex min-h-[240px] w-full flex-col items-center justify-center gap-3 bg-[#F5F5F5] p-8 text-center">
       {type === 'loading' && (
         <span
           aria-label="로딩 중"

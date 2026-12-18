@@ -43,7 +43,7 @@ export function GarmentCard({
   const thumbnail = ready ? photo.photo.src : (item.pickedImage ?? item.images[0]);
 
   return (
-    <li className={`rounded-[20px] p-3 transition-colors ${worn ? 'bg-white ring-2 ring-[#111111]' : 'bg-[#F5F5F5] hover:bg-[#EFEFEF]'}`}>
+    <li className={` p-3 transition-colors ${worn ? 'bg-white ring-2 ring-[#111111]' : 'bg-[#F5F5F5] hover:bg-[#EFEFEF]'}`}>
       <button
         type="button"
         onClick={onToggle}

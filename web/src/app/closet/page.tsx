@@ -118,7 +118,7 @@ export default function ClosetPage() {
         <div className="flex items-center gap-2">
           <Link
             href="/cart"
-            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#E5E5E5] px-4 text-sm font-medium text-[#111111] hover:bg-[#F5F5F5]"
+            className="inline-flex h-10 items-center gap-1.5 border border-[#E5E5E5] px-4 text-sm font-medium text-[#111111] hover:bg-[#F5F5F5]"
           >
             <Icon name="bag" size={16} /> 장바구니
           </Link>
@@ -129,7 +129,7 @@ export default function ClosetPage() {
                 setMessage('');
                 setAdding(true);
               }}
-              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#111111] px-4 text-sm font-semibold text-white hover:bg-[#333333]"
+              className="inline-flex h-10 items-center gap-1.5 bg-[#111111] px-4 text-sm font-semibold text-white hover:bg-[#333333]"
             >
               <Icon name="plus" size={16} /> 내 옷 사진 등록
             </button>
@@ -174,7 +174,7 @@ export default function ClosetPage() {
       {status === 'ready' && (
         <>
           {adding && (
-            <div className="mb-8 rounded-[20px] bg-[#F5F5F5] p-5">
+            <div className="mb-8 bg-[#F5F5F5] p-5">
               <AddClothes
                 onCancel={() => setAdding(false)}
                 onAdded={() => {
@@ -190,13 +190,13 @@ export default function ClosetPage() {
 
           <p
             role="status"
-            className="mb-6 rounded-full bg-[#F2F2F2] px-5 py-3 text-sm text-[#111111] empty:hidden"
+            className="mb-6 bg-[#F2F2F2] px-5 py-3 text-sm text-[#111111] empty:hidden"
           >
             {message}
           </p>
           <p
             role="alert"
-            className="mb-6 rounded-full bg-red-50 px-5 py-3 text-sm font-medium text-[#DC2626] empty:hidden"
+            className="mb-6 bg-red-50 px-5 py-3 text-sm font-medium text-[#DC2626] empty:hidden"
           >
             {error}
           </p>
@@ -217,7 +217,7 @@ export default function ClosetPage() {
                     aria-pressed={filter === key}
                     onClick={() => setFilter(key)}
                     className={[
-                      'h-9 shrink-0 rounded-full px-4 text-sm transition-colors',
+                      'h-9 shrink-0 px-4 text-sm transition-colors',
                       filter === key
                         ? 'bg-[#111111] font-semibold text-white'
                         : 'bg-[#F2F2F2] text-[#666666] hover:text-[#111111]',
@@ -238,8 +238,8 @@ export default function ClosetPage() {
                     key={item.id}
                     className="flex min-w-0 flex-col"
                   >
-                    <div className="relative aspect-square overflow-hidden rounded-[20px] bg-[#F2F2F2]">
-                      <span className="absolute right-3 top-3 z-10 rounded-full bg-white px-3 py-1 text-[11px] font-medium text-[#111111]">
+                    <div className="relative aspect-square overflow-hidden bg-[#F2F2F2]">
+                      <span className="absolute right-3 top-3 z-10 bg-white px-3 py-1 text-[11px] font-medium text-[#111111]">
                         {(CATEGORY_LABELS as Record<string, string>)[item.category] ?? '기타'}
                       </span>
                       {item.image_url ? (
@@ -305,7 +305,7 @@ export default function ClosetPage() {
                           <>
                             <Link
                               href={`/fitting-room?items=${encodeURIComponent(item.id)}`}
-                              className="inline-flex h-8 items-center rounded-full bg-[#111111] px-3.5 text-xs font-semibold text-white hover:bg-[#333333]"
+                              className="inline-flex h-8 items-center bg-[#111111] px-3.5 text-xs font-semibold text-white hover:bg-[#333333]"
                             >
                               입어보기
                             </Link>
