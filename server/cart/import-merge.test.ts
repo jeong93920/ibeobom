@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findSameCartItem, findSizelessCartItem, keepExistingProduct } from './import-merge.ts';
+import { fillSizeChange, findSameCartItem, findSizelessCartItem, keepExistingProduct } from './import-merge.ts';
 
 const ready = { info_status: 'ready' as const };
 const pending = { info_status: 'pending' as const };
@@ -49,6 +49,18 @@ test('사이즈를 골라 다시 담으면 사이즈 없이 담긴 항목을 채
   // 사이즈 빈 항목이 없거나 이번에도 사이즈가 없으면 채울 것이 없다
   assert.equal(findSizelessCartItem(rows, 'L'), null);
   assert.equal(findSizelessCartItem([...rows, blank], ''), null);
+});
+
+test('사이즈를 채울 때 사이즈 없이 넣어 둔 직접 실측도 그 사이즈에 묶는다', () => {
+  const measurements = [{ name: '총장', value: 70 }];
+  assert.deepEqual(fillSizeChange({ measurements, measurementsSize: '' }, 'L'), {
+    selected_size: 'L',
+    overrides: { measurements, measurementsSize: 'L' },
+  });
+  // 직접 넣은 실측이 없거나 이미 다른 사이즈에 묶여 있으면 사이즈만 바꾼다
+  assert.deepEqual(fillSizeChange({}, 'L'), { selected_size: 'L' });
+  assert.deepEqual(fillSizeChange(null, 'L'), { selected_size: 'L' });
+  assert.deepEqual(fillSizeChange({ measurements, measurementsSize: 'M' }, 'L'), { selected_size: 'L' });
 });
 
 test('사이즈 없는 항목이 이미 있으면 그것을 고른다', () => {

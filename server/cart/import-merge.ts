@@ -1,5 +1,6 @@
 import type { ImportSource } from '../parser/import.ts';
 import { sameSize } from '../../shared/effective-item.ts';
+import type { CartItemOverrides } from '../../shared/types.ts';
 
 // 담기(POST /api/products/import)에서 이미 있는 상품·장바구니 항목과 새로 읽은 정보를 합치는 규칙.
 
@@ -47,6 +48,18 @@ export function findSameCartItem<T extends CartRow>(rows: T[], selectedSize: str
  * 사이즈를 골라 담았는데 같은 상품이 사이즈 없이 담겨 있으면, 새로 넣지 않고 그 항목의 사이즈를 채운다.
  * 사이즈를 못 읽어 빈 채로 담긴 뒤 다시 담으면 같은 옷이 두 줄이 되던 문제 (12/18 29CM 리허설)
  */
+/**
+ * 사이즈 없이 담긴 항목의 사이즈를 채울 때 바꿀 값.
+ * 그 사이 직접 넣은 실측은 "사이즈 없음"에 묶여 있어서, 채우는 사이즈에 같이 묶어야 계속 보인다.
+ */
+export function fillSizeChange(
+  overrides: CartItemOverrides | null | undefined,
+  size: string,
+): { selected_size: string; overrides?: CartItemOverrides } {
+  if (!overrides?.measurements?.length || (overrides.measurementsSize ?? '').trim() !== '') return { selected_size: size };
+  return { selected_size: size, overrides: { ...overrides, measurementsSize: size } };
+}
+
 export function findSizelessCartItem<T extends CartRow>(rows: T[], selectedSize: string): T | null {
   if (selectedSize.trim() === '') return null;
   return (
