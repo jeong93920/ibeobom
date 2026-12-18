@@ -32,7 +32,7 @@ const COST = /3-pro/.test(MODEL) ? 195 : /3\.1-flash/.test(MODEL) ? 97 : 55;
 let prompt = readFileSync(join(HERE, 'prompts', PV + '.txt'), 'utf8').replace('{desc}', G.desc).replace('{details}', G.details);
 const PRO = /3-pro/.test(MODEL);   // pro는 9:16을 768x1376으로 돌려준다: 아래를 늘린 입력을 보내고 결과 위 1344줄만 쓴다
 if (FILL) {
-  const h = JSON.parse(execFileSync(PY, [join(HERE, 'fill.py'), run, G.color.join(',')], { cwd: HERE, encoding: 'utf8' }).trim().split('\n').pop());
+  const h = JSON.parse(execFileSync(PY, [join(HERE, 'fill.py'), run, G.color.join(',')], { cwd: HERE, encoding: 'utf8', env: { ...process.env, FILL_FLAT: job.kind === 'pants' ? '0' : '1' } }).trim().split('\n').pop());
   prompt = prompt.replace('{waist}', h.waist || '').replace('{hem}', h.hem).replace('{hem_top}', h.hem);
 }
 if (process.argv.includes('--show-prompt')) { console.log(prompt); process.exit(0); }

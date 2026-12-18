@@ -16,8 +16,16 @@ body = np.asarray(Image.open(os.path.join(run, 'body.png')), np.float32) / 255
 # 음영: 몸 위는 초록 마네킹의 밝기를 조금 살리고(입체감), 몸 밖은 평평하게
 lum = gin @ np.array([0.299, 0.587, 0.114], np.float32); ref = np.median(lum[body > 0.9])
 # 음영을 세게 넣으면 몸 밖 부분이 투명해 보여서 살짝만 넣는다
-sh = np.clip(lum / ref, 0.6, 1.2) ** 0.2; fin = (body > 0.5) & (fit > 0.5)
+FLAT = os.environ.get('FILL_FLAT') == '1'   # 상의: 몸 음영을 넣으면 AI가 가슴·배 굴곡까지 따라 그려 옷이 달라붙었다
+sh = np.ones_like(lum) if FLAT else np.clip(lum / ref, 0.6, 1.2) ** 0.2; fin = (body > 0.5) & (fit > 0.5)
 shade = np.where(body > 0.5, sh, np.percentile(sh[fin], 20) if fin.any() else 1.0)[..., None]   # 몸 밖은 몸 위 평균 밝기로
+# 배경도 마네킹과 같은 초록으로 칠한다. 흰 옷이 연회색 배경 위에 그려지면 색 차이가 작아 누끼가 들쭉날쭉했다.
+# 배경이 초록이면 초록이 아닌 곳이 곧 옷이라 옷 색과 상관없이 딴다. FILL_BG_GREEN=0이면 예전처럼 회색 배경
+BG_GREEN = os.environ.get('FILL_BG_GREEN', '1') == '1'
+if BG_GREEN:
+    green = np.median(gin[body > 0.9], 0)
+    gin = gin * body[..., None] + green * (1 - body[..., None])
+jdump({'bgGreen': BG_GREEN}, os.path.join(run, 'in-fill.json'))
 a = np.clip((fit - 0.4) / 0.2, 0, 1)[..., None]   # 가장자리 2~3픽셀만 부드럽게
 img = gin * (1 - a) + np.clip(col * shade, 0, 255) * a
 save_rgb(img, os.path.join(run, 'in-fill.png'))

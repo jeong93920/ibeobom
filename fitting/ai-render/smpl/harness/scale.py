@@ -170,7 +170,10 @@ def pants_main(run, raw_p, O, base, name, rgb, a, man):
     # AI가 발 옆 바닥에 그린 회색 그림자가 옷으로 잘려 늘어나면서 밑단 아래 줄무늬가 됐다: 몸 밖의 밝은 무채색은 옷에서 뺀다
     raw = load_rgb(raw_p); body = np.asarray(Image.open(os.path.join(run, 'body.png')).convert('L'), np.float32) / 255
     chroma = raw.max(2) - raw.min(2); lum = raw.mean(2)
-    shadow = (chroma < 14) & (lum > 90) & (body < 0.5)
+    # 회색 바지는 천도 밝은 무채색이라 같이 지워져 줄무늬가 됐다: 바닥 12cm 안쪽이면서 옷 색보다 확실히 밝은 곳만 그림자로 본다
+    glum = float(np.median(lum[(a > 0.5) & (body > 0.5)])) if ((a > 0.5) & (body > 0.5)).any() else 90.0
+    near_floor = (np.arange(h)[:, None] > 1290 - 12 * ppc)
+    shadow = (chroma < 14) & (lum > max(90, glum + 25)) & (body < 0.5) & near_floor
     print('그림자 뺌', int((shadow & (a > 0.5)).sum()), 'px')
     a = a * (1 - blur(shadow.astype(np.float32), 0.7))
     def keypts(poly):
@@ -179,9 +182,14 @@ def pants_main(run, raw_p, O, base, name, rgb, a, man):
         return {'waist': waist, 'crotch_y': P[A[5]][1], 'hem_y': max(P[A[3]][1], P[A[7]][1]),
                 'legs': [(P[A[3]] + P[A[4]]) / 2, (P[A[6]] + P[A[7]]) / 2]}
     Kb = keypts(Pb)
-    want_b = measure_pants(poly_mask([Pb]), Pb, ppc); got_b = measure_pants((a > 0.5).astype(np.float32), Pb, ppc)
+    want_b = measure_pants(poly_mask([Pb]), Pb, ppc); am = (a > 0.5).astype(np.float32); am[:int(Kb['waist'][1])] = 0   # 길이는 허리선부터 잰다 (허리선 위로 올라간 밴드까지 재면 밑단이 짧아진다)
+    got_b = measure_pants(am, Pb, ppc)
     kx = want_b['hip_w'] / got_b['hip_w']; ky = want_b['length'] / got_b['length']
     if os.path.exists(os.path.join(run, 'in-area.png')): kx = 1.0   # 실루엣은 AI 것을 그대로 쓴다 (총장만 실측에 맞춘다)
+    rj = os.path.join(run, 'in-rows.json')
+    if os.path.exists(rj) and (1290 - jload(rj)['hem']) / ppc < 15:
+        # 발목·바닥 길이 바지는 AI가 발등이나 발목 시보리에서 멈춘 게 맞는 모습이다. 총장을 늘리면 발을 덮어 버려서 보정하지 않는다
+        ky = 1.0
     if abs(kx - 1) > 0.10: print(f'경고: 기준 그림 폭이 윤곽과 {abs(kx - 1) * 100:.0f}% 달라 보정 안 함'); kx = 1.0
     if abs(ky - 1) > 0.10: print(f'경고: 기준 그림 총장이 윤곽과 {abs(ky - 1) * 100:.0f}% 달라 보정 안 함'); ky = 1.0
     print(f"기준 {base}: 윤곽 총장 {want_b['length']:.1f} 엉덩이 폭 {want_b['hip_w']:.1f} / AI {got_b['length']:.1f} {got_b['hip_w']:.1f} → 보정 가로 x{kx:.3f} 세로 x{ky:.3f}")

@@ -1,4 +1,4 @@
-Image 1 is a mannequin painted flat chroma green, standing straight, front view. It already wears a flat, untextured placeholder of the trousers: a plain colored shape.
+Image 1 is a mannequin painted flat chroma green, standing straight, front view, on a flat chroma green background. It already wears a flat, untextured placeholder of the trousers: a plain colored shape.
 Image 2 is the product photo: {desc}. Use only these trousers, ignore the person, the top and the shoes in the photo.
 
 Replace the flat placeholder in image 1 with the real trousers from image 2.

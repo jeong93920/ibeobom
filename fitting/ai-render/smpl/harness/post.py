@@ -11,13 +11,16 @@ from common import *
 SNAP_CM = 5.0
 LIMITS = {'outside_pct': 1.5, 'fill_min': 0.90, 'spill_max': 0.10, 'hem_cm': 4.5, 'cuff_cm': 4.5}
 
-def cut_garment(raw, gin, body, mask, ppc, reach=4):
-    """초록 마네킹 위에 그린 결과에서 옷만 0~1로. 초록이 아니고, (원래 몸이었거나 배경이 바뀐) 곳 = 옷"""
+def cut_garment(raw, gin, body, mask, ppc, reach=4, bg_green=False):
+    """초록 마네킹 위에 그린 결과에서 옷만 0~1로. 초록이 아니고, (원래 몸이었거나 배경이 바뀐) 곳 = 옷.
+    배경까지 초록으로 보냈으면(bg_green) 윤곽 근처에서 초록이 아닌 곳은 모두 옷이다"""
     R, G, B = raw[..., 0], raw[..., 1], raw[..., 2]
-    greenish = np.clip((G - np.maximum(R, B) - 4) / 12, 0, 1)
+    # 초록 배경이면 흰 천 가장자리에 초록빛이 5~11 정도 비쳐서(반사) 그걸 초록으로 보고 얼룩처럼 지웠다.
+    # 진짜 초록(마네킹·배경)은 130 정도라 25 넘는 것만 초록으로 본다. 비친 초록은 garment_layer에서 색만 뺀다
+    greenish = np.clip((G - np.maximum(R, B) - 25) / 30, 0, 1) if bg_green else np.clip((G - np.maximum(R, B) - 4) / 12, 0, 1)
     changed = np.clip((np.abs(raw - gin).sum(2) - 30) / 30, 0, 1)
     region = grow(mask, reach * ppc)   # 6cm로 넓혔더니 손 옆 배경 그림자까지 옷으로 잡혀 천 조각처럼 보였다
-    g = (1 - greenish) * np.maximum(body, changed) * region
+    g = (1 - greenish) * (1.0 if bg_green else np.maximum(body, changed)) * region
     g = grow(grow(g, 1), -1)          # 작은 구멍 메우기
     g = grow(grow(g, -1), 1)          # 작은 티끌 지우기
     rim = grow(greenish, 1)   # 초록과 맞닿은 1픽셀 테두리는 초록이 섞여 있어 뺀다 (목둘레·소매끝이 지저분했다)
@@ -40,12 +43,19 @@ def check(run, raw_p):
     ar = os.path.join(run, 'in-area.png')   # 실루엣을 AI에 맡긴 입력: 넉넉한 자리 안이면 어디든 옷일 수 있다
     loose = os.path.exists(ar); fitm = mask
     if loose: mask = np.asarray(Image.open(ar), dtype=np.float32) / 255
-    g = cut_garment(raw, gin, body, mask, ppc, 1 if loose else 4)
+    if loose and polys[0]['kind'] == 'pants':
+        # AI가 허리 밴드를 옷 자리보다 위에 그리면 밴드가 일자로 잘렸다: 허리 폭(양옆 2cm 여유) 그대로 위로 8cm까지 옷으로 받는다
+        top = int(np.where((fitm > 0.5).any(1))[0][0]); xs = np.where(fitm[top + 2] > 0.5)[0]
+        mask = mask.copy(); mask[max(0, top - int(8 * ppc)):top + 3, max(0, xs[0] - int(2 * ppc)):xs[-1] + int(2 * ppc)] = 1
+    fj = os.path.join(run, 'in-fill.json'); bgg = os.path.exists(fj) and jload(fj).get('bgGreen', False)
+    g = cut_garment(raw, gin, body, mask, ppc, 1 if loose else 4, bgg)
     mk = os.path.join(run, 'in-marks.png')   # 빨간 선을 그려 보낸 입력(v4)이면, 몸 위에 남은 선은 옷이 아니다
     if os.path.exists(os.path.join(run, 'in-fill.png')): mk = ''   # 칠한 입력(v5)에는 선이 없다
     if mk and os.path.exists(mk): g = g * (1 - grow((np.asarray(Image.open(mk)) > 128).astype(np.float32), 1))
     far = 1 - grow(mask, 3 * ppc)
     diff = np.abs(raw - gin).sum(2) > 45
+    if bgg:   # 배경이 초록이면 AI가 초록 톤을 조금 바꾼 건 상관없다. 멀리 초록이 아닌 게 생겼는지만 본다
+        diff = (raw[..., 1] - np.maximum(raw[..., 0], raw[..., 2])) < 20
     M, Gm = mask > 0.5, g > 0.5
     s = {}
     s['outside_pct'] = float(diff[far > 0.5].mean() * 100)
@@ -75,7 +85,7 @@ def check(run, raw_p):
     rj = os.path.join(run, 'in-rows.json')
     if loose and os.path.exists(rj):
         # 표시한 높이와 AI가 그린 높이 비교. 허리 밴드가 흰 자리보다 위로 올라가면 오려내기에서 잘리니, 위로 넉넉히 다시 찾는다
-        rows = jload(rj); gw = cut_garment(raw, gin, body, mask, ppc, 10) > 0.5
+        rows = jload(rj); gw = cut_garment(raw, gin, body, mask, ppc, 10, bgg) > 0.5
         if mk and os.path.exists(mk): gw &= ~(np.asarray(Image.open(mk)) > 128)
         fx = np.where(fitm[min(rows['hem'], fitm.shape[0] - 1)] > 0.5)[0]   # 밑단 줄의 몸판 가운데 70%만 본다 (긴소매 끝이 밑단보다 낮을 수 있다)
         if 'waist' not in rows:
