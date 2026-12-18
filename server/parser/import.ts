@@ -73,8 +73,10 @@ function checkSizeTable(table: unknown): RawSizeTable | null {
 // 화면의 카테고리 경로("상의 > 반소매 티셔츠")로 대략적인 종류를 정한다.
 export function guessCategory(categoryText: string | undefined, name: string): ProductCategory {
   const text = `${categoryText ?? ''} ${name}`;
-  if (/아우터|코트|자켓|재킷|패딩|점퍼|블루종|가디건|카디건|플리스|후리스/.test(text)) return 'outer';
+  if (/아우터|코트|자켓|재킷|점퍼|블루종|가디건|카디건/.test(text)) return 'outer';
   if (/바지|팬츠|하의|슬랙스|데님|스커트|쇼츠|레깅스/.test(text)) return 'bottom';
+  // 소재 이름이라 바지에도 붙는다 ("플리스 팬츠"). 바지가 아닐 때만 아우터로 본다.
+  if (/패딩|플리스|후리스/.test(text)) return 'outer';
   if (/상의|티셔츠|셔츠|니트|스웨터|후드|맨투맨|스웨트|블라우스|탑|민소매|풀오버/.test(text)) return 'top';
   return 'other';
 }
