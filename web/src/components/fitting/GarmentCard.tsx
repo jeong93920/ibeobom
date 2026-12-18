@@ -43,7 +43,7 @@ export function GarmentCard({
   const thumbnail = ready ? photo.photo.src : (item.pickedImage ?? item.images[0]);
 
   return (
-    <li className={`rounded-xl border bg-white p-3 ${worn ? 'border-[#111111]' : 'border-[#E5E5E5]'}`}>
+    <li className={`rounded-[20px] p-3 transition-colors ${worn ? 'bg-white ring-2 ring-[#111111]' : 'bg-[#F5F5F5] hover:bg-[#EFEFEF]'}`}>
       <button
         type="button"
         onClick={onToggle}
@@ -51,7 +51,7 @@ export function GarmentCard({
         aria-pressed={worn}
         className="flex w-full items-center gap-3 text-left"
       >
-        <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#F5F5F5]">
+        <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white">
           {thumbnail && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={thumbnail} alt="" className="h-full w-full object-contain" />
@@ -76,7 +76,7 @@ export function GarmentCard({
       </button>
 
       {worn && (
-        <div className="mt-3 border-t border-[#E5E5E5] pt-3">
+        <div className="mt-3 border-t border-[#EBEBEB] pt-3">
           {sizes.length > 1 && (
             <div role="group" aria-label={`${item.name} 사이즈`} className="mb-2 flex flex-wrap gap-1.5">
               {sizes.map((s) => (
