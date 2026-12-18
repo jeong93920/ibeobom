@@ -10,7 +10,7 @@ import {
 } from '@ibeobom/fitting';
 import { Button } from '@/components/ui/Button';
 import { StateView } from '@/components/ui/StateView';
-import { MannequinPreview } from '@/components/body/MannequinPreview';
+import { SmplPreview } from '@/components/body/SmplPreview';
 import { MeasurementGuide } from '@/components/body/MeasurementGuide';
 import { DeleteMyData } from '@/components/me/DeleteMyData';
 
@@ -394,7 +394,7 @@ const applyProfileResponse = useCallback(
         <div className="grid grid-cols-1 gap-6 md:grid-cols-[1fr_280px] md:items-start">
           {/* 모바일에서는 미리보기가 위에 오도록 배치 */}
           <div className="order-1 md:order-2 md:sticky md:top-18">
-            <MannequinPreview input={previewInput} />
+            <SmplPreview input={previewInput} />
           </div>
 
           <form

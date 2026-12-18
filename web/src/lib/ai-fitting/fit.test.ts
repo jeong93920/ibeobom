@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { diffText, drawOrder, fitNote, layerSrc, measureText, toggleWorn, type FitGarment } from './fit.ts';
+import { diffText, drawOrder, fitNote, layerSrc, measureText, nearestBody, toggleWorn, type FitBody, type FitGarment } from './fit.ts';
 
 const tee: FitGarment = {
   id: 'tee',
@@ -50,4 +50,16 @@ test('하의를 먼저 그린다', () => {
 
 test('그림 주소', () => {
   assert.equal(layerSrc('m175-70', 'tee', '2XL'), '/ai-fitting/m175-70/tee-2XL.webp');
+});
+
+test('저장한 키·몸무게에 가장 가까운 마네킹', () => {
+  const bodies: FitBody[] = [
+    { id: 'f160-52', label: '', sex: 'f', heightCm: 160, weightKg: 52 },
+    { id: 'm175-70', label: '', sex: 'm', heightCm: 175, weightKg: 70 },
+    { id: 'm182-95', label: '', sex: 'm', heightCm: 182, weightKg: 95 },
+  ];
+  assert.equal(nearestBody(bodies, 158, 48).id, 'f160-52');
+  assert.equal(nearestBody(bodies, 170, 65).id, 'm175-70');
+  assert.equal(nearestBody(bodies, 178, 88).id, 'm182-95');
+  assert.equal(nearestBody(bodies, 200, 130).id, 'm182-95');
 });
