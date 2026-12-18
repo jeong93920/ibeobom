@@ -77,6 +77,12 @@ test('옷 종류를 모르거나 실측표가 없어도 멈추지 않는다', ()
   assert.deepEqual(toggleWorn([other], [], 'a'), []);
 });
 
+test('실측표가 빈 채로 담긴 옷도 멈추지 않는다', () => {
+  const item = fromCart(cart('a', { size_table: { unit: 'cm', rows: [] } }));
+  assert.equal(item.sizeTable, null);
+  assert.equal(item.ownSize, null);
+});
+
 test('같은 종류는 바꿔 입고, 다시 누르면 벗는다', () => {
   const items = [fromCart(cart('top1')), fromCart(cart('top2')), fromCart(cart('pants', { category: 'bottom' }))];
   assert.deepEqual(toggleWorn(items, ['top1', 'pants'], 'top2'), ['pants', 'top2']);

@@ -83,6 +83,8 @@ function matchSize(table: SizeTable | null, size: string): string {
 function mergeOwnRow(effective: RawSizeTable | null, shop: RawSizeTable | null): RawSizeTable | null {
   if (!effective || !shop || effective === shop) return effective;
   const own = effective.rows[0];
+  // 실측표가 빈 채로 담긴 옷(rows: [])이 있어도 피팅룸 전체가 멈추지 않게
+  if (!own) return shop;
   if (!shop.rows.some((row) => sameSize(row.size, own.size))) return { ...shop, rows: [own, ...shop.rows] };
   return { ...shop, rows: shop.rows.map((row) => (sameSize(row.size, own.size) ? own : row)) };
 }
