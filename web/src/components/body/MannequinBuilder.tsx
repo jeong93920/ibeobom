@@ -12,7 +12,6 @@ export interface BuilderBody {
   kg: number;
   u: Record<string, number>;
   bodyType: string | null;
-  skin?: string;
   measures: Record<string, number>;
 }
 

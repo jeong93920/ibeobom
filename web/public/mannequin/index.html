@@ -84,9 +84,6 @@
     <div id="garments" class="hide"></div>
     <h2 class="hide">보기</h2>
     <div class="seg hide" id="look"><button data-v="3d">3D</button><button data-v="ai">AI 마네킹</button></div>
-    <h2>피부톤</h2>
-    <div id="skin" class="sw"></div>
-    <input id="skinc" type="color" class="hide">
     <p class="note longnote">몸 모양: 키·몸무게에서 가장 흔한 SMPL 몸 (실제 사람 스캔으로 만든 모델). 머리는 한국인 평균(키의 1/7.25), 다리는 키의 약 47%로 맞췄습니다. 여자는 가슴·허리·골반이 더 여자 몸매답게 기본으로 들어가 있습니다 (키·몸무게는 그대로). 세부 체형을 바꿔도 키는 그대로입니다.</p>
     <p class="note hide" id="perf"></p>
   </div>
@@ -945,38 +942,7 @@ function aiDraw(A) {
   if (window.AIDBG === 1) for (let y = 1; y < AH - 1; y++) for (let x = 1; x < AW - 1; x++) { // 확인용: 지금 몸 부위 경계(빨강 팔, 파랑 나머지)
     const l = aiBuf[px(x, y)]; if (l && (aiBuf[px(x + 1, y)] !== l || aiBuf[px(x - 1, y)] !== l || aiBuf[px(x, y + 1)] !== l || aiBuf[px(x, y - 1)] !== l)) O.set(l === 80 || l === 120 ? [255, 0, 0, 255] : [0, 0, 255, 255], (y * AW + x) * 4);
   }
-  skinTone(O, aiBuf, BX0, BX1, A);
   aiCanvas.getContext('2d').putImageData(aiOut, 0, 0);
-}
-// 피부톤: AI 마네킹 사진의 살을 고른 색으로 칠한다. 사진에서는 밝기(명암)만 가져온다.
-// - 몸 안쪽(지금 몸 부위 그림에서 2px 안쪽)은 모두 살로 본다. 픽셀 색으로 고르면 사진의 잔점 때문에 점무늬·얼룩이 생겼다
-// - 가장자리는 배경과 얼마나 섞였는지(살색 정도)를 알파로 써서 배경과 부드럽게 섞는다. 부위 그림 경계로 자르면 계단처럼 각지고 진한 테가 생겼다
-// - 실제 살처럼: 그림자는 붉은 기를 남기며 어두워지고(파랑이 더 빨리 준다), 밝은 곳은 살짝 하얗게 윤이 난다
-function skinTone(O, lab, x0, x1, A) {
-  const hx = parseInt(state.skin.slice(1), 16), S = [hx >> 16 & 255, hx >> 8 & 255, hx & 255];
-  const G = [0.85, 1, 1.2], bg = A.bgc, bgL = 0.299 * bg[0] + 0.587 * bg[1] + 0.114 * bg[2], bgRB = bg[0] - bg[2];
-  const W4 = AW * 4, inL = (x, y) => lab[((AH - 1 - y) * AW + x) * 4] > 0;
-  const inside = (x, y) => inL(x, y) && inL(x - 2, y) && inL(x + 2, y) && inL(x, y - 2) && inL(x, y + 2);
-  const near = (x, y) => inL(x, y) || inL(x - 5, y) || inL(x + 5, y) || inL(x, y - 5) || inL(x, y + 5) || inL(x - 3, y - 3) || inL(x + 3, y - 3) || inL(x - 3, y + 3) || inL(x + 3, y + 3); // 몸 둘레 5px 안 (바닥 그림자 같은 곳은 건드리지 않게)
-  // 사진 살의 평균 밝기와 살색 정도 (몸 안쪽만 듬성듬성)
-  let sL = 0, sRB = 0, n = 0;
-  for (let y = 4; y < AH - 4; y += 6) for (let x = x0 + 2; x < x1 - 2; x += 6) if (inside(x, y)) { const i = (y * AW + x) * 4; sL += 0.299 * O[i] + 0.587 * O[i + 1] + 0.114 * O[i + 2]; sRB += O[i] - O[i + 2]; n++; }
-  if (!n) return;
-  const k = n / sL, rbFull = Math.max(10, (sRB / n - bgRB) * 0.7);
-  const v = new Float32Array(3);
-  const tone = (t) => { // 살 평균 밝기를 1로 본 밝기 t → 색
-    const sh = t > 1 ? Math.min(0.25, (t - 1) * 0.35) : 0;
-    for (let c = 0; c < 3; c++) { let x = S[c] * Math.pow(t, t < 1 ? G[c] : 1); x += (255 - x) * sh; v[c] = x > 255 ? 255 : x; }
-  };
-  for (let y = 5; y < AH - 5; y++) for (let x = Math.max(5, x0); x < Math.min(AW - 5, x1); x++) {
-    const i = (y * AW + x) * 4, r = O[i], g = O[i + 1], b = O[i + 2], L = 0.299 * r + 0.587 * g + 0.114 * b;
-    if (inside(x, y)) { tone(L * k); O[i] = v[0]; O[i + 1] = v[1]; O[i + 2] = v[2]; continue; }
-    if (!near(x, y)) continue;
-    let a = (r - b - bgRB - 3) / rbFull; if (a <= 0) continue; if (a > 1) a = 1;
-    const Ls = Math.max(0, (L - (1 - a) * bgL) / a); // 배경을 뺀 살 밝기
-    tone(Ls * k);
-    for (let c = 0; c < 3; c++) O[i + c] = v[c] * a + bg[c] * (1 - a);
-  }
 }
 const ringMean = (pos, idx) => { const c = [0, 0, 0]; for (const i of idx) for (let k = 0; k < 3; k++) c[k] += pos[i * 3 + k]; return c.map((x) => x / idx.length); };
 const mesh = new THREE.Mesh(geo, mats.skin); scene.add(mesh);
@@ -1055,7 +1021,6 @@ function draw() {
     rawNote.textContent = `Gemini가 그린 사진 그대로 · ${A.cm}cm ${A.kg}kg 단계`;
   }
   document.querySelectorAll('#look button').forEach((b) => { b.classList.toggle('on', b.dataset.v === state.look); if (b.dataset.v === 'photo') b.disabled = !PHOTO[state.sex]; if (b.dataset.v === 'ai' || b.dataset.v === 'raw') b.disabled = !AI[state.sex]; });
-  document.getElementById('skin').parentElement && document.querySelectorAll('#skin button, #skinc').forEach((e) => e.disabled = !!ph);
   const bmi = state.kg / (state.cm / 100) ** 2, far = Math.max(...lastBeta.map(Math.abs));
   document.getElementById('info').innerHTML = `BMI ${bmi.toFixed(1)}` + (far > 4 ? ` · <span class="warn">드문 키·몸무게 조합이라 몸이 덜 자연스러울 수 있어요</span>` : '') + (held ? ` · <span class="warn">이 몸무게에서는 세부 체형을 일부만 적용했어요</span>` : '');
   const dkg = M.kg - state.kg;
@@ -1063,7 +1028,6 @@ function draw() {
     + (Math.abs(dkg) >= 0.3 ? `<br>세부 체형대로면 몸무게 약 <b>${M.kg.toFixed(1)}kg</b> (${dkg > 0 ? '+' : ''}${dkg.toFixed(1)})` : '');
   document.getElementById('perf').textContent = `몸 계산 + 그리기 ${Math.round(performance.now() - t0)}ms · 정점 ${NV.toLocaleString()}개`;
   document.querySelectorAll('#sex button').forEach((b) => b.classList.toggle('on', b.dataset.s === state.sex));
-  document.querySelectorAll('#skin button').forEach((b) => b.classList.toggle('on', b.dataset.c === state.skin));
   post();
 }
 let pending = false; const redraw = () => { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; draw(); }); } };
@@ -1077,10 +1041,7 @@ const setCm = link('hr', 'hn', 'cm'), setKg = link('wr', 'wn', 'kg');
 document.querySelectorAll('#sex button').forEach((b) => b.onclick = () => {
   if (state.sex === b.dataset.s) return; state.sex = b.dataset.s; buildSliders(); if (state.sex === 'f' && state.cm === 175 && state.kg === 70) { setCm(160); setKg(55); } redraw();
 });
-for (const [c, name] of SKIN) { const b = document.createElement('button'); b.dataset.c = c; b.title = name; b.style.background = c; b.onclick = () => { state.skin = c; document.getElementById('skinc').value = c; redraw(); }; document.getElementById('skin').append(b); }
-document.getElementById('skinc').value = state.skin;
 document.querySelectorAll('#look button').forEach((b) => b.onclick = () => { state.look = b.dataset.v; redraw(); });
-document.getElementById('skinc').oninput = (e) => { state.skin = e.target.value; redraw(); };
 let rows = [];
 function markType(name) {
   document.querySelectorAll('#types button').forEach((b) => b.classList.toggle('on', b.textContent === name));
@@ -1121,7 +1082,7 @@ const r1 = (x) => Math.round(x * 10) / 10;
 function post() {
   if (parent === window) return;
   const type = document.querySelector('#types button.on')?.textContent || null;
-  parent.postMessage({ type: 'ibeobom-body', height: document.body.scrollHeight, body: { sex: state.sex, cm: state.cm, kg: state.kg, u: { ...state.u }, bodyType: type, skin: state.skin,
+  parent.postMessage({ type: 'ibeobom-body', height: document.body.scrollHeight, body: { sex: state.sex, cm: state.cm, kg: state.kg, u: { ...state.u }, bodyType: type,
     measures: { waist: r1(M.waist), waistN: r1(M.waistN), bust: r1(M.bust), hip: r1(M.hip), thigh: r1(M.thigh), arm: r1(M.arm), chest: r1(M.chest), leg: r1(M.leg), kg: r1(M.kg) } } }, location.origin);
 }
 addEventListener('message', (e) => {
@@ -1129,10 +1090,6 @@ addEventListener('message', (e) => {
   const b = e.data.body || {};
   const sex = b.sex === 'f' ? 'f' : 'm';
   if (sex !== state.sex) { state.sex = sex; buildSliders(); }
-  if (/^#[0-9a-f]{6}$/i.test(b.skin || '')) { // 다섯 가지 중 가장 가까운 색으로 (예전에 고른 색이 목록에 없을 수 있다)
-    const rgb = (h) => { const v = parseInt(h.slice(1), 16); return [v >> 16 & 255, v >> 8 & 255, v & 255]; }, t = rgb(b.skin);
-    state.skin = SKIN.map(([c]) => c).reduce((best, c) => { const d = (q) => rgb(q).reduce((s, x, i) => s + (x - t[i]) ** 2, 0); return d(c) < d(best) ? c : best; });
-  }
   if (b.cm) setCm(Number(b.cm)); if (b.kg) setKg(Number(b.kg));
   rows.forEach((r) => r.set(Number(b.u?.[r.key]) || 0)); markType(b.bodyType || (Object.values(b.u || {}).some(Number) ? null : '보통')); redraw();
 });
