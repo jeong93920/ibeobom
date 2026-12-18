@@ -5,7 +5,7 @@ import { buildImport } from '../../../../../../server/parser/import.ts';
 import { ImportError } from '../../../../../../server/parser/types.ts';
 import { failureFromError, failuresFromImport } from '../../../../../../server/parser/failures.ts';
 import { recordImportFailures } from '@/lib/import-failures';
-import { findSameCartItem, findSizelessCartItem, keepExistingProduct } from '../../../../../../server/cart/import-merge.ts';
+import { fillSizeChange, findSameCartItem, findSizelessCartItem, keepExistingProduct } from '../../../../../../server/cart/import-merge.ts';
 
 function errorResponse(code: string, message: string, status: number) {
   return NextResponse.json({ error: { code, message } }, { status });
@@ -96,7 +96,7 @@ export async function POST(request: Request) {
   if (sizeless) {
     const { data: filled, error: fillError } = await supabase
       .from('cart_items')
-      .update({ selected_size: selectedSize })
+      .update(fillSizeChange(sizeless.overrides, selectedSize))
       .eq('id', sizeless.id)
       .eq('user_id', user.id)
       .select(CART_COLUMNS)

@@ -163,13 +163,18 @@ function mount() {
     );
   };
 
+  let reading = false;
   main.onclick = async () => {
+    // 옵션 목록을 받는 동안(최대 5초) 다시 눌러도 한 번만 읽는다
+    if (reading) return;
     if (!panel.hidden) {
       panel.hidden = true;
       return;
     }
     const url = location.href;
     let read: Awaited<ReturnType<typeof readPage>>;
+    reading = true;
+    show(el('div', { className: 'msg', textContent: '상품 정보를 읽는 중…' }));
     try {
       read = await readPage();
     } catch (e) {
@@ -182,6 +187,8 @@ function mount() {
         el('div', { className: 'row' }, el('button', { className: 'sub', textContent: '링크만 담기', onclick: () => submit({ url, readError }) })),
       );
       return;
+    } finally {
+      reading = false;
     }
 
     const { page, preselected } = read;
