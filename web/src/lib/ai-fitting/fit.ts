@@ -68,3 +68,10 @@ export function drawOrder(garments: FitGarment[], worn: string[]): FitGarment[] 
     .filter((g): g is FitGarment => !!g)
     .sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category));
 }
+
+// 저장한 키·몸무게에 가장 가까운 마네킹. 성별은 저장하지 않아서 키와 몸무게로만 고른다.
+// 키 8cm와 몸무게 10kg을 같은 차이로 본다 (키가 비슷해도 몸무게가 많이 다르면 다른 마네킹)
+export function nearestBody(bodies: FitBody[], heightCm: number, weightKg: number): FitBody {
+  const d = (b: FitBody) => ((b.heightCm - heightCm) / 8) ** 2 + ((b.weightKg - weightKg) / 10) ** 2;
+  return bodies.reduce((best, b) => (d(b) < d(best) ? b : best));
+}
