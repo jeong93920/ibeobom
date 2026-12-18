@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Logo } from '@/components/ui/Logo';
 
 const REPO = 'https://github.com/jeong93920/ibeobom';
 
@@ -27,7 +28,7 @@ export default function SiteFooter() {
     <footer className="mt-20 border-t border-[#EBEBEB] bg-white">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-5 py-12 sm:px-8 md:flex-row md:justify-between">
         <div className="max-w-xs">
-          <p className="text-lg font-bold tracking-tight text-[#111111]">입어봄</p>
+          <Logo variant="ruler" className="text-[30px] text-[#111111]" />
           <p className="mt-2 text-sm leading-6 text-[#777777]">
             사기 전에, 장바구니 옷을 내 체형 마네킹에 실제 치수대로 입혀 보는 피팅룸.
           </p>

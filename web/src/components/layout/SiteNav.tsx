@@ -2,6 +2,7 @@
 
 import { Suspense } from 'react';
 import Link from 'next/link';
+import { Logo } from '@/components/ui/Logo';
 import { usePathname } from 'next/navigation';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { NAV_ITEMS, isActivePath } from './nav-items';
@@ -31,9 +32,8 @@ function NavBar({ pathname }: { pathname: string | null }) {
     <header className="sticky top-0 z-40 px-3 pt-3 sm:px-6">
       <div className="mx-auto flex w-full max-w-6xl flex-col rounded-2xl border border-[#EBEBEB] bg-white/90 shadow-[0_2px_12px_rgba(0,0,0,0.04)] backdrop-blur md:h-14 md:flex-row md:items-center">
         <div className="flex h-12 items-center justify-between px-4 md:h-full md:w-48 md:shrink-0">
-          <Link href="/" className="flex items-center gap-2 text-[15px] font-bold tracking-tight text-[#111111]">
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#111111] text-[13px] text-white">입</span>
-            입어봄
+          <Link href="/" aria-label="입어봄 첫 화면" className="text-[24px] text-[#111111]">
+            <Logo variant="ruler" />
           </Link>
           <QuickLinks pathname={pathname} className="md:hidden" />
         </div>
