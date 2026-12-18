@@ -63,7 +63,7 @@ export function MannequinBuilder({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="relative rounded-xl border border-[#E5E5E5] bg-white p-3 sm:p-4">
+      <div className="relative">
         {!ready && (
           <div className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-white/80 text-xs text-[#666666]">
             마네킹을 불러오는 중이에요 (처음 한 번은 몇 초 걸려요)

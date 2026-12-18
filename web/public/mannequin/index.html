@@ -22,7 +22,45 @@
   #view { background: #f2f2f2; height: 640px; position: relative; border-radius: 12px; overflow: hidden; }
   @media (max-width: 700px) { .wrap { grid-template-columns: 1fr; } #view { height: 480px; order: -1; } }
   canvas { display: block; }
-</style></head>
+
+  /* ── 사이트(입어봄 웹)와 같은 모양으로 맞추기: 글꼴, 흑백, 둥근 버튼, 검은 슬라이더 ── */
+  body { font-family: "Noto Sans KR", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 13px; color: #111; background: #fff; -webkit-font-smoothing: antialiased; }
+  .wrap { grid-template-columns: 320px 1fr; gap: 24px; align-items: start; }
+  .wrap > div:first-child { border: 1px solid #e5e5e5; border-radius: 12px; padding: 20px; background: #fff; }
+  h2 { font-size: 12px; font-weight: 600; color: #111; margin: 20px 0 8px; }
+  h2 small { display: block; margin-top: 2px; font-size: 11px; font-weight: 400 !important; color: #999 !important; }
+  .note { color: #666; font-size: 11px; line-height: 1.6; }
+  .warn { color: #dc2626; }
+  .seg { gap: 6px; flex-wrap: wrap; }
+  .seg button, .types button { border: 0; border-radius: 999px; background: #f5f5f5; color: #666; padding: 6px 14px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; transition: background .15s; }
+  .seg button:hover, .types button:hover { background: #e5e5e5; }
+  .seg button.on, .types button.on { background: #111; color: #fff; }
+  .seg button:disabled { opacity: .4; cursor: default; }
+  .row { grid-template-columns: 48px 1fr 72px; margin: 10px 0; color: #666; font-size: 12px; }
+  #parts .row { grid-template-columns: 72px 1fr 52px; margin: 8px 0; }
+  #parts output { font-size: 11px; color: #999; }
+  .row input[type=number] { width: 48px; height: 30px; padding: 0 8px; border: 1px solid #e5e5e5; border-radius: 8px; font: inherit; font-size: 12px; color: #111; }
+  .row input[type=number]:focus { outline: none; border-color: #111; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; border-radius: 999px; background: #e5e5e5; outline: none; margin: 0; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #111; border: 2px solid #fff; box-shadow: 0 0 0 1px #111; cursor: pointer; }
+  input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #111; border: 2px solid #fff; box-shadow: 0 0 0 1px #111; cursor: pointer; }
+  input[type=range]:disabled { opacity: .4; }
+  #size { margin-top: 10px; padding: 10px 12px; background: #f5f5f5; border-radius: 8px; color: #111 !important; font-size: 11px; line-height: 1.7; }
+  .sw button { width: 26px; height: 26px; box-shadow: 0 0 0 1px #e5e5e5; }
+  .sw button.on { box-shadow: 0 0 0 2px #111; }
+  #view { background: #f5f5f5; border-radius: 12px; }
+  .longnote { display: none; }
+  .row > span:last-child { white-space: nowrap; color: #999; font-size: 11px; }
+  .row { grid-template-columns: 48px 1fr 84px; }
+  /* 넓은 화면: 마네킹은 그대로 보이고 왼쪽 설정만 스크롤된다 */
+  @media (min-width: 701px) {
+    .wrap { height: 680px; }
+    .wrap > div:first-child { height: 680px; box-sizing: border-box; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #e5e5e5 transparent; }
+    #view { height: 680px; }
+  }
+  @media (max-width: 700px) { .wrap { grid-template-columns: 1fr; gap: 16px; } .wrap > div:first-child { padding: 16px; } }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700&display=swap"></head>
 <body>
 <div class="wrap">
   <div>
@@ -32,10 +70,10 @@
     <label class="row"><span>키</span><input id="hr" type="range" min="140" max="200" step="1" value="175"><span><input id="hn" type="number" value="175"> cm</span></label>
     <label class="row"><span>몸무게</span><input id="wr" type="range" min="35" max="140" step="1" value="70"><span><input id="wn" type="number" value="70"> kg</span></label>
     <p class="note" id="info"></p>
-    <h2>체형 종류 <small style="font-weight:400;color:#777">고르면 세부 체형이 맞춰지고, 거기서 더 바꿀 수 있다</small></h2>
+    <h2>체형 종류 <small style="font-weight:400;color:#777">고르면 세부 체형이 맞춰지고, 거기서 더 바꿀 수 있어요</small></h2>
     <div id="types" class="types"></div>
     <p class="note" id="typenote" style="margin:6px 0 0"></p>
-    <h2>세부 체형 <small style="font-weight:400;color:#777">가운데가 그 키·몸무게의 보통 몸</small></h2>
+    <h2>세부 체형 <small style="font-weight:400;color:#777">가운데가 그 키·몸무게에서 가장 흔한 몸이에요</small></h2>
     <div id="parts"></div>
     <p class="note" id="size" style="color:#333"></p>
     <div id="lockrow" class="hide" style="display:flex;gap:6px;margin-top:6px"><button id="reset" style="border:1px solid #ccc;background:#fff;padding:6px 10px;cursor:pointer;font:inherit;font-size:12px">세부 체형 초기화</button>
@@ -48,7 +86,7 @@
     <h2>피부톤</h2>
     <div id="skin" class="sw"></div>
     <label class="note" style="display:flex;align-items:center;gap:8px;margin-top:8px">직접 고르기 <input id="skinc" type="color" style="width:40px;height:24px;border:0;padding:0;background:none"></label>
-    <p class="note">몸 모양: 키·몸무게에서 가장 흔한 SMPL 몸 (실제 사람 스캔으로 만든 모델). 머리는 한국인 평균(키의 1/7.25), 다리는 키의 약 47%로 맞췄습니다. 여자는 가슴·허리·골반이 더 여자 몸매답게 기본으로 들어가 있습니다 (키·몸무게는 그대로). 세부 체형을 바꿔도 키는 그대로입니다.</p>
+    <p class="note longnote">몸 모양: 키·몸무게에서 가장 흔한 SMPL 몸 (실제 사람 스캔으로 만든 모델). 머리는 한국인 평균(키의 1/7.25), 다리는 키의 약 47%로 맞췄습니다. 여자는 가슴·허리·골반이 더 여자 몸매답게 기본으로 들어가 있습니다 (키·몸무게는 그대로). 세부 체형을 바꿔도 키는 그대로입니다.</p>
     <p class="note hide" id="perf"></p>
   </div>
   <div id="view"></div>
@@ -1029,7 +1067,7 @@ const r1 = (x) => Math.round(x * 10) / 10;
 function post() {
   if (parent === window) return;
   const type = document.querySelector('#types button.on')?.textContent || null;
-  parent.postMessage({ type: 'ibeobom-body', height: document.documentElement.scrollHeight, body: { sex: state.sex, cm: state.cm, kg: state.kg, u: { ...state.u }, bodyType: type,
+  parent.postMessage({ type: 'ibeobom-body', height: document.body.scrollHeight, body: { sex: state.sex, cm: state.cm, kg: state.kg, u: { ...state.u }, bodyType: type,
     measures: { waist: r1(M.waist), waistN: r1(M.waistN), bust: r1(M.bust), hip: r1(M.hip), thigh: r1(M.thigh), arm: r1(M.arm), chest: r1(M.chest), leg: r1(M.leg), kg: r1(M.kg) } } }, location.origin);
 }
 addEventListener('message', (e) => {
