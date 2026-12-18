@@ -15,8 +15,20 @@ function readSizeTable(doc: Document) {
 
 const OPTIONS_TIMEOUT_MS = 5000;
 
+// 실측표를 기다리며 화면을 여러 번 다시 읽어도 옵션 목록은 상품마다 한 번만 받는다
+const optionsByProduct = new Map<string, Promise<string[]>>();
+
 /** 29CM이 화면이 뜬 뒤 따로 불러오는 옵션 목록에서 사이즈. 못 읽으면 빈 목록 (사이즈 없이 담고 "정보 채우기"로) */
-export async function read29cmOptions(productId: string): Promise<string[]> {
+export function read29cmOptions(productId: string): Promise<string[]> {
+  let options = optionsByProduct.get(productId);
+  if (!options) {
+    options = fetch29cmOptions(productId);
+    optionsByProduct.set(productId, options);
+  }
+  return options;
+}
+
+async function fetch29cmOptions(productId: string): Promise<string[]> {
   try {
     const res = await fetch(cm29OptionsUrl(productId), {
       credentials: 'omit',
