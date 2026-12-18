@@ -76,14 +76,14 @@ export default function HomePage() {
 
   return (
     <main className="mx-auto w-full max-w-6xl px-3 pt-4 sm:px-6">
-      <section className="relative h-[420px] overflow-hidden rounded-[28px] bg-[#D9D9D9] sm:h-[520px]">
+      <section className="relative h-[420px] overflow-hidden rounded-[28px] bg-[#D6D6D6] sm:h-[540px]">
+        <HeroMannequins />
         <p
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-[14%] select-none text-center text-[27vw] font-bold leading-none tracking-[-0.06em] text-white sm:text-[190px] lg:text-[230px]"
+          className="pointer-events-none absolute inset-x-0 bottom-[11%] select-none text-center text-[26vw] sm:bottom-[2%] font-bold leading-[0.8] tracking-[-0.06em] text-white sm:text-[200px] lg:text-[250px]"
         >
           Fitting
         </p>
-        <HeroMannequins />
       </section>
 
       <section className="relative z-20 mx-2 -mt-10 flex flex-col gap-4 rounded-2xl bg-white px-5 py-5 shadow-[0_8px_30px_rgba(0,0,0,0.06)] sm:mx-8 md:flex-row md:items-center md:justify-between md:px-7">
@@ -127,7 +127,7 @@ export default function HomePage() {
         <div className="mt-6 grid gap-5 md:grid-cols-3">
           {STEPS.map((step) => (
             <article key={step.no} className="flex flex-col">
-              <div className="relative flex aspect-[4/3] items-center justify-center rounded-[20px] bg-[#F2F2F2]">
+              <div className="relative flex aspect-[16/8] items-center md:aspect-[16/10] justify-center rounded-[20px] bg-[#F2F2F2]">
                 <span className="absolute right-3 top-3 rounded-full bg-white px-3 py-1 text-[11px] font-medium text-[#111111]">
                   {step.tag}
                 </span>
