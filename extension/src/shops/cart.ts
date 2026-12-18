@@ -2,6 +2,7 @@
 // 화면 읽기는 musinsa-cart.ts, cm29-cart.ts가 하고, 여기는 화면 없이 테스트할 수 있는 것만 둔다.
 import type { ShopType } from '../../../shared/types.ts';
 import { sameSize } from '../../../shared/effective-item.ts';
+import { sizeOfCombined } from '../../../server/parser/page-read.ts';
 
 // 장바구니 한 줄
 export interface CartRow {
@@ -27,13 +28,18 @@ export function optionCandidates(text: string): string[] {
     value: m[2].trim(),
   }));
   if (labeled.length > 0) {
+    // [COLOR:SIZE]블랙:M 처럼 묶인 옵션은 사이즈 자리만
+    const combined = labeled.map((o) => sizeOfCombined(o.label, o.value)).find((v) => v);
+    if (combined) return [combined];
     const size = labeled.find((o) => SIZE_LABEL.test(o.label));
     return (size ? [size.value] : labeled.map((o) => o.value)).filter(Boolean);
   }
   return text
     .split('/')
     .map((s) => s.trim())
-    .filter((s) => s && !/^\d+\s*개$/.test(s));
+    .filter((s) => s && !/^\d+\s*개$/.test(s))
+    // 이름 없이 "블랙:M"만 있으면 뒤쪽 값도 후보로
+    .flatMap((s) => (s.includes(':') ? [s, s.split(':').pop()!.trim()] : [s]));
 }
 
 // 후보 중 상품 페이지 사이즈 목록에 있는 값을 고른다. 못 고르면 '' (사이즈 없이 담고 "정보 채우기"로).
