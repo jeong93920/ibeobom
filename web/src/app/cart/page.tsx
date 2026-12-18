@@ -60,6 +60,7 @@ export default function CartPage() {
   const [status, setStatus] = useState<'loading' | 'ready' | 'unauthorized' | 'error'>('loading');
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [movedName, setMovedName] = useState('');
 
   const fetchCart = useCallback(async () => {
     setStatus('loading');
@@ -191,6 +192,32 @@ export default function CartPage() {
     }
   };
 
+  // 산 옷은 상태만 바꿔서 실측표와 고른 사이즈를 그대로 두고 옷장으로 옮긴다 (#23)
+  const handleBought = async (id: string, name: string) => {
+    setBusyId(id);
+    setMovedName('');
+    try {
+      const res = await fetch(`/api/cart/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'closet' }),
+      });
+
+      if (!res.ok) {
+        const errData = (await res.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(errData?.error ?? '옷장으로 옮기지 못했습니다.');
+      }
+
+      setItems((prev) => prev.filter((item) => item.id !== id));
+      setSelectedIds((prev) => prev.filter((itemId) => itemId !== id));
+      setMovedName(name);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : '옷장으로 옮기는 중 오류가 발생했습니다.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const fittingRoomHref =
     selectedIds.length > 0
       ? `/fitting-room?items=${encodeURIComponent(selectedIds.join(','))}`
@@ -205,10 +232,29 @@ export default function CartPage() {
             무신사·29CM에서 담은 옷을 모아 코디 총액과 사이즈를 확인하세요.
           </p>
         </div>
-        <span className="shrink-0 rounded-full bg-[#F5F5F5] px-3 py-1 text-xs font-semibold text-[#111111]">
-          {items.length}개
-        </span>
+        <div className="flex shrink-0 items-center gap-2">
+          <span className="rounded-full bg-[#F5F5F5] px-3 py-1 text-xs font-semibold text-[#111111]">
+            {items.length}개
+          </span>
+          <Link
+            href="/closet"
+            className="rounded-lg border border-[#E5E5E5] bg-white px-3 py-1.5 text-xs font-semibold text-[#111111] hover:bg-[#F5F5F5]"
+          >
+            내 옷장
+          </Link>
+        </div>
       </header>
+
+      <div role="status">
+        {movedName && (
+          <p className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">
+            옷장으로 옮겼습니다: {movedName}{' '}
+            <Link href="/closet" className="underline underline-offset-2">
+              내 옷장 보기
+            </Link>
+          </p>
+        )}
+      </div>
 
       {status === 'loading' && (
         <StateView
@@ -382,6 +428,14 @@ export default function CartPage() {
                           >
                             쇼핑몰 이동
                           </a>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={isBusy}
+                            onClick={() => void handleBought(item.id, effective.name)}
+                          >
+                            샀어요
+                          </Button>
                           <Button
                             size="sm"
                             variant="ghost"
