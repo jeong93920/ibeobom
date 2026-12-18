@@ -62,7 +62,7 @@
    npm install
    npm run build
    ```
-   크롬 → `chrome://extensions` → 오른쪽 위 "개발자 모드" 켜기 → "압축해제된 확장 프로그램 로드" → `extension/` 폴더(`manifest.json`이 있는 폴더) 선택. 무신사·29CM 상품 페이지 왼쪽 아래에 "피팅룸에 담기" 버튼이 생깁니다. 웹사이트(`http://localhost:3000`)에 로그인되어 있어야 내 장바구니에 담깁니다.
+   크롬 → `chrome://extensions` → 오른쪽 위 "개발자 모드" 켜기 → "압축해제된 확장 프로그램 로드" → `extension/` 폴더(`manifest.json`이 있는 폴더) 선택. 무신사·29CM 상품 페이지 왼쪽 아래에 "피팅룸에 담기" 버튼이 생깁니다. 확장 프로그램은 배포한 사이트(https://ibeobom.vercel.app)로 담으니, 같은 크롬에서 그 사이트에 로그인되어 있어야 합니다. 내 컴퓨터에서 켠 서버로 담으려면 [배포하기](docs/deploy.md) 3번을 봅니다.
 
    ![상품 페이지의 "피팅룸에 담기" 버튼과 사이드 패널](docs/images/extension/product-page.webp)
 3. 환경 변수: Supabase 프로젝트의 Settings → API에서 확인합니다.
