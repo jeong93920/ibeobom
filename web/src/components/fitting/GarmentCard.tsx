@@ -106,7 +106,8 @@ export function GarmentCard({
               옷만 찍힌 사진이 아니라서 모델이나 배경이 같이 보일 수 있어요
             </p>
           )}
-          {item.source === 'cart' && diff && (
+          {/* 담아 둔 사이즈가 실측표에 없어 차이를 못 보여 줄 때도 다른 사이즈를 고르면 저장할 수 있게 */}
+          {item.source === 'cart' && size && size !== item.savedSize && (
             <Button size="sm" variant="outline" className="mt-2" disabled={saving} onClick={onSaveSize}>
               장바구니도 이 사이즈로
             </Button>
