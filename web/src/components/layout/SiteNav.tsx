@@ -21,55 +21,78 @@ function CurrentNavBar() {
   return <NavBar pathname={usePathname()} />;
 }
 
+const EXTENSION_GUIDE = 'https://github.com/jeong93920/ibeobom/blob/main/docs/extension.md';
+const REPO = 'https://github.com/jeong93920/ibeobom';
+
 const QUICK_LINKS: { href: string; label: string; icon: IconName }[] = [
-  { href: '/add', label: '링크로 담기', icon: 'link' },
+  { href: '/add', label: '담기', icon: 'link' },
+  { href: '/closet', label: '옷장', icon: 'hanger' },
   { href: '/cart', label: '장바구니', icon: 'bag' },
-  { href: '/', label: '내 계정', icon: 'user' },
 ];
 
 function NavBar({ pathname }: { pathname: string | null }) {
   return (
-    <header className="sticky top-0 z-40 px-3 pt-3 sm:px-6">
-      <div className="mx-auto flex w-full max-w-6xl flex-col rounded-2xl border border-[#EBEBEB] bg-white/90 shadow-[0_2px_12px_rgba(0,0,0,0.04)] backdrop-blur md:h-14 md:flex-row md:items-center">
-        <div className="flex h-12 items-center justify-between px-4 md:h-full md:w-48 md:shrink-0">
-          <Link href="/" aria-label="입어봄 첫 화면" className="text-[24px] text-[#111111]">
+    <header className="sticky top-0 z-40">
+      <div className="hidden h-8 items-center justify-between bg-[#111111] px-5 text-[11px] font-medium tracking-[0.08em] text-white md:flex">
+        <span>무신사 · 29CM 옷을 한곳에서 입어보기</span>
+        <span className="flex items-center gap-3">
+          <a href={EXTENSION_GUIDE} target="_blank" rel="noopener noreferrer" className="hover:opacity-70">
+            확장 프로그램
+          </a>
+          <span className="opacity-40">|</span>
+          <a href={REPO} target="_blank" rel="noopener noreferrer" className="hover:opacity-70">
+            GITHUB
+          </a>
+        </span>
+      </div>
+
+      <div className="border-b border-black/5 bg-[#F4F4F2]">
+        <div className="flex h-12 items-center justify-between pl-4 pr-1 md:grid md:h-16 md:grid-cols-[1fr_auto_1fr] md:px-6">
+          <nav aria-label="주요 메뉴" className="hidden h-full md:block">
+            <MenuList pathname={pathname} className="h-full gap-5 lg:gap-6" />
+          </nav>
+          <Link href="/" aria-label="입어봄 첫 화면" className="text-[22px] text-[#111111] md:text-[26px]">
             <Logo variant="ruler" />
           </Link>
-          <QuickLinks pathname={pathname} className="md:hidden" />
+          <QuickLinks pathname={pathname} />
         </div>
-        <nav aria-label="주요 메뉴" className="min-w-0 flex-1 border-t border-[#F0F0F0] md:border-0">
-          <ul className="flex items-center gap-1 overflow-x-auto whitespace-nowrap px-2 py-1.5 md:justify-center md:py-0">
-            {NAV_ITEMS.map((item) => {
-              const active = isActivePath(pathname, item.href);
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    aria-current={active ? 'page' : undefined}
-                    className={
-                      active
-                        ? 'inline-flex h-8 items-center rounded-full bg-[#F2F2F2] px-3.5 text-[13px] font-semibold text-[#111111]'
-                        : 'inline-flex h-8 items-center rounded-full px-3.5 text-[13px] text-[#777777] hover:text-[#111111]'
-                    }
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+        <nav aria-label="주요 메뉴" className="border-t border-black/5 md:hidden">
+          <MenuList pathname={pathname} className="h-10 gap-5 overflow-x-auto px-4" />
         </nav>
-        <QuickLinks pathname={pathname} className="hidden md:flex md:w-48 md:justify-end md:pr-3" />
       </div>
     </header>
   );
 }
 
-function QuickLinks({ pathname, className }: { pathname: string | null; className: string }) {
+function MenuList({ pathname, className }: { pathname: string | null; className: string }) {
   return (
-    <div className={`flex items-center gap-1 ${className}`}>
+    <ul className={`flex items-stretch whitespace-nowrap ${className}`}>
+      {NAV_ITEMS.map((item) => {
+        const active = isActivePath(pathname, item.href);
+        return (
+          <li key={item.href} className="shrink-0">
+            <Link
+              href={item.href}
+              aria-current={active ? 'page' : undefined}
+              className={[
+                'inline-flex h-full items-center border-b-2 pt-0.5 text-[12px] font-semibold tracking-[0.04em]',
+                active ? 'border-[#111111] text-[#111111]' : 'border-transparent text-[#555555] hover:text-[#111111]',
+              ].join(' ')}
+            >
+              {item.label}
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function QuickLinks({ pathname }: { pathname: string | null }) {
+  return (
+    <div className="flex items-center justify-end md:gap-5">
       {QUICK_LINKS.map((link) => {
-        const active = link.href !== '/' && isActivePath(pathname, link.href);
+        const active = isActivePath(pathname, link.href);
         return (
           <Link
             key={link.href}
@@ -77,11 +100,12 @@ function QuickLinks({ pathname, className }: { pathname: string | null; classNam
             aria-label={link.label}
             title={link.label}
             className={[
-              'inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors',
-              active ? 'bg-[#111111] text-white' : 'text-[#111111] hover:bg-[#F2F2F2]',
+              'inline-flex h-10 min-w-10 items-center justify-center gap-1.5 text-[12px] font-semibold tracking-[0.04em] md:h-auto md:min-w-0',
+              active ? 'text-[#111111] underline underline-offset-4' : 'text-[#111111] hover:opacity-60',
             ].join(' ')}
           >
-            <Icon name={link.icon} />
+            <Icon name={link.icon} size={17} />
+            <span className="hidden lg:inline">{link.label}</span>
           </Link>
         );
       })}

@@ -32,12 +32,12 @@
   --radius-card: 0px;
 
   /* 공통 메뉴 높이 (SiteNav): 휴대폰은 두 줄, 넓은 화면은 한 줄 */
-  --site-nav-height: 108px;
+  --site-nav-height: 89px;
 }
 
 @media (min-width: 768px) {
   :root {
-    --site-nav-height: 68px;
+    --site-nav-height: 97px;
   }
 }
 
