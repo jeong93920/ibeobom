@@ -350,7 +350,7 @@ useEffect(() => {
           나란히 비교와 코디 저장 기능은 로그인 후 사용할 수 있습니다.
         </p>
         <Link
-          href="/login"
+          href="/"
           className="mt-4 inline-flex rounded-lg bg-[#111111] px-4 py-2 text-sm font-medium text-white hover:bg-[#333333]"
         >
           로그인하러 가기
