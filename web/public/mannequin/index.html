@@ -1,0 +1,1063 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>내 마네킹 만들기</title>
+<style>
+  body { margin: 0; font-family: "Pretendard", "Apple SD Gothic Neo", sans-serif; color: #111; }
+  header { background: #000; color: #fff; padding: 14px 24px; font-weight: 800; }
+  header svg { height: 24px; width: auto; display: block; }
+  .wrap { display: grid; grid-template-columns: 300px 1fr; gap: 20px; padding: 0; }
+  .hide { display: none !important; }
+  h2:first-child { margin-top: 0; }
+  h2 { font-size: 15px; margin: 18px 0 8px; }
+  .seg { display: flex; } .seg button { border: 1px solid #e5e5e5; background: #fff; padding: 8px 14px; cursor: pointer; font: inherit; }
+  .seg button.on { background: #000; color: #fff; border-color: #000; }
+  .row { display: grid; grid-template-columns: 56px 1fr 64px; align-items: center; gap: 8px; font-size: 13px; margin: 6px 0; }
+  .row input[type=number] { width: 56px; padding: 4px; border: 1px solid #ccc; font: inherit; }
+  .note { color: #777; font-size: 12px; line-height: 1.6; }
+  .warn { color: #b45309; }
+  #parts .row { grid-template-columns: 76px 1fr 64px; } #parts output { font-size: 12px; color: #555; text-align: right; }
+  .types { display: flex; flex-wrap: wrap; gap: 6px; } .types button { border: 1px solid #e5e5e5; background: #fff; padding: 6px 10px; cursor: pointer; font: inherit; font-size: 12px; border-radius: 14px; }
+  .types button.on { background: #000; color: #fff; border-color: #000; }
+  .sw { display: flex; gap: 8px; } .sw button { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #ccc; cursor: pointer; padding: 0; }
+  .sw button.on { box-shadow: 0 0 0 2px #000; }
+  #view { background: #f2f2f2; height: 640px; position: relative; border-radius: 12px; overflow: hidden; }
+  @media (max-width: 700px) { .wrap { grid-template-columns: 1fr; } #view { height: 480px; order: -1; } }
+  canvas { display: block; }
+</style></head>
+<body>
+<div class="wrap">
+  <div>
+    <h2>성별</h2>
+    <div class="seg" id="sex"><button data-s="m">남자</button><button data-s="f">여자</button></div>
+    <h2>내 정보</h2>
+    <label class="row"><span>키</span><input id="hr" type="range" min="140" max="200" step="1" value="175"><span><input id="hn" type="number" value="175"> cm</span></label>
+    <label class="row"><span>몸무게</span><input id="wr" type="range" min="35" max="140" step="1" value="70"><span><input id="wn" type="number" value="70"> kg</span></label>
+    <p class="note" id="info"></p>
+    <h2>체형 종류 <small style="font-weight:400;color:#777">고르면 세부 체형이 맞춰지고, 거기서 더 바꿀 수 있다</small></h2>
+    <div id="types" class="types"></div>
+    <p class="note" id="typenote" style="margin:6px 0 0"></p>
+    <h2>세부 체형 <small style="font-weight:400;color:#777">가운데가 그 키·몸무게의 보통 몸</small></h2>
+    <div id="parts"></div>
+    <p class="note" id="size" style="color:#333"></p>
+    <div id="lockrow" class="hide" style="display:flex;gap:6px;margin-top:6px"><button id="reset" style="border:1px solid #ccc;background:#fff;padding:6px 10px;cursor:pointer;font:inherit;font-size:12px">세부 체형 초기화</button>
+    <button id="lock" style="border:1px solid #000;background:#000;color:#fff;padding:6px 12px;cursor:pointer;font:inherit;font-size:12px">이 체형으로 확정</button></div>
+    <p class="note hide" id="locknote" style="display:none;color:#333">체형을 확정했어요. <button id="unlock" style="margin-left:6px;border:1px solid #ccc;background:#fff;padding:3px 8px;cursor:pointer;font:inherit;font-size:12px">확정 풀기 (시험용)</button></p>
+    <h2 class="hide">옷 입혀보기 <small style="font-weight:400;color:#777">시험: 실측표로 계산한 옷 자리 (AI 마네킹 보기에서 표시)</small></h2>
+    <div id="garments" class="hide"></div>
+    <h2>보기 <small style="font-weight:400;color:#777">AI 마네킹은 정면만 보여요</small></h2>
+    <div class="seg" id="look"><button data-v="3d">3D</button><button data-v="ai">AI 마네킹</button></div>
+    <h2>피부톤</h2>
+    <div id="skin" class="sw"></div>
+    <label class="note" style="display:flex;align-items:center;gap:8px;margin-top:8px">직접 고르기 <input id="skinc" type="color" style="width:40px;height:24px;border:0;padding:0;background:none"></label>
+    <p class="note">몸 모양: 키·몸무게에서 가장 흔한 SMPL 몸 (실제 사람 스캔으로 만든 모델). 머리는 한국인 평균(키의 1/7.25), 다리는 키의 약 47%로 맞췄습니다. 여자는 가슴·허리·골반이 더 여자 몸매답게 기본으로 들어가 있습니다 (키·몸무게는 그대로). 세부 체형을 바꿔도 키는 그대로입니다.</p>
+    <p class="note hide" id="perf"></p>
+  </div>
+  <div id="view"></div>
+</div>
+<script type="module">
+import * as THREE from './three.module.js';
+import { bodyGeom, topOutline, bottomOutline } from './garment.js';
+
+// 데이터는 매번 바뀌었는지 확인하고 받는다 (사파리가 예전 데이터를 그대로 써서 새 슬라이더가 없다고 화면이 안 뜬 적이 있음)
+const fetch = (u) => window.fetch(u, { cache: 'no-cache' });
+const T = await (await fetch('data/table.json')).json();
+const FACES = new Uint16Array(await (await fetch('data/faces.bin')).arrayBuffer());
+const NV = T.nv, S = NV * 3, NB = T.nb;
+const DATA = {}; // 성별마다 [기본 몸, 체형 방향 NB개, 머리 방향] (마네킹 자세로 미리 돌려 둔 것)
+for (const s of ['m', 'f']) DATA[s] = new Float32Array(await (await fetch(`data/${s}.bin`)).arrayBuffer());
+const PARTS = await (await fetch('data/parts.json')).json();
+const RINGS = await (await fetch('data/rings.json')).json(); // 옷 윤곽용 관절 둘레 (smpl_rings.py)
+const REG = {}; for (const s of ['m', 'f']) REG[s] = new Uint8Array(await (await fetch(`data/${s}-regions.bin`)).arrayBuffer());
+const NR = PARTS.regions.length; // 0 다리왼 1 다리오른 2 팔왼 3 팔오른 4 몸통 5 쇄골왼 6 쇄골오른 7 팔전체왼 8 팔전체오른 9 다리전체
+const PD = {}; for (const s of ['m', 'f']) PD[s] = new Float32Array(await (await fetch(`data/${s}-parts.bin`)).arrayBuffer());
+// 세부 체형: 어깨·가슴·허리·배·엉덩이·팔·다리 길이는 SMPL 체형값으로 (그 치수만 바뀌고 키는 그대로, 몸이 자연스럽다)
+// 다리 굵기만 체형값으로는 많이 못 늘려서 화면에서 다리만 직접 굵게 한다
+const BSX = {}; for (const s of ['m', 'f']) BSX[s] = PARTS['sliders_' + s].map((x, n) => ({ ...x, n, bstep: x.step, unit: 'cm' }));
+const bs = (s, k) => BSX[s].find((x) => x.key === k) || { key: k, label: k, missing: true };
+// 슬라이더 범위: 가운데는 그 키·몸무게에서 가장 흔한 몸이라, 양 끝은 키·몸무게가 같은 사람끼리 실제로 날 만한 차이까지만.
+// 살은 빠지는 쪽보다 붙는 쪽으로 차이가 커서 늘리는 쪽을 더 넓게 두고, 끝값에서도 몸이 자연스러운지 화면으로 확인했다.
+// 슬라이더 칸은 모두 -10~10이고 가운데(0)가 보통. 왼쪽 끝 = lo, 오른쪽 끝 = hi
+const R = (x, lo, hi, label) => ({ ...x, label: label || x.label, lo, hi });
+const WAIST = { key: 'waistD', label: '허리둘레', unit: 'cm' }; // 남자는 바지 허리, 여자는 가장 잘록한 곳. 옆·뒤로만 (배 앞쪽은 그대로)
+const LEGW = { key: 'legW', label: '다리 굵기', unit: '%' };     // 하체가 굵은 체형까지 넉넉하게
+const HEAD = { key: 'head', label: '머리 크기', unit: '%' };
+const SLX = {
+  m: [R(bs('m', 'shoulder'), -4, 4), R(bs('m', 'chest'), -8, 10), R(WAIST, -10, 15), R(bs('m', 'belly'), -12, 20), R(bs('m', 'hip'), -6, 8),
+      R(LEGW, -35, 80), R(bs('m', 'arm'), -4, 5), R(bs('m', 'leg'), -5, 5), R(HEAD, -10, 10)],
+  // 여자: 가슴둘레는 몸통 둘레(가슴 크기는 자연스럽게 따라옴), 골반 너비 따로. 다리는 -50%까지 가늘게 (허벅지 사이가 벌어진다). 여자는 골반이 원래 넓어서 다리 굵기를 +60%까지만 (+80%면 엉덩이가 127cm까지 커졌다)
+  f: [R(bs('f', 'shoulder'), -3, 3), R(bs('f', 'underbust'), -6, 8), R(WAIST, -8, 12), R(bs('f', 'belly'), -10, 16), R(bs('f', 'hipw'), -3, 4),
+      R(LEGW, -50, 60, '허벅지·다리'), R(bs('f', 'arm'), -3, 4, '팔뚝'), R(bs('f', 'leg'), -5, 5), R(HEAD, -10, 10)],
+};
+// 체형 종류: 세부 체형 슬라이더 칸(-10~10)을 한 번에 맞춘다. 키·몸무게, 다리 길이, 머리 크기는 그대로.
+// 근육형은 넣지 않는다. 값은 양 끝까지 가지 않게 (끝은 직접 조절할 때 쓰라고) 대부분 ±7 안쪽으로
+const TYPES = {
+  // 남자는 5개만 (일자는 보통과 차이가 작고, 하체 튼튼은 다리 굵기 슬라이더로 충분해서 뺐다)
+  m: [
+    ['보통', '그 키·몸무게에서 가장 흔한 몸', {}],
+    ['마른', '어깨·몸통·팔다리가 모두 가는 몸', { shoulder: -6, chest: -8, waistD: -7, belly: -8, hip: -6, legW: -8, arm: -8 }],
+    ['어깨 넓은', '어깨가 넓고 허리·골반이 좁은 몸', { shoulder: 7, chest: 3, waistD: -4, belly: -4, hip: -3, legW: -2 }],
+    ['배 나온', '팔다리는 그대로고 배가 앞으로 둥글게 나온 몸', { chest: 2, waistD: 5, belly: 7, legW: -2, arm: -1 }],
+    ['통통', '전체적으로 고르게 살이 붙은 몸', { shoulder: 1, chest: 4, waistD: 4, belly: 3, hip: 4, legW: 4, arm: 4 }],
+  ],
+  // 여자는 보통·마른에 흔히 쓰는 골격 유형 스트레이트·웨이브만 (내추럴은 뺐다). 허리둘레는 여자에선 가장 잘록한 곳이라 굴곡을 직접 정한다
+  f: [
+    ['보통', '그 키·몸무게에서 가장 흔한 몸', {}],
+    ['마른', '어깨·몸통·팔다리가 모두 가는 몸', { shoulder: -5, underbust: -7, waistD: -5, belly: -8, hipw: -5, legW: -8, arm: -8 }],
+    ['스트레이트', '상체에 볼륨이 있고 허리 굴곡이 적은 일자형, 하체는 날씬한 몸', { shoulder: 0, underbust: 4, waistD: 6, hipw: -3, legW: -3, arm: 2 }],
+    ['웨이브', '상체가 가늘고 허리가 잘록하며 골반·허벅지에 볼륨이 있는 몸', { shoulder: -3, underbust: -4, waistD: -5, belly: -3, hipw: 3, legW: 1, arm: -4 }],
+  ],
+};
+for (const s of ['m', 'f']) SLX[s] = SLX[s].filter((x) => !x.missing);
+const STYLE_K = Number(new URLSearchParams(location.search).get('style') ?? 1); // 여자 기본 몸매 세기 (비교용으로 주소에 ?style=0)
+const SKIN = [['#f5dcc9', '밝은'], ['#ecc7a8', '약간 밝은'], ['#ddb08e', '중간'], ['#c8946f', '약간 어두운'], ['#a46d4b', '구릿빛'], ['#6f4632', '어두운']];
+const state = { sex: 'm', cm: 175, kg: 70, skin: SKIN[1][0], look: 'ai', p: {}, u: {} };
+
+// 키·몸무게 → 체형값: 5cm·5kg 간격 표를 이어서 읽는다
+function lookup() {
+  const { H, KG } = T, tab = T[state.sex];
+  const fh = Math.min(H.length - 1.001, Math.max(0, (state.cm - H[0]) / (H[1] - H[0]))), fk = Math.min(KG.length - 1.001, Math.max(0, (state.kg - KG[0]) / (KG[1] - KG[0])));
+  const i = Math.floor(fh), j = Math.floor(fk), a = fh - i, b = fk - j;
+  const mix = (g) => g(i, j) * (1 - a) * (1 - b) + g(i + 1, j) * a * (1 - b) + g(i, j + 1) * (1 - a) * b + g(i + 1, j + 1) * a * b;
+  return { beta: Array.from({ length: NB }, (_, k) => mix((p, q) => tab.beta[p][q][k])), hs: mix((p, q) => tab.hs[p][q]) };
+}
+
+const BIN = 0.01, NBIN = 260;
+const w = (i, r) => REG[state.sex][i * NR + r] / 255;
+// 부위 r의 높이 1cm 단면마다 중심과 좌우 끝 (비어 있는 단면은 가까운 단면으로 채우고 살짝 다듬는다)
+function slices(v, r, y0, thr = 0.5) {
+  const sx = new Float64Array(NBIN), sz = new Float64Array(NBIN), n = new Float64Array(NBIN), lo = new Float64Array(NBIN).fill(Infinity), hi = new Float64Array(NBIN).fill(-Infinity);
+  for (let i = 0; i < NV; i++) {
+    if (w(i, r) < thr) continue; const b = Math.min(NBIN - 1, Math.max(0, Math.floor((v[i * 3 + 1] - y0) / BIN)));
+    sx[b] += v[i * 3]; sz[b] += v[i * 3 + 2]; n[b]++; lo[b] = Math.min(lo[b], v[i * 3]); hi[b] = Math.max(hi[b], v[i * 3]);
+  }
+  const cx = new Float64Array(NBIN), cz = new Float64Array(NBIN), has = [];
+  for (let b = 0; b < NBIN; b++) if (n[b]) { cx[b] = sx[b] / n[b]; cz[b] = sz[b] / n[b]; has.push(b); }
+  if (!has.length) return null;
+  for (let b = 0, k = 0; b < NBIN; b++) { if (n[b]) continue; while (k < has.length - 1 && Math.abs(has[k + 1] - b) <= Math.abs(has[k] - b)) k++; cx[b] = cx[has[k]]; cz[b] = cz[has[k]]; }
+  const sm = (a) => a.map((_, b) => { let t = 0, c = 0; for (let d = -2; d <= 2; d++) if (a[b + d] !== undefined) { t += a[b + d]; c++; } return t / c; });
+  return { cx: sm(cx), cz: sm(cz), lo, hi, n, ymin: has[0], ymax: has[has.length - 1] };
+}
+const bin = (y, y0) => Math.min(NBIN - 1, Math.max(0, Math.floor((y - y0) / BIN)));
+function hull(pts) { // 줄자 둘레 = xz 단면의 볼록 껍질 둘레
+  if (pts.length < 3) return 0; pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+  for (const p of pts) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (const p of [...pts].reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  const h = lo.slice(0, -1).concat(up.slice(0, -1)); let L = 0; for (let i = 0; i < h.length; i++) { const a = h[i], b = h[(i + 1) % h.length]; L += Math.hypot(a[0] - b[0], a[1] - b[1]); } return L;
+}
+const cut = (v, r, y, side = 0, tol = 0.008) => { const out = []; for (let i = 0; i < NV; i++) if (w(i, r) > 0.5 && Math.abs(v[i * 3 + 1] - y) < tol && (!side || Math.sign(v[i * 3]) === side)) out.push([v[i * 3], v[i * 3 + 2]]); return out; };
+function volume(v) { let s = 0; for (let f = 0; f < FACES.length; f += 3) { const a = FACES[f] * 3, b = FACES[f + 1] * 3, c = FACES[f + 2] * 3;
+  s += v[a] * (v[b + 1] * v[c + 2] - v[b + 2] * v[c + 1]) - v[a + 1] * (v[b] * v[c + 2] - v[b + 2] * v[c]) + v[a + 2] * (v[b] * v[c + 1] - v[b + 1] * v[c]); } return Math.abs(s / 6); }
+
+const pos = new Float32Array(S), base = new Float32Array(S);
+let lastBeta = null, M = {}, WN = 0; // WN: 여자 허리에서 가장 잘록한 곳의 정점 (치수 재기용)
+function blend() {
+  const D = DATA[state.sex], { beta, hs } = lookup(), P = state.p, L = PARTS[state.sex]; lastBeta = beta;
+  pos.set(D.subarray(0, S));
+  const c = [...beta, hs - 1];
+  for (let k = 0; k < c.length; k++) { const wk = c[k]; if (!wk) continue; const o = (k + 1) * S; for (let i = 0; i < S; i++) pos[i] += wk * D[o + i]; }
+  let y0 = Infinity, y1 = -Infinity; for (let i = 1; i < S; i += 3) { y0 = Math.min(y0, pos[i]); y1 = Math.max(y1, pos[i]); }
+  const H = y1 - y0; // 세부 체형 전의 키: 굵기는 이 키 기준으로 맞춘다
+  if (P.head) { const wk = hs * P.head / 100, o = (NB + 1) * S; for (let i = 0; i < S; i++) pos[i] += wk * D[o + i]; }
+  // 여자 기본 몸매: 키·몸무게는 그대로, 가슴은 조금 크게, 허리는 잘록하게, 골반·엉덩이는 둥글게
+  if (state.sex === 'f') { const o = PARTS.style_f * S, F = PD.f, a = STYLE_K; for (let i = 0; i < S; i++) pos[i] += a * F[o + i]; }
+  const vref = volume(pos), href = (() => { let a = Infinity, b = -Infinity; for (let i = 1; i < S; i += 3) { a = Math.min(a, pos[i]); b = Math.max(b, pos[i]); } return b - a; })(); // 세부 체형 전 몸 (몸무게 비교용)
+  const PP = PD[state.sex]; for (const x of BSX[state.sex]) { const v = (P[x.key] || 0) / x.bstep; if (!v || x.key === 'thigh' || x.key === 'waist') continue; const o = x.n * S; for (let i = 0; i < S; i++) pos[i] += v * PP[o + i]; }
+  base.set(pos);
+  const Y = (n) => pos[n * 3 + 1], g = (y, m, s) => Math.exp(-(((y - m) / s) ** 2) / 2);
+  const T0 = slices(pos, 4, y0), body0 = slices(pos, 4, y0, 0.3);
+
+  // 여자 허리에서 가장 잘록한 곳: 바지 허리와 가슴 사이에서 몸통 폭이 가장 좁은 높이 (배꼽보다 위).
+  // 바지 허리 높이는 그보다 한참 아래라, 거기를 늘려도 잘록한 곳은 거의 그대로였다
+  const ywN = (() => { const a = bin(Y(L.waist), y0), b = bin(Y(L.bust), y0), wd = (j) => T0.n[j] ? T0.hi[j] - T0.lo[j] : Infinity;
+    let best = a, bv = Infinity; for (let j = a + 1; j < b - 2; j++) { const v = (wd(j - 1) + wd(j) + wd(j + 1)) / 3; if (v < bv) { bv = v; best = j; } }
+    const y = y0 + (best + 0.5) * BIN; let bi = 0, bd = Infinity; for (let i = 0; i < NV; i++) { if (w(i, 4) < 0.5) continue; const d = Math.abs(pos[i * 3 + 1] - y) - Math.abs(pos[i * 3]) * 0.01; if (d < bd) { bd = d; bi = i; } }
+    WN = bi; return y; })();
+  // 허리둘레: 그 높이 띠를 옆과 뒤로만 늘린다. 배 앞쪽은 그대로 → 허리를 바꿔도 배는 안 움직인다
+  // 남자는 바지 허리 높이, 여자는 가장 잘록한 곳 (여자는 잘록한 굴곡 전체가 바뀌게 띠를 조금 넓게)
+  if (P.waistD) {
+    // 여자는 가슴 쪽(위)으로는 좁게, 골반 쪽(아래)으로는 넓게: 가슴은 그대로 두고 허리~골반 곡선만 바뀌게
+    const fem = state.sex === 'f', yw = fem ? ywN : Y(L.waist), bw = bin(yw, y0), sg = (fem ? 0.05 : 0.04) * H, sgUp = (fem ? 0.028 : 0.04) * H, ring = cut(pos, 4, yw), c0 = hull(ring.map((q) => [...q]));
+    const grow = (q, k) => [T0.cx[bw] + (q[0] - T0.cx[bw]) * (1 + k), q[1] < T0.cz[bw] ? T0.cz[bw] + (q[1] - T0.cz[bw]) * (1 + k) : q[1]];
+    const circ = (k) => hull(ring.map((q) => grow(q, k)));
+    let ka = 0, ca = c0, kb = P.waistD / 100 / c0 * 1.5, cb = circ(kb); // 할선법으로 허리 높이 둘레가 정확히 +값cm 되는 배율을 찾는다
+    for (let it = 0; it < 4 && Math.abs(cb - ca) > 1e-6; it++) { const kn = kb + (c0 + P.waistD / 100 - cb) * (kb - ka) / (cb - ca); ka = kb; ca = cb; kb = kn; cb = circ(kb); }
+    for (let i = 0; i < NV; i++) { const wt = w(i, 4) * (1 - Math.max(w(i, 7), w(i, 8))); if (!wt) continue; const y = pos[i * 3 + 1], b = bin(y, y0), k = kb * g(y, yw, y > yw ? sgUp : sg) * wt;
+      pos[i * 3] += (pos[i * 3] - T0.cx[b]) * k; if (pos[i * 3 + 2] < T0.cz[b]) pos[i * 3 + 2] += (pos[i * 3 + 2] - T0.cz[b]) * k; }
+  }
+  // 다리 굵기: 단면 중심에서 둥글게 (안쪽은 덜 늘려서 서로 덜 겹치게)
+  // 다리는 높이마다 붙는 살이 다르다: 발목 30%, 종아리 70%, 무릎 78%, 허벅지 100% (가랑이 높이를 1로). 무릎을 더 적게 하면 무릎만 잘록해 보였다
+  const LEGF = [[0, 0.3], [0.1, 0.35], [0.3, 0.7], [0.5, 0.78], [0.7, 1], [1, 1]], ycr0 = Y(L.crotch);
+  // 가늘게 할 때는 살이 주로 허벅지에서 빠진다: 발목 15%, 종아리 40%, 무릎 50%, 허벅지 100% (똑같이 빼면 종아리·무릎이 막대처럼 됐다)
+  const LEGN = [[0, 0.15], [0.1, 0.2], [0.3, 0.4], [0.5, 0.5], [0.75, 0.95], [1, 1]], LP = P.legW < 0 ? LEGN : LEGF;
+  const legf = (y) => { const t = (y - y0) / (ycr0 - y0); for (let j = 1; j < LP.length; j++) if (t <= LP[j][0]) { const [a, fa] = LP[j - 1], [b, fb] = LP[j], u = (t - a) / (b - a), e = u * u * (3 - 2 * u); return fa + (fb - fa) * e; } return 1; };
+  // 굵기: 부위의 중심선에서 바깥으로. 위쪽 끝(골반·어깨에 붙는 곳)은 단면이 엉뚱하니 기준 높이의 중심선을 쓰고,
+  // 한 점이 밀리는 거리는 그 부위 반지름만큼까지만 (엉덩이 바깥이 선반처럼 튀어나오지 않게)
+  const limb = (r, s, yref, prof) => { const sl = slices(base, r, y0); if (!sl) return; const side = Math.sign(sl.cx[Math.round((sl.ymin + sl.ymax) / 2)]);
+    const rb = bin(yref, y0), R = 0.5 * Math.max(sl.hi[rb] - sl.lo[rb], 0.04), above = prof !== undefined;
+    for (let i = 0; i < NV; i++) { const wr = w(i, r); if (!wr) continue; const y = base[i * 3 + 1]; let b = bin(y, y0); if (above && b > rb) b = rb;
+      const dx = pos[i * 3] - sl.cx[b], dz = pos[i * 3 + 2] - sl.cz[b], d = Math.hypot(dx, dz), cap = s > 0 && d > R ? R / d : 1; // 줄일 때는 바깥 허벅지도 끝까지 줄어야 해서 제한 없음
+      // 줄일 때 한 점이 줄어드는 한도: 바깥 50%, 안쪽 70% (안쪽을 더 줄여야 허벅지 사이가 벌어진다)
+      // 줄일 때 기준 높이(허벅지 위쪽)보다 위는 골반 쪽으로 갈수록 서서히 덜 줄인다 (확 줄이면 가랑이 높이에 턱이 생겼다)
+      const fade = s < 0 && above && y > yref ? Math.max(0, 1 - (y - yref) / 0.1) ** 2 : 1;
+      const inner = Math.sign(dx) !== side, k = fade * Math.max(s < 0 ? (inner ? -0.7 : -0.5) : -1, s * wr * (inner ? (s < 0 ? 1.4 : 0.5) : 1) * (prof ? prof(y) : 1) * cap); pos[i * 3] += dx * k; pos[i * 3 + 2] += dz * k; } };
+  if (P.legW) { limb(0, P.legW / 100, Y(L.thigh), legf); limb(1, P.legW / 100, Y(L.thigh), legf);
+    // 허벅지가 굵어지면 엉덩이·골반도 조금 (가랑이 높이에서 가장 크게, 바지 허리 높이에서 0 → 허리둘레는 그대로)
+    const yw = Y(L.waist), ycr = Y(L.crotch), kh = (P.legW > 0 ? 0.5 : 0.2) * P.legW / 100; // 가늘게 할 때 골반은 조금만 (살이 빠져도 골반뼈는 그대로라 많이 줄이면 몸통이 통처럼 됐다)
+    for (let i = 0; i < NV; i++) { const wt = w(i, 4) * (1 - Math.max(w(i, 7), w(i, 8))); if (!wt) continue; const y = pos[i * 3 + 1];
+      const u = Math.min(1, Math.max(0, (yw - y) / (yw - ycr))), t = u * u * (3 - 2 * u), b = bin(y, y0), k = kh * t * wt;
+      pos[i * 3] += (pos[i * 3] - T0.cx[b]) * k; pos[i * 3 + 2] += (pos[i * 3 + 2] - T0.cz[b]) * k; } }
+  // 다리가 굵어져 손에 닿으면 팔을 그만큼 바깥으로
+  const body1 = slices(pos, 4, y0, 0.3), legs = [slices(base, 0, y0), slices(pos, 0, y0), slices(base, 1, y0), slices(pos, 1, y0)];
+  for (const [r, cr] of [[7, 5], [8, 6]]) {
+    const A = slices(base, r, y0); if (!A) continue; const side = Math.sign(A.cx[Math.round((A.ymin + A.ymax) / 2)]);
+    let push = 0;
+    for (let b = A.ymin; b <= A.ymax; b++) {
+      const ext = (s) => s && s.n[b] ? (side > 0 ? s.hi[b] : -s.lo[b]) : -Infinity;
+      push = Math.max(push, ext(body1) - ext(body0), Math.max(ext(legs[1]), ext(legs[3])) - Math.max(ext(legs[0]), ext(legs[2])));
+    }
+    const dx = side * (isFinite(push) ? Math.max(0, push) : 0); if (!dx) continue;
+    for (let i = 0; i < NV; i++) { const k = w(i, r); if (k) pos[i * 3] += dx * k; }
+  }
+
+  // 허리·다리를 직접 바꾼 양을 이웃 점끼리 고르게 퍼뜨린다 (띠나 부위 경계에 턱이 생기지 않게). 체형값으로 바꾼 부분은 원래 매끄러워서 건드리지 않는다
+  // (많이 퍼뜨리면 둥근 다리에서 안쪽으로 미는 방향끼리 상쇄돼 다리가 덜 가늘어진다. 가랑이 턱은 limb에서 서서히 줄여서 막는다)
+  if (P.waistD || P.legW) { smoothDelta(pos, base, P.legW < 0 ? 20 : 12); }
+  // 여자 골반·허벅지 위쪽 라인 다듬기: SMPL 여자 몸은 아랫배에 가로 주름, 허리→골반에 턱, 가랑이 바로 아래 허벅지 안쪽이 오목하다.
+  // 그 부분만 모양을 거의 그대로 두는 방식(Taubin)으로 매끄럽게 펴서 오목한 곳을 채우고 라인을 잇는다
+  if (state.sex === 'f') {
+    const yc = Y(L.crotch), yw = Y(L.waist) + 0.03 * H, ylo = yc - 0.13 * H, m = new Float32Array(NV);
+    for (let i = 0; i < NV; i++) { const y = pos[i * 3 + 1]; const a = Math.min(1, Math.max(0, (y - ylo) / (0.05 * H))), b = Math.min(1, Math.max(0, (yw - y) / (0.04 * H)));
+      m[i] = Math.min(1, w(i, 0) + w(i, 1) + w(i, 4)) * (1 - Math.max(w(i, 7), w(i, 8))) * a * a * (3 - 2 * a) * b * b * (3 - 2 * b); }
+    taubin(pos, m, 14);
+  }
+  // 키는 입력값 그대로 (전체 크기로 맞춘다)
+  let minY = Infinity, maxY = -Infinity, cx = 0; for (let i = 0; i < S; i += 3) { minY = Math.min(minY, pos[i + 1]); maxY = Math.max(maxY, pos[i + 1]); cx += pos[i]; } cx /= NV;
+  const k = state.cm / 100 / (maxY - minY), kw = state.cm / 100 / H, p = geo.attributes.position.array;
+  for (let i = 0; i < S; i += 3) { p[i] = (pos[i] - cx) * kw; p[i + 1] = (pos[i + 1] - minY) * k; p[i + 2] = pos[i + 2] * kw; }
+  geo.attributes.position.needsUpdate = true; geo.computeVertexNormals();
+
+  // 지금 몸의 치수 (줄자로 재듯이)
+  const yy = (n) => p[n * 3 + 1], k0 = state.cm / 100 / H;
+  const zs = cutZ(p, yy(L.chest));
+  const cutR = (v, rs, y) => { const out = []; for (let i = 0; i < NV; i++) if (rs.reduce((a, r) => a + w(i, r), 0) > 0.5 && Math.abs(v[i * 3 + 1] - y) < 0.008) out.push([v[i * 3], v[i * 3 + 2]]); return out; };
+  M = { bust: hull(cut(p, 4, yy(L.bust))) * 100, hip: hull(cutR(p, [0, 1, 4], yy(L.hip))) * 100, waist: hull(cut(p, 4, yy(L.waist))) * 100, waistN: hull(cut(p, 4, yy(WN))) * 100, thigh: hull(cut(p, 0, yy(L.thigh), 0, 0.02)) * 100, arm: hull(cut(p, 2, yy(L.arm), 0, 0.02)) * 100,
+    chest: (Math.max(...zs) - Math.min(...zs)) * 100, leg: yy(L.crotch) * 100, kg: state.kg * volume(p) / (vref * k0 ** 2 * (state.cm / 100 / href)) };
+}
+// 정점 이웃 (면에서 한 번만 만든다)
+const NBR = (() => { const sets = Array.from({ length: NV }, () => new Set()); for (let f = 0; f < FACES.length; f += 3) { const a = FACES[f], b = FACES[f + 1], c = FACES[f + 2]; sets[a].add(b).add(c); sets[b].add(a).add(c); sets[c].add(a).add(b); }
+  const off = new Uint32Array(NV + 1); sets.forEach((st, i) => { off[i + 1] = off[i] + st.size; }); const idx = new Uint32Array(off[NV]); sets.forEach((st, i) => { let k = off[i]; for (const j of st) idx[k++] = j; }); return { off, idx }; })();
+const dl = new Float32Array(S), dl2 = new Float32Array(S);
+function smoothDelta(pos, base, iters) {
+  for (let i = 0; i < S; i++) dl[i] = pos[i] - base[i];
+  for (let it = 0; it < iters; it++) {
+    for (let i = 0; i < NV; i++) { const a = NBR.off[i], b = NBR.off[i + 1]; let x = 0, y = 0, z = 0; for (let k = a; k < b; k++) { const j = NBR.idx[k] * 3; x += dl[j]; y += dl[j + 1]; z += dl[j + 2]; }
+      const n = b - a; dl2[i * 3] = 0.5 * dl[i * 3] + 0.5 * x / n; dl2[i * 3 + 1] = 0.5 * dl[i * 3 + 1] + 0.5 * y / n; dl2[i * 3 + 2] = 0.5 * dl[i * 3 + 2] + 0.5 * z / n; }
+    dl.set(dl2);
+  }
+  for (let i = 0; i < S; i++) pos[i] = base[i] + dl[i];
+}
+// 모양은 거의 그대로 두고 울퉁불퉁한 것만 편다 (한 번 줄이고 한 번 되돌려서 전체가 쪼그라들지 않는다). m은 정점마다 0~1 세기
+const tp = new Float32Array(S);
+function taubin(pos, m, iters) {
+  for (let it = 0; it < iters * 2; it++) {
+    const lam = it % 2 ? -0.53 : 0.5;
+    for (let i = 0; i < NV; i++) { const a = NBR.off[i], b = NBR.off[i + 1], k = lam * m[i]; if (!k) { tp[i * 3] = pos[i * 3]; tp[i * 3 + 1] = pos[i * 3 + 1]; tp[i * 3 + 2] = pos[i * 3 + 2]; continue; }
+      let x = 0, y = 0, z = 0; for (let q = a; q < b; q++) { const j = NBR.idx[q] * 3; x += pos[j]; y += pos[j + 1]; z += pos[j + 2]; } const n = b - a;
+      tp[i * 3] = pos[i * 3] + k * (x / n - pos[i * 3]); tp[i * 3 + 1] = pos[i * 3 + 1] + k * (y / n - pos[i * 3 + 1]); tp[i * 3 + 2] = pos[i * 3 + 2] + k * (z / n - pos[i * 3 + 2]); }
+    pos.set(tp);
+  }
+}
+function cutZ(v, y) { const z = []; for (let i = 0; i < NV; i++) if (w(i, 4) > 0.5 && Math.abs(v[i * 3 + 1] - y) < 0.008) z.push(v[i * 3 + 2]); return z.length ? z : [0]; }
+
+// 장면: 정면 고정 카메라 (Anny 뷰어와 같은 조명·색)
+const view = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(devicePixelRatio); view.append(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xf2f2f2);
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10); cam.position.set(0, 1.0, 4); cam.lookAt(0, 1.0, 0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xd8d0c8, 0.75));
+const rim = new THREE.DirectionalLight(0xffffff, 0.9); rim.position.set(0.5, 2, -3); scene.add(rim);
+const key = new THREE.DirectionalLight(0xffffff, 2.3); key.position.set(-1.5, 2.2, 3); scene.add(key);
+const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(2, 1, 2); scene.add(fill);
+const geo = new THREE.BufferGeometry();
+geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(S), 3)); geo.setIndex(new THREE.BufferAttribute(FACES, 1));
+const mats = { skin: new THREE.MeshStandardMaterial({ color: SKIN[1][0], roughness: 0.7, metalness: 0 }) };
+// 사진 마네킹: AI가 그린 마네킹 사진(SMPL 기본 몸 윤곽에 맞춘 것)을 정점마다 미리 구한 사진 위치(UV)로 붙인다.
+// 몸이 바뀌어도 정점이 자기 자리의 사진 색을 들고 가서 윤곽은 지금 SMPL 몸 그대로, 생김새(재질·그림자·배꼽·무릎)는 사진.
+// 성별마다 마른 사진(a)과 통통한 사진(b)이 있고, 지금 몸의 BMI에 가까운 쪽 하나만 쓴다 (섞으면 두 사진이 겹쳐 보인다).
+// 손·발·머리는 SMPL 쪽을 숨기고 사진에서 잘라 둔 조각을 지금 손목·발목·목에 붙여 팔뚝·정강이·목 방향만큼 돌린다 (SMPL 머리는 윤곽이 각지고 귀가 있다).
+// 사진에 이미 조명이 들어 있어서 조명 없는 재질로 그린다. 데이터(smpl_photo.py)가 없으면 이 보기는 꺼 둔다
+const PHOTO = {};
+try {
+  const pj = await (await fetch('data/photo.json')).json(), TL = new THREE.TextureLoader(), now = Date.now();
+  const tex = async (f) => { const t = await TL.loadAsync(`data/${f}?t=${now}`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+  for (const s of ['m', 'f']) {
+    const one = async (ab) => {
+      const uv = new THREE.BufferAttribute(new Float32Array(await (await fetch(`data/${s}-${ab}-uv.bin`)).arrayBuffer()), 2);
+      const mat = new THREE.MeshBasicMaterial({ map: await tex(`${s}-${ab}-photo.png`) });
+      const hands = {};
+      for (const [side, h] of Object.entries(pj[s][ab].hands)) {
+        const g = new THREE.PlaneGeometry(h.w * h.m, h.h * h.m); g.translate((h.w / 2 - h.ax) * h.m, -(h.h / 2 - h.ay) * h.m, 0);
+        const hm = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: await tex(h.file), transparent: true }));
+        hm.visible = false; scene.add(hm); hands[side] = { mesh: hm, ang: h.ang, top: h.top, d0: h.d0 };
+      }
+      return { uv, mat, hands, bmi: pj[s][ab].bmi };
+    };
+    // 면마다 어느 손·발에 속하는지 (세 점이 모두 같은 쪽일 때만). 그 면은 손목·발목 자른 선 너머면 숨긴다
+    const sides = Object.keys(pj[s].limb_v), lv = new Int8Array(NV).fill(-1);
+    sides.forEach((k, j) => { for (const i of pj[s].limb_v[k]) lv[i] = j; });
+    const flimb = new Int8Array(FACES.length / 3);
+    for (let f = 0; f < flimb.length; f++) { const a = lv[FACES[f * 3]]; flimb[f] = a >= 0 && a === lv[FACES[f * 3 + 1]] && a === lv[FACES[f * 3 + 2]] ? a : -1; }
+    const hv = new Uint8Array(NV); for (const i of pj[s].head_v) hv[i] = 1;
+    const fhead = new Uint8Array(FACES.length / 3);
+    for (let f = 0; f < fhead.length; f++) fhead[f] = hv[FACES[f * 3]] + hv[FACES[f * 3 + 1]] + hv[FACES[f * 3 + 2]] >= 2 ? 1 : 0;
+    PHOTO[s] = { fhead, a: await one('a'), b: await one('b'), sides, flimb, cut: new THREE.BufferAttribute(new Uint32Array(FACES.length), 1), rings: pj[s].rings };
+  }
+} catch (e) { console.warn('사진 데이터 없음', e); }
+const fullIndex = geo.index;
+// AI 마네킹: 지금 SMPL 몸 윤곽으로 Gemini가 그린 마네킹 사진(smpl_ai.py)을 지금 몸 윤곽에 맞게 줄마다 좌우로 늘이고 줄인다.
+// Anny 때 ai-fit과 같은 방식을 화면에서 바로 한다. 사진을 3D에 붙이지 않아 목·겨드랑이·손목에 이음매가 생기지 않는다. 정면만 된다.
+// 1) 지금 몸을 사진과 같은 틀(768×1344, 1m = 672px, 발바닥 1290번째 줄)에 팔(빨강)·나머지(초록)로 그린다
+// 2) 위아래: 정수리·목·가슴·배·골반·엉덩이·무릎·발목·발바닥 높이를 기준 몸(사진)의 같은 높이에 맞춘다
+// 3) 줄마다 부위(팔·몸통·다리)끼리 짝지어 사진 구간을 지금 몸 구간으로 옮긴다. 사진은 기준 몸 부위 그림(smpl_ai.py)으로 나눠 두어서
+//    팔이 몸통에 붙어 있거나 허벅지끼리 붙어 있어도 짝이 맞는다. 사진에 없던 틈(팔·몸통 사이, 허벅지 사이)은 배경색으로 칠한다
+// 4) 머리는 폭 비율 하나로, 손은 크기 그대로 손목을 따라 옮기기만, 발목 아래는 발목 줄 그대로 (모양은 사진 그대로)
+const AW = 768, AH = 1344, APX = 672, AI = {};
+const aiScene = new THREE.Scene(); aiScene.background = new THREE.Color(0x000000);
+// 한 줄의 부위 구간: 부위마다 [부위, 시작, 끝] (가운데 순서). 겹치면 가운데로 나눈다
+const seqOf = (lab, x0 = 0, x1 = AW) => {
+  const lo = [0, 1e9, 1e9, 1e9, 1e9, 1e9], hi = [0, -1, -1, -1, -1, -1];
+  for (let x = x0; x < x1; x++) { const l = lab(x); if (l > 0 && l < 6) { if (x < lo[l]) lo[l] = x; if (x + 1 > hi[l]) hi[l] = x + 1; } }
+  // 몸통과 다리가 같이 보이는 줄(골반)은 한 덩어리로 본다. 몸통·다리 경계는 면 모양대로 들쭉날쭉해서 따로 맞추면 엉덩이 선이 자글자글해진다
+  if (hi[1] > 0 && (hi[4] > 0 || hi[5] > 0)) { for (const l of [4, 5]) if (hi[l] > 0) { lo[1] = Math.min(lo[1], lo[l]); hi[1] = Math.max(hi[1], hi[l]); hi[l] = -1; lo[l] = 1e9; } }
+  const q = []; for (let l = 1; l < 6; l++) if (hi[l] - lo[l] >= 2) q.push([l, lo[l], hi[l]]);
+  q.sort((a, b) => a[1] + a[2] - b[1] - b[2]);
+  for (let i = 0; i + 1 < q.length; i++) if (q[i][2] > q[i + 1][1]) { const m = (q[i][2] + q[i + 1][1]) / 2; q[i][2] = q[i + 1][1] = m; }
+  return q;
+};
+// 짝이 없는 부위는 빼고, 붙어 있던 이웃이 그 자리를 반씩 나눠 갖는다
+const keepOnly = (q, has) => {
+  const o = q.map((r) => [...r]);
+  for (let i = 0; i < o.length; i++) {
+    if (has(o[i][0])) continue;
+    const L = o[i - 1], R = o[i + 1], m = (o[i][1] + o[i][2]) / 2;
+    if (L && has(L[0]) && o[i][1] - L[2] < 3) L[2] = R && has(R[0]) && R[1] - o[i][2] < 3 ? m : o[i][2];
+    if (R && has(R[0]) && R[1] - o[i][2] < 3) R[1] = L && has(L[0]) && o[i][1] - L[2] < 3 ? m : o[i][1];
+    o.splice(i--, 1);
+  }
+  return o;
+};
+const runsOf = (test) => { const r = []; let st = -1; for (let x = 0; x <= AW; x++) { const on = x < AW && test(x); if (on && st < 0) st = x; if (!on && st >= 0) { if (x - st >= 3) r.push([st, x]); st = -1; } } return r; };
+try {
+  const aj = await (await fetch('data/ai.json')).json();
+  for (const s of ['m', 'f']) {
+    // 색 보정 없이 읽는다 (사파리는 그림을 화면 색에 맞춰 바꿔서 부위 번호·마스크가 틀어질 수 있다)
+    const pix = async (f) => {
+      const blob = await (await fetch(`data/${f}?t=${Date.now()}`)).blob();
+      const im = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }).catch(() => createImageBitmap(blob));
+      const c = document.createElement('canvas'); c.width = AW; c.height = AH; const g = c.getContext('2d', { colorSpace: 'srgb' }); g.drawImage(im, 0, 0); return g.getImageData(0, 0, AW, AH).data;
+    };
+    // 지금 몸을 부위마다 따로 그릴 면 목록 (면의 세 정점 중 많은 쪽 부위)
+    const vl = aj[s].vlab, idx = [[], [], [], [], [], []];
+    for (let f = 0; f < FACES.length; f += 3) { const a = vl[FACES[f]], b = vl[FACES[f + 1]], c = vl[FACES[f + 2]]; idx[a === b || a === c ? a : b === c ? b : a].push(FACES[f], FACES[f + 1], FACES[f + 2]); }
+    const meshes = idx.slice(1).map((ix, k) => {
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', geo.attributes.position); g.setIndex(ix);
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color((k + 1) * 40 / 255, 0, 0), side: THREE.DoubleSide })); m.frustumCulled = false; m.visible = false; aiScene.add(m); return m;
+    });
+    // 몸무게(BMI) 단계별 사진. 지금 몸의 BMI에 가장 가까운 사진 하나를 골라 변형한다
+    const { rings, head_v } = aj[s], photos = [];
+    for (const ph of aj[s].photos) {
+      const d = await pix(ph.img), mk = await pix(ph.mask), lb = await pix(ph.lab), runsP = [], seqP = [];
+      for (let y = 0; y < AH; y++) { runsP.push(runsOf((x) => mk[(y * AW + x) * 4] > 127)); seqP.push(seqOf((x) => Math.round(lb[(y * AW + x) * 4] / 40))); }
+      let bg = [0, 0, 0]; for (let y = 300; y < 900; y++) for (let k = 0; k < 3; k++) bg[k] += d[(y * AW + 4) * 4 + k] / 600;
+      const keys = Object.keys(ph.rows);
+      photos.push({ rings, head_v, meshes, d, runsP, seqP, bgc: bg, keys, base: keys.map((k) => ph.rows[k]), headW: ph.headW, bmi: ph.bmi, raw: ph.raw, cm: ph.cm, kg: ph.kg, bg: `rgb(${bg.map(Math.round).join(',')})` });
+    }
+    AI[s] = { meshes, photos };
+  }
+} catch (e) { console.warn('AI 마네킹 데이터 없음', e); }
+const aiRT = new THREE.WebGLRenderTarget(AW, AH), aiBuf = new Uint8Array(AW * AH * 4);
+const aiCam = new THREE.OrthographicCamera(-AW / 2 / APX, AW / 2 / APX, 1290 / APX, (1290 - AH) / APX, 0.1, 10); aiCam.position.set(0, 0, 4);
+const aiCanvas = document.createElement('canvas'); aiCanvas.width = AW; aiCanvas.height = AH;
+Object.assign(aiCanvas.style, { position: 'absolute', top: 0, left: '50%', height: '100%', transform: 'translateX(-50%)', display: 'none',
+  maskImage: 'linear-gradient(to right, transparent, #000 10%, #000 90%, transparent)', webkitMaskImage: 'linear-gradient(to right, transparent, #000 10%, #000 90%, transparent)' });
+if (getComputedStyle(view).position === 'static') view.style.position = 'relative'; view.append(aiCanvas);
+const rawBox = document.createElement('div'), rawNote = document.createElement('div');
+Object.assign(rawBox.style, { position: 'absolute', inset: 0, display: 'none', flexDirection: 'column', gap: '8px', alignItems: 'center', padding: '10px 10px 30px', background: '#f2f2f2', boxSizing: 'border-box' });
+Object.assign(rawNote.style, { position: 'absolute', left: '12px', bottom: '10px', font: '12px sans-serif', color: '#555', display: 'none' });
+view.append(rawBox, rawNote);
+
+// ── 옷 입혀보기 (시험) ─────────────────────────────────────────────
+// 상의 1벌, 하의 1벌. 실측표는 상품 페이지 표 그대로 (cm, 단면은 반 둘레)
+const GARMENTS = [
+  { id: 'top', label: '상의 · 크루넥 긴소매 티', kind: 'top', size: 'M', on: false,
+    sizes: { S: { length: 69.5, shoulder: 47, chest: 51, sleeve: 60.5 }, M: { length: 71, shoulder: 48.5, chest: 53.5, sleeve: 61.5 }, L: { length: 72.5, shoulder: 50, chest: 56, sleeve: 62.5 },
+      XL: { length: 74, shoulder: 51.5, chest: 58.5, sleeve: 63.5 }, '2XL': { length: 75, shoulder: 53, chest: 61, sleeve: 64 } } },
+  { id: 'top2', label: '상의 · 와플 헨리넥 긴소매 (코드로 입히기 시험)', kind: 'top', size: 'FREE', on: false,
+    sizes: { FREE: { length: 54, shoulder: 38, chest: 40, sleeve: 59, bicep: 14.4, cuff: 10.4 } } }, // bicep·cuff: 사진에서 잰 소매 단면(위팔은 가슴단면×0.36)
+  { id: 'hood', label: '상의 · 검정 후드티 (AI 1장 + 사이즈 변형)', kind: 'top', size: 'L', on: false,
+    // 실측표엔 총장·가슴단면만 있다(래글런). 어깨·소매는 앞면 단독컷에서 총장 기준으로 잰 추정값 (L: 어깨 50.5, 목옆→소매끝 78cm)
+    sizes: { S: { length: 67, chest: 52, shoulder: 47.5, sleeve: 62.5 }, M: { length: 69, chest: 54.5, shoulder: 49, sleeve: 63.5 }, L: { length: 70, chest: 57, shoulder: 50.5, sleeve: 64.5 },
+      XL: { length: 72, chest: 59.5, shoulder: 52, sleeve: 65.5 }, '2XL': { length: 73, chest: 62, shoulder: 53.5, sleeve: 66 }, '3XL': { length: 73, chest: 64.5, shoulder: 55, sleeve: 66.5 } } },
+  { id: 'top3', label: '상의 · 반팔 티 (코드로 입히기 시험)', kind: 'top', size: 'M', on: false,
+    sizes: { S: { length: 64, shoulder: 42, chest: 44, sleeve: 26, cuff: 10 }, M: { length: 65, shoulder: 43, chest: 45, sleeve: 27, cuff: 10 }, L: { length: 66, shoulder: 44, chest: 46, sleeve: 28, cuff: 10 },
+      XL: { length: 68, shoulder: 45, chest: 48, sleeve: 29, cuff: 10 }, '2XL': { length: 70, shoulder: 46, chest: 50, sleeve: 30, cuff: 13 } } },
+  { id: 'top4', label: '상의 · 스트라이프 플리스 풀오버 (코드로 입히기 시험)', kind: 'top', size: 'FREE', on: false,
+    sizes: { FREE: { length: 67, shoulder: 58, chest: 58, sleeve: 60 } } },
+  { id: 'top5', label: '상의 · 오버사이즈 맨투맨 (코드로 입히기 시험)', kind: 'top', size: 'L', on: false,
+    sizes: { M: { length: 67, shoulder: 53, chest: 54, sleeve: 53 }, L: { length: 69, shoulder: 55, chest: 57, sleeve: 55 }, XL: { length: 71, shoulder: 57, chest: 60, sleeve: 57 },
+      XXL: { length: 73, shoulder: 59, chest: 63, sleeve: 59 } } },
+  { id: 'bottom', label: '하의 · 워시드 팬츠', kind: 'bottom', size: 'M', on: false,
+    sizes: { S: { length: 102, waist: 35, hip: 51, rise: 27.5, thigh: 31, hem: 25 }, M: { length: 105, waist: 36.5, hip: 53, rise: 28, thigh: 32, hem: 25.5 },
+      L: { length: 106, waist: 38.5, hip: 55, rise: 29, thigh: 33, hem: 26.5 } } },
+  // 기본 반팔 티 흰색 (실측표 그대로)
+  { id: 'tee', label: '상의 · 흰 반팔 티 (AI 1장 + 사이즈 변형)', kind: 'top', size: 'L', on: false,
+    sizes: { 'S': { length: 66.5, shoulder: 43, chest: 49, sleeve: 22, cuff: 16.9 }, 'M': { length: 68, shoulder: 44.5, chest: 51.5, sleeve: 23, cuff: 17.7 }, 'L': { length: 69.5, shoulder: 46, chest: 54, sleeve: 24, cuff: 18.5 }, 'XL': { length: 71, shoulder: 47.5, chest: 56.5, sleeve: 25, cuff: 19.3 }, '2XL': { length: 72.5, shoulder: 49, chest: 59, sleeve: 26, cuff: 20.1 }, '3XL': { length: 74, shoulder: 50.5, chest: 61.5, sleeve: 27, cuff: 20.9 } } },
+  // 기모 맨투맨 (실측표 그대로)
+  { id: 'sweat', label: '상의 · 맨투맨 (AI 1장 + 사이즈 변형)', kind: 'top', size: 'L', on: false,
+    sizes: { 'S': { length: 65.2, shoulder: 47, chest: 54, sleeve: 61.6 }, 'M': { length: 67.1, shoulder: 49, chest: 56.5, sleeve: 62.8 }, 'L': { length: 69, shoulder: 51, chest: 59, sleeve: 64 }, 'XL': { length: 70.9, shoulder: 53, chest: 61.5, sleeve: 65.2 }, '2XL': { length: 72.8, shoulder: 55, chest: 64, sleeve: 66.4 }, '3XL': { length: 73.7, shoulder: 57, chest: 66.5, sleeve: 67 } } },
+  // 밴딩 반바지 (band: 허리 실측은 안 늘어난 길이)
+  { id: 'shorts', label: '하의 · 밴딩 반바지 (AI 1장 + 사이즈 변형)', kind: 'bottom', size: '30', on: false,
+    sizes: { '26': { length: 46, waist: 32.5, hip: 49.5, thigh: 31.75, rise: 29, hem: 30, band: true }, '28': { length: 48, waist: 35, hip: 52, thigh: 33, rise: 30, hem: 30.5, band: true }, '30': { length: 49, waist: 37.5, hip: 54.5, thigh: 34.25, rise: 30.5, hem: 31, band: true }, '32': { length: 49, waist: 40, hip: 57, thigh: 35.5, rise: 31, hem: 31.5, band: true }, '34': { length: 50, waist: 42.5, hip: 59.5, thigh: 36.75, rise: 32, hem: 32, band: true }, '36': { length: 50, waist: 45, hip: 62, thigh: 38, rise: 33, hem: 32.5, band: true }, '38': { length: 51, waist: 47.5, hip: 64.5, thigh: 39.25, rise: 34, hem: 33, band: true } } },
+  // 스웨트 팬츠 (밴딩 허리, 밑단 시보리)
+  { id: 'sweatp', label: '하의 · 스웨트 팬츠 (AI 1장 + 사이즈 변형)', kind: 'bottom', size: 'L', on: false,
+    sizes: { 'S': { length: 100, waist: 34, hip: 49.5, thigh: 31, rise: 28.5, hem: 12.6, band: true }, 'M': { length: 101, waist: 36.5, hip: 52, thigh: 32.25, rise: 29.5, hem: 13.3, band: true }, 'L': { length: 102, waist: 39, hip: 54.5, thigh: 33.5, rise: 30.5, hem: 14, band: true }, 'XL': { length: 103, waist: 41.5, hip: 57, thigh: 34.75, rise: 31.5, hem: 14.7, band: true }, '2XL': { length: 104, waist: 44, hip: 59.5, thigh: 36, rise: 32.5, hem: 15.4, band: true } } },
+  // 스트레이트 청바지 (실측표 그대로, 13사이즈)
+  { id: 'jean', label: '하의 · 스트레이트 청바지 (AI 1장 + 사이즈 변형)', kind: 'bottom', size: '30', on: false,
+    sizes: { '26': { length: 101, waist: 35, hip: 45, thigh: 27.3, rise: 27, hem: 19.9 }, '27': { length: 101, waist: 36.3, hip: 45.8, thigh: 27.9, rise: 27, hem: 20.3 }, '28': { length: 102, waist: 37.5, hip: 47, thigh: 28.5, rise: 27.5, hem: 20.6 }, '29': { length: 102, waist: 38.8, hip: 48.3, thigh: 29.1, rise: 27.5, hem: 21 }, '30': { length: 103, waist: 40, hip: 49.5, thigh: 29.8, rise: 28, hem: 21.3 }, '31': { length: 103, waist: 41.3, hip: 50.8, thigh: 30.4, rise: 28, hem: 21.7 }, '32': { length: 103, waist: 42.5, hip: 52, thigh: 31, rise: 28.5, hem: 22 }, '33': { length: 103, waist: 43.8, hip: 53.3, thigh: 31.6, rise: 29, hem: 22.4 }, '34': { length: 104, waist: 45, hip: 54.5, thigh: 32.3, rise: 29.5, hem: 22.7 }, '36': { length: 104, waist: 47.5, hip: 57, thigh: 33.5, rise: 30.5, hem: 23.4 }, '38': { length: 105, waist: 50, hip: 59.5, thigh: 34.8, rise: 31.5, hem: 24.1 }, '40': { length: 105, waist: 52.5, hip: 62, thigh: 36, rise: 32.5, hem: 24.8 }, '42': { length: 106, waist: 55, hip: 64.5, thigh: 37.3, rise: 33.5, hem: 25.5 } } },
+];
+// AI로 입혀 본 결과 (하네스: 렌더 1장 → 사이즈별로 맞춤). 렌더가 있는 몸·상의만. 그림은 AI 마네킹 그림과 같은 좌표(768x1344)
+// pre: fit = 실측 윤곽에 맞춰 휜 것(예전), scale = 몸에 맞는 사이즈로 뽑은 1장을 비율로 키우고 소매 위치만 맞춘 것(지금 방식)
+const AIFIT = [
+  { g: 'top', sex: 'f', cm: 160, kg: 52, run: 'f160-52-crew', tag: 'raw-crew-1797235822740', pre: 'fit' },
+  { g: 'top', sex: 'm', cm: 175, kg: 70, run: 'm175-70-crew', tag: 'raw-crew-1797235267242', pre: 'fit' },
+  { g: 'top', sex: 'm', cm: 182, kg: 95, run: 'm182-95-crew', tag: 'raw-crew-1797235838815', pre: 'fit' },
+  { g: 'hood', sex: 'f', cm: 160, kg: 52, run: 'f160-52-hood-S', tag: 'raw-hood-1797248532540', pre: 'scale', base: 'S' },
+  { g: 'hood', sex: 'm', cm: 175, kg: 70, run: 'm175-70-hood-M', tag: 'raw-hood-1797248549112', pre: 'scale', base: 'M' },
+  { g: 'hood', sex: 'm', cm: 182, kg: 95, run: 'm182-95-hood-XL', tag: 'raw-hood-1797248563588', pre: 'scale', base: 'XL' },
+  { g: 'jean', sex: 'f', cm: 160, kg: 52, run: 'f160-52-jean-28', tag: 'raw-jean-1797249775131', pre: 'scale', base: '28' },
+  { g: 'jean', sex: 'm', cm: 175, kg: 70, run: 'm175-70-jean-32', tag: 'raw-jean-1797249789289', pre: 'scale', base: '32' },
+  { g: 'jean', sex: 'm', cm: 182, kg: 95, run: 'm182-95-jean-40', tag: 'raw-jean-1797249806898', pre: 'scale', base: '40' },
+];
+let aiFitOn = false;
+// 하의 그림 위에 상의 그림. scale 결과는 옷만 있는 투명 그림(layer-)이라 둘을 겹칠 수 있다. 예전 fit 결과는 마네킹까지 들어간 그림이라 혼자 보인다
+const aiImg = { bottom: document.createElement('img'), top: document.createElement('img') };
+for (const im of [aiImg.bottom, aiImg.top]) {
+  im.alt = 'AI로 입혀 본 모습';
+  Object.assign(im.style, { position: 'absolute', top: 0, left: '50%', height: '100%', transform: 'translateX(-50%)', display: 'none', pointerEvents: 'none' });
+  view.append(im);
+}
+const gCanvas = document.createElement('canvas'); gCanvas.width = AW; gCanvas.height = AH;
+Object.assign(gCanvas.style, { position: 'absolute', top: 0, left: '50%', height: '100%', transform: 'translateX(-50%)', display: 'none', pointerEvents: 'none' });
+view.append(gCanvas);
+const GCOL = { body: [37, 99, 235], sleeve: [37, 99, 235], pants: [217, 119, 6] };
+function garmentDraw(show) {
+  // 어깨 윗선은 AI 마네킹 그림의 부위 표시(aiBuf)에서 읽는다: 그 세로줄에서 yMax 높이 아래로 처음 나오는 몸 픽셀
+  const zk0 = Math.min(1, 1.9 / (state.cm / 100)), PX0 = APX * zk0;
+  const topAt = show ? (x, yMax) => { const c = Math.round(AW / 2 + x * PX0); if (c < 0 || c >= AW) return null; for (let r = Math.max(0, Math.round(1290 - yMax * PX0)); r < AH; r++) if (aiBuf[((AH - 1 - r) * AW + c) * 4] > 20) return (1290 - r) / PX0; return null; } : null;
+  // 그 높이 줄에서 s쪽(+1 = 그림 오른쪽) 가장 바깥 몸 픽셀
+  const outAt = show ? (y, s) => { const r = Math.round(1290 - y * PX0); if (r < 0 || r >= AH) return null; const row = (AH - 1 - r) * AW; for (let k = 0; k < AW / 2; k++) { const c = s > 0 ? AW - 1 - k : k; if (aiBuf[(row + c) * 4] > 20) return (c - AW / 2) / PX0; } return null; } : null;
+  // (y, x)에서 dir쪽으로 몸 픽셀이 이어지는 끝 (최대 max m). (y, x)가 몸이 아니면 null
+  const edgeAt = show ? (y, x, dir, max) => { const r = Math.round(1290 - y * PX0), c0 = Math.round(AW / 2 + x * PX0); const on = (c) => c >= 0 && c < AW && r >= 0 && r < AH && aiBuf[((AH - 1 - r) * AW + c) * 4] > 20; if (!on(c0)) return null; let c = c0; for (let k = 1; k <= Math.round(max * PX0) && on(c0 + dir * k); k++) c = c0 + dir * k; return (c - AW / 2) / PX0; } : null;
+  const p = geo.attributes.position.array, B = bodyGeom(p, w, NV, hull, RINGS[state.sex], PARTS[state.sex], topAt, outAt, edgeAt), res = [];
+  B.sex = state.sex; // 하의 허리선 높이가 남녀 다르다
+  for (const g of GARMENTS) if (g.on) res.push([g, (g.kind === 'top' ? topOutline : bottomOutline)(B, g.sizes[g.size])]);
+  const ctx = gCanvas.getContext('2d'); ctx.clearRect(0, 0, AW, AH); gCanvas.style.display = show ? 'block' : 'none';
+  // 렌더가 있는 몸(성별·키·몸무게 같고 세부 체형 그대로)이면 입은 옷마다 AI 결과 그림을 깔고, 그 옷 윤곽은 그리지 않는다
+  // 상의·하의 각각 입은 것 중 AI 결과가 있는 것 하나 (여러 벌이면 목록에서 먼저 나오는 것)
+  const plain = Object.values(state.p).every((v) => !v), aiOn = new Set(), notes = [];
+  const fitOf = (g) => AIFIT.find((f) => f.g === g.id && f.sex === state.sex && f.cm === state.cm && f.kg === state.kg);
+  const pick = (kind) => GARMENTS.find((g) => g.kind === kind && g.on && fitOf(g)) || GARMENTS.find((g) => g.kind === kind && g.on && AIFIT.some((f) => f.g === g.id));
+  const want = { top: pick('top'), bottom: pick('bottom') };
+  const fits = { top: want.top && fitOf(want.top), bottom: want.bottom && fitOf(want.bottom) };
+  const ok = show && aiFitOn && plain, oldTop = ok && fits.top && fits.top.pre === 'fit';
+  for (const kind of ['bottom', 'top']) {
+    const g = want[kind], f = fits[kind], im = aiImg[kind];
+    const use = ok && !!f && (kind === 'top' || !oldTop);
+    if (use) { const src = f.pre === 'fit' ? `harness/runs/${f.run}/fit-${f.tag}-${g.size}.png` : `harness/runs/${f.run}/layer-${f.tag}-${g.size}.png`; if (!im.src.endsWith(src)) im.src = src; aiOn.add(g); }
+    im.style.display = use ? 'block' : 'none';
+    if (!aiFitOn || !g) continue;
+    const nm = kind === 'top' ? '상의' : '하의';
+    if (use) notes.push(f.pre === 'scale' ? `${nm} ${g.size}: 이 몸에 가장 잘 맞는 ${f.base}로 1장 뽑아, 다른 사이즈는 실측 비율로 키우고 ${kind === 'top' ? '소매' : '다리'} 위치만 맞췄어요.` : `${nm} ${g.size}: 렌더 1장을 실측 윤곽에 맞춰 늘이고 줄였어요 (예전 방식이라 하의와 겹치지 않아요).`);
+    else if (!f) notes.push(`${nm} AI 결과가 있는 몸: ${[...new Set(AIFIT.filter((x) => x.g === g.id).map((x) => `${x.sex === 'f' ? '여' : '남'} ${x.cm}/${x.kg}`))].join(', ') || '없음'}`);
+  }
+  const aiNote = document.getElementById('aifitnote');
+  if (aiNote) aiNote.textContent = !aiFitOn ? '' : !plain && (want.top || want.bottom) ? '세부 체형을 바꾸면 AI 결과가 맞지 않아 윤곽만 보여요.' : !show && (want.top || want.bottom) ? '보기에서 AI 마네킹을 고르면 보여요.' : notes.join(' ');
+  if (show) {
+    const zk = Math.min(1, 1.9 / (state.cm / 100)), PXk = APX * zk, X = (x) => AW / 2 + x * PXk, Y = (y) => 1290 - y * PXk;
+    // 바지를 먼저, 상의를 위에 (상의 밑단이 바지 위로 덮는다)
+    for (const [g, o] of [...res].sort((a, b) => (a[0].kind === 'top') - (b[0].kind === 'top')))
+      for (const poly of o.polys) {
+        if (aiOn.has(g)) continue;
+        const c = GCOL[poly.kind]; ctx.beginPath(); poly.pts.forEach(([x, y], i) => (i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)))); ctx.closePath();
+        ctx.fillStyle = `rgba(${c},0.28)`; ctx.fill(); ctx.strokeStyle = `rgba(${c},0.95)`; ctx.lineWidth = 2; ctx.stroke();
+      }
+  }
+  const box = document.getElementById('garments');
+  for (const [g, o] of res) {
+    const el = box.querySelector(`[data-g=${g.id}] .gres`); if (!el) continue;
+    const f = Object.entries(o.fit).map(([k, v]) => `${{ chest: '가슴', belly: '배', waist: '허리', hip: '엉덩이', thigh: '허벅지' }[k]} ${v.label} (${v.ease >= 0 ? '+' : ''}${v.ease.toFixed(1)}cm)`).join(' · ');
+    el.innerHTML = `${f}<br>${o.notes.join(' · ')}`;
+  }
+  for (const g of GARMENTS) if (!g.on) { const el = box.querySelector(`[data-g=${g.id}] .gres`); if (el) el.textContent = ''; }
+  window.__garm = { B, res };
+}
+const aiOut = new ImageData(AW, AH), srcX = new Float32Array(AW * AH), smX = new Float32Array(AW * AH);
+function aiDraw(A) {
+  const p = geo.attributes.position.array;
+  for (const t of Object.values(AI)) for (const m of t.meshes) m.visible = t.meshes === A.meshes;
+  // 사진 틀은 키 192cm까지만 들어간다. 더 큰 키는 전체를 조금 줄여 그려 머리가 잘리지 않게 한다
+  const zk = Math.min(1, 1.9 / (state.cm / 100)), PXk = APX * zk;
+  Object.assign(aiCam, { left: -AW / 2 / PXk, right: AW / 2 / PXk, top: 1290 / PXk, bottom: (1290 - AH) / PXk }); aiCam.updateProjectionMatrix();
+  // 몸이 있는 가로 범위(지금 몸과 사진 몸을 합친 것 + 여유). 그 바깥은 사진 배경을 그대로 옮겨 적기만 한다 (매번 그림 전체를 훑어서 느렸다)
+  if (!A.bx) { let a = AW, b = 0; for (const ra of A.runsP) if (ra.length) { a = Math.min(a, ra[0][0]); b = Math.max(b, ra.at(-1)[1]); } A.bx = [a, b]; }
+  let vx0 = Infinity, vx1 = -Infinity; for (let i = 0; i < NV; i++) { const v = p[i * 3]; if (v < vx0) vx0 = v; if (v > vx1) vx1 = v; }
+  const BX0 = Math.max(4, Math.floor(Math.min(A.bx[0], AW / 2 + vx0 * PXk)) - 48) | 0, BX1 = Math.min(AW - 4, Math.ceil(Math.max(A.bx[1], AW / 2 + vx1 * PXk)) + 48) | 0; // | 0: 정수로 두어야 배열 읽기가 빠르다
+  // 부위 그림은 몸 범위만 읽어 온다 (그래픽 카드에서 그림 전체를 읽어 오는 게 느렸다. 특히 사파리)
+  renderer.setRenderTarget(aiRT); renderer.render(aiScene, aiCam);
+  const BW0 = BX1 - BX0, band = aiDraw.band && aiDraw.band.length === BW0 * AH * 4 ? aiDraw.band : (aiDraw.band = new Uint8Array(BW0 * AH * 4));
+  renderer.readRenderTargetPixels(aiRT, BX0, 0, BW0, AH, band); renderer.setRenderTarget(null);
+  aiBuf.fill(0); for (let r = 0; r < AH; r++) aiBuf.set(band.subarray(r * BW0 * 4, (r + 1) * BW0 * 4), (r * AW + BX0) * 4);
+  const px = (x, y) => ((AH - 1 - y) * AW + x) * 4; // 그린 그림은 아래 줄부터 읽힌다
+  // 위아래 맞추기: 지금 몸의 기준 높이(줄) → 사진의 같은 기준 높이
+  const rowOf = (yv) => 1290 - yv * PXk, mean = (ix) => ix.reduce((a, i) => a + p[i * 3 + 1], 0) / ix.length;
+  let top = -Infinity; for (let i = 0; i < NV; i++) top = Math.max(top, p[i * 3 + 1]);
+  const cur = A.keys.map((k) => k === 'crown' ? rowOf(top) : k === 'sole' ? 1290 : rowOf(mean(A.rings[k])));
+  const ys = new Float32Array(AH);
+  for (let y = 0; y < AH; y++) {
+    let j = 0; while (j < cur.length - 2 && y > cur[j + 1]) j++;
+    ys[y] = y < cur[0] ? A.base[0] + (y - cur[0]) : y > cur.at(-1) ? A.base.at(-1) + (y - cur.at(-1)) : A.base[j] + (y - cur[j]) * (A.base[j + 1] - A.base[j]) / (cur[j + 1] - cur[j]);
+  }
+  // 머리 폭 비율 (정수리~목 위쪽 1/4 높이, 귀보다 위)
+  let hmax = -Infinity; for (const i of A.head_v) hmax = Math.max(hmax, p[i * 3 + 1]);
+  const yf = hmax - 0.25 * (hmax - mean(A.rings.neck)); let x0 = Infinity, x1 = -Infinity;
+  for (const i of A.head_v) if (Math.abs(p[i * 3 + 1] - yf) < 0.01) { x0 = Math.min(x0, p[i * 3]); x1 = Math.max(x1, p[i * 3]); }
+  const kHead = x1 > x0 ? Math.min(1.6, Math.max(0.7, (x1 - x0) * zk / A.headW)) : 1;
+  const neckRow = cur[A.keys.indexOf('neck')], ankleRow = Math.round(cur[A.keys.indexOf('ankle')]);
+  // 손: 손목 아래는 사진 손 크기 그대로 (위아래 늘린 만큼만 같이), 손목에서 옮긴 만큼만 옮긴다
+  const wrist = { 2: rowOf(mean(A.rings.wristA)), 3: rowOf(mean(A.rings.wristB)) }, shift = {}, handAt = {};
+  const good = new Uint8Array(AH), body = new Uint8Array(AH);
+  const QS = new Array(AH), QT = new Array(AH), SIG = new Array(AH), SMR = window.AISM ?? 20;
+  for (let y = 0; y < AH; y++) {
+    const o = y * AW; for (let x = 0; x < AW; x++) srcX[o + x] = x;
+    const yi = Math.round(ys[y]); if (yi < 0 || yi >= AH) continue;
+    let qs, qt;
+    if (y <= neckRow) {
+      const ra = A.runsP[yi]; if (!ra.length) continue;
+      const a0 = [ra[0][0], ra.at(-1)[1]], c = (a0[0] + a0[1]) / 2, hw = (a0[1] - a0[0]) / 2 * kHead; qs = [[1, ...a0]]; qt = [[1, c - hw, c + hw]];
+    } else {
+      qs = A.seqP[yi]; { const r0 = (AH - 1 - y) * AW * 4; qt = seqOf((x) => Math.round(aiBuf[r0 + x * 4] / 40), BX0, BX1); }
+      if (!qs.length || !qt.length) continue;
+      // 한쪽만 골반 줄(몸통 한 덩어리)이면 다른 쪽 두 다리도 한 덩어리로 맞춘다
+      const one = (q) => { const g = q.filter((r) => r[0] > 3); if (!g.length) return q; const r = [1, Math.min(...g.map((x) => x[1])), Math.max(...g.map((x) => x[2]))]; const o = q.filter((x) => x[0] < 4); o.push(r); return o.sort((a, b) => a[1] + a[2] - b[1] - b[2]); };
+      const core = (q) => q.some((r) => r[0] === 1);
+      if (core(qs) !== core(qt)) { if (core(qs)) qt = one(qt); else qs = one(qs); }
+      const inT = new Set(qt.map((r) => r[0])), inS = new Set(qs.map((r) => r[0]));
+      qs = keepOnly(qs, (l) => inT.has(l)); qt = keepOnly(qt, (l) => inS.has(l));
+      for (const l of [2, 3]) { // 손
+        const i = qs.findIndex((r) => r[0] === l), j = qt.findIndex((r) => r[0] === l); if (i < 0 || j < 0) continue;
+        const cS = (qs[i][1] + qs[i][2]) / 2, cT = (qt[j][1] + qt[j][2]) / 2;
+        if (y <= wrist[l]) { shift[l] = cT - cS; handAt[l] = { y, yi, cS }; continue; }
+        if (shift[l] === undefined) continue;
+        const k = 1 / Math.max(0.5, (ys[Math.min(AH - 1, y + 4)] - ys[Math.max(0, y - 4)]) / 8), hw = (qs[i][2] - qs[i][1]) / 2 * k;
+        qt[j][1] = cS + shift[l] - hw; qt[j][2] = cS + shift[l] + hw;
+      }
+      // (꺼 둠: 새 사진은 틈이 배경색이라 필요 없고, 줄마다 켜졌다 꺼졌다 하며 팔 가장자리에 회색 조각을 남겼다) 지금 몸에서 떨어져 있는 곳(틈은 배경색으로 칠한다): 사진에서는 붙어 있거나 틈이 그림자로 어두워서, 그대로 끌고 오면 틈 옆에 검은 띠가 남는다. 사진 쪽 경계를 그림자 밖으로 물린다
+      if (qs.length === qt.length && window.AIPULL) for (let i = 0; i + 1 < qs.length; i++) {
+        if (qt[i + 1][1] - qt[i][2] < 3) continue;
+        const L = (x) => A.d[(yi * AW + Math.round(x)) * 4], a = qs[i] = qs[i].slice(), b = qs[i + 1] = qs[i + 1].slice();
+        const ta = 0.85 * L((a[1] + a[2]) / 2), tb = 0.85 * L((b[1] + b[2]) / 2), ma = Math.min(14, (a[2] - a[1]) * 0.3), mb = Math.min(14, (b[2] - b[1]) * 0.3);
+        let k = 0; while (k < ma && L(a[2] - k) < ta) k++; a[2] -= k; k = 0; while (k < mb && L(b[1] + k) < tb) k++; b[1] += k;
+      }
+    }
+    body[y] = 1;
+    if (qs.length !== qt.length || qs.some((r, i) => r[0] !== qt[i][0])) continue;
+    QS[y] = qs; QT[y] = qt.map((r) => r.slice()); SIG[y] = y <= neckRow ? '' : qs.map((r) => r[0]).join('');
+  }
+  // 여자 어깨: 목 아래~겨드랑이 위 줄은 3D 몸 윤곽 대신 사진의 어깨 곡선을 폭만 맞춰 쓴다.
+  // 3D 여자 몸은 목에서 어깨로 내려가는 선이 가파르고 높아서 그대로 따르면 승모근이 솟은 것처럼 보였다
+  if (state.sex === 'f' && !window.AINOTRAP) {
+    let ya = Math.ceil(neckRow) + 1; while (ya < AH && !(QT[ya] && QT[ya].length === 1)) ya++;
+    let y1 = ya; while (y1 < AH && !(QT[y1] && QT[y1].length > 1)) y1++;
+    let yb = y1 - 1; while (yb > ya && !(QT[yb] && QT[yb].length === 1)) yb--;
+    if (y1 < AH && yb - ya > 10) {
+      // 폭 비율: 목에서는 머리와 같은 비율(사진 목 그대로), 겨드랑이 위 줄에서는 지금 몸 폭에 맞게
+      const w = (q) => q[0][2] - q[0][1], sB = w(QT[yb]) / w(QS[yb]);
+      for (let y = ya; y <= yb; y++) {
+        if (!QT[y] || QT[y].length !== 1 || !QS[y] || QS[y].length !== 1) continue;
+        const t = (y - ya) / (yb - ya), sc = kHead + (sB - kHead) * t * t, cs = (QS[y][0][1] + QS[y][0][2]) / 2, ct = (QT[y][0][1] + QT[y][0][2]) / 2;
+        const L = ct + (QS[y][0][1] - cs) * sc, R = ct + (QS[y][0][2] - cs) * sc; QT[y][0][1] = L; QT[y][0][2] = R;
+        for (let x = 0; x < AW; x++) if ((x < L - 1 || x > R + 1) && aiBuf[px(x, y)]) aiBuf[px(x, y)] = 0; // 3D 어깨가 더 솟은 자리는 배경으로
+        SIG[y] = ''; // 위아래로 고르게 하지 않는다: 목~어깨의 오목한 곡선이 메워져 승모근처럼 보였다 (사진 곡선은 이미 매끄럽다)
+      }
+    }
+  }
+  // 지금 몸 윤곽을 줄마다 그대로 따르면 팔·몸통 가장자리가 울퉁불퉁해진다 (3D 몸이 각져 있고 부위 경계가 줄마다 1~2px씩 흔들린다).
+  // 부위 구성이 같은 줄끼리 묶어 경계를 위아래로 고르게 한다. 구간 끝과 손목 아래(손은 사진 그대로)는 건드리지 않는다
+  for (let y0 = 0; y0 < AH; y0++) {
+    if (!SIG[y0]) continue; let y1 = y0; while (y1 + 1 < AH && SIG[y1 + 1] === SIG[y0]) y1++;
+    const n = y1 - y0 + 1, v = new Float32Array(n), w = new Float32Array(n);
+    for (let i = 0; i < QT[y0].length; i++) for (const e of [1, 2]) {
+      const l = QT[y0][i][0], m = l === 2 || l === 3 ? Math.min(n, Math.max(0, Math.floor(wrist[l]) - y0 + 1)) : n; if (m < 5) continue;
+      for (let k = 0; k < m; k++) v[k] = QT[y0 + k][i][e];
+      for (const [f, t] of [[v, w], [w, v]]) for (let k = 0; k < m; k++) { const r = Math.min(SMR, k, m - 1 - k); let acc = 0; for (let d = -r; d <= r; d++) acc += f[k + d]; t[k] = acc / (2 * r + 1); }
+      for (let k = 0; k < m; k++) QT[y0 + k][i][e] = v[k];
+    }
+    y0 = y1;
+  }
+  for (let y = 0; y < AH; y++) {
+    const qs = QS[y], qt = QT[y], o = y * AW; if (!qs) continue;
+    const kO = [BX0], kS = [BX0];
+    for (let i = 0; i < qs.length; i++) {
+      kO.push(Math.max(kO.at(-1), qt[i][1]), Math.max(kO.at(-1), qt[i][2])); kS.push(qs[i][1], qs[i][2]);
+    }
+    kO.push(BX1); kS.push(BX1);
+    good[y] = 1; let k = 0;
+    for (let x = BX0; x < BX1; x++) { while (k < kO.length - 2 && x > kO[k + 1]) k++; srcX[o + x] = kS[k] + (x - kO[k]) / Math.max(1, kO[k + 1] - kO[k]) * (kS[k + 1] - kS[k]); }
+  }
+  // 짝이 안 맞은 줄은 가장 가까운 위·아래 맞은 줄을 섞는다
+  for (let y = 0; y < AH; y++) {
+    if (good[y] || !body[y]) continue;
+    let a = y, b = y; while (a >= 0 && !good[a]) a--; while (b < AH && !good[b]) b++; if (a < 0 && b >= AH) continue;
+    const t = a < 0 ? 1 : b >= AH ? 0 : (y - a) / (b - a);
+    for (let x = BX0; x < BX1; x++) srcX[y * AW + x] = (a < 0 ? 0 : srcX[a * AW + x] * (1 - t)) + (b >= AH ? 0 : srcX[b * AW + x] * t);
+  }
+  for (let y = ankleRow + 1; y < AH; y++) srcX.copyWithin(y * AW, ankleRow * AW, ankleRow * AW + AW); // 발은 사진 모양 그대로
+  // 위아래로 부드럽게 (줄마다 들쭉날쭉하지 않게): 상자 평균 두 번 (가우스와 비슷)
+  for (const [from, to] of [[srcX, smX], [smX, srcX]]) for (let x = BX0; x < BX1; x++) {
+    const R = 6; let acc = 0; for (let i = -R; i <= R; i++) acc += from[Math.min(AH - 1, Math.max(0, i)) * AW + x];
+    for (let y = 0; y < AH; y++) { to[y * AW + x] = acc / (2 * R + 1); acc += from[Math.min(AH - 1, y + R + 1) * AW + x] - from[Math.max(0, y - R) * AW + x]; }
+  }
+  const D = A.d, O = aiOut.data;
+  for (let y = 0; y < AH; y++) {
+    const sy = Math.max(0, Math.min(AH - 1.001, ys[y])), iy = Math.floor(sy), fy = sy - iy;
+    // 지금 몸 안 픽셀이 사진의 팔·몸통 사이 틈(배경)을 가리키면 가까운 쪽 사진 살 안으로 당긴다.
+    // 체형을 바꿔 팔이 허리에 닿는 곳에서 사진 틈 배경이 팔 가장자리로 끌려와 네모난 회색 조각(모자이크)이 생겼다. 바깥 윤곽은 그대로 둔다
+    // 어느 쪽으로 당길지는 가까운 쪽이 아니라 부위로 정한다 (팔이면 몸 가운데서 먼 쪽 사진 살, 몸통이면 가까운 쪽). 가까운 쪽으로 하면 줄마다 바뀌어 점선이 생겼다. 손목 아래(손)는 사진 그대로
+    const ra = !window.AINOCLAMP && y > neckRow && y < Math.min(wrist[2], wrist[3]) ? A.runsP[Math.round(sy)] : null;
+    if (ra && ra.length > 1) for (let x = BX0; x < BX1; x++) {
+      const l = Math.round(aiBuf[px(x, y)] / 40); if (!l) continue; const i = y * AW + x, v = srcX[i];
+      for (let j = 0; j + 1 < ra.length; j++) if (v > ra[j][1] - 1.5 && v < ra[j + 1][0] + 1.5) { // 사진 살 가장자리 1.5px(배경과 섞인 곳)도 같이 당긴다: 안 그러면 당긴 픽셀과 덜 당긴 픽셀이 번갈아 점선이 됐다
+        const dA = Math.abs((ra[j][0] + ra[j][1]) / 2 - AW / 2), dB = Math.abs((ra[j + 1][0] + ra[j + 1][1]) / 2 - AW / 2), arm = l === 2 || l === 3;
+        srcX[i] = (arm ? dA > dB : dA < dB) ? ra[j][1] - 1.5 : ra[j + 1][0] + 1.5; break;
+      }
+    }
+    O.set(D.subarray(iy * AW * 4, (iy * AW + BX0) * 4), y * AW * 4); O.set(D.subarray((iy * AW + BX1) * 4, (iy + 1) * AW * 4), (y * AW + BX1) * 4); // 몸 범위 밖은 사진 배경 그대로
+    for (let x = BX0; x < BX1; x++) {
+      const sx = Math.max(0, Math.min(AW - 1.001, srcX[y * AW + x])), ix = Math.floor(sx), fx = sx - ix, q = (iy * AW + ix) * 4, o = (y * AW + x) * 4;
+      for (let c = 0; c < 3; c++) O[o + c] = D[q + c] * (1 - fx) * (1 - fy) + D[q + 4 + c] * fx * (1 - fy) + D[q + AW * 4 + c] * (1 - fx) * fy + D[q + AW * 4 + 4 + c] * fx * fy;
+      O[o + 3] = 255;
+    }
+  }
+  // 남자 배: 배 슬라이더만큼 더 무거운(줄이면 더 가벼운) 몸무게 단계 사진의 배를 지금 몸통 윤곽 안에 맞춰 섞는다.
+  // 정면 사진을 옆으로만 늘이면 배가 앞으로 나온 느낌(아랫배 그림자, 처짐)이 안 생겨서
+  const belly = state.sex === 'm' && !window.AINOBELLY ? (state.p.belly || 0) : 0;
+  if (Math.abs(belly) > 0.3) {
+    // 7cm마다 한 단계. 이웃한 두 단계 사진을 비율대로 섞어 슬라이더를 움직일 때 배 모양이 이어서 바뀌게 한다 (한 장만 쓰면 단계가 바뀌는 곳에서 튀었다)
+    // 출발점은 입력한 몸무게의 단계 사진. 배를 키우면 3D 몸무게도 늘어 고른 사진(A)이 바뀌는데, 그걸 출발점으로 쓰면 그 순간 배 모양이 튀었다
+    const PH = AI[state.sex].photos, bmi0 = state.kg / (state.cm / 100) ** 2;
+    const iB = PH.reduce((bi, ph, i) => Math.abs(ph.bmi - bmi0) < Math.abs(PH[bi].bmi - bmi0) ? i : bi, 0);
+    const pos = Math.max(0, Math.min(PH.length - 1, iB + belly / 7)), s0 = Math.floor(pos), fr = pos - s0;
+    const P0 = PH[s0] === A ? null : PH[s0], P1 = fr > 0 && PH[s0 + 1] !== A ? PH[s0 + 1] : null;
+    if (P0 || P1) {
+      const kc = A.keys.indexOf('chest'), kb = A.keys.indexOf('belly'), kp = A.keys.indexOf('pelvis'), kh = A.keys.indexOf('hip'), F = 30;
+      const y0 = Math.round(cur[kc] + 0.45 * (cur[kb] - cur[kc])), y1 = Math.round(cur[kh]); // 가슴 아래선은 건드리지 않게 명치 아래부터 (가슴까지 섞으면 다른 사진의 가슴선이 겹쳐 보였다)
+      // 지금 몸통(+다리) 구간. 사타구니 근처는 다리가 붙어 폭이 갑자기 넓어지니, 그 아래는 바로 위 줄의 폭을 그대로 쓰고 가운데만 따라간다
+      const TA = []; let pA = 0, fA = false;
+      for (let y = y0; y <= y1; y++) {
+        let tl = -1, tr = -1; for (let x = BX0; x < BX1; x++) { const lb = Math.round(aiBuf[px(x, y)] / 40); if (lb === 1 || lb > 3) { if (tl < 0) tl = x; tr = x; } } // 팔은 빼고
+        if (tl < 0 || tr - tl < 20) { TA.push(null); continue; }
+        if (y > cur[kp] && pA && (fA || tr - tl > pA * 1.05)) { fA = true; const c = (tl + tr) / 2; tl = c - pA / 2; tr = c + pA / 2; } else pA = tr - tl;
+        TA.push([tl, tr]);
+      }
+      // 사진 B의 같은 높이 몸통 구간과, 지금 그림에 맞춘 색 차이 (사진마다 살색이 조금 다르다)
+      const prep = (B) => {
+        const rows = []; let pB = 0, fB = false, n = 0; const sA = [0, 0, 0], sB = [0, 0, 0];
+        for (let y = y0; y <= y1; y++) {
+          const ta = TA[y - y0]; let j = 0; while (j < cur.length - 2 && y > cur[j + 1]) j++;
+          const yb = Math.max(0, Math.min(AH - 1, Math.round(B.base[j] + (y - cur[j]) * (B.base[j + 1] - B.base[j]) / (cur[j + 1] - cur[j])))), q = (B.seqP[yb] || []).find((r) => r[0] === 1);
+          if (!ta || !q) { rows.push(null); continue; }
+          let bl = q[1], br = q[2]; if (y > cur[kp] && pB && (fB || br - bl > pB * 1.05)) { fB = true; const c = (bl + br) / 2; bl = c - pB / 2; br = c + pB / 2; } else pB = br - bl;
+          rows.push([yb, bl, br]);
+          for (let u = 0.2; u < 0.8; u += 0.04) { const o = (y * AW + Math.round(ta[0] + u * (ta[1] - ta[0]))) * 4, qb = (yb * AW + Math.round(bl + u * (br - bl))) * 4; for (let c = 0; c < 3; c++) { sA[c] += O[o + c]; sB[c] += B.d[qb + c]; } n++; }
+        }
+        return { B, rows, dc: n ? [0, 1, 2].map((c) => (sA[c] - sB[c]) / n) : [0, 0, 0] };
+      };
+      const G0 = P0 && prep(P0), G1 = P1 && prep(P1), c0 = [0, 0, 0], c1 = [0, 0, 0];
+      const smp = (G, k, u, out) => { const r = G.rows[k]; if (!r) return false; const xb = r[1] + u * (r[2] - r[1]), ix = Math.floor(xb), fx = xb - ix, qb = (r[0] * AW + ix) * 4, D2 = G.B.d; for (let c = 0; c < 3; c++) out[c] = D2[qb + c] * (1 - fx) + D2[qb + 4 + c] * fx + G.dc[c]; return true; };
+      for (let y = y0; y <= y1; y++) {
+        const k = y - y0, ta = TA[k]; if (!ta) continue; const [tl, tr] = ta;
+        const e = Math.min(1, (y - y0) / F, (y1 - y) / F), wy = e * e * (3 - 2 * e); // 위아래 끝은 부드럽게
+        for (let x = Math.max(BX0, Math.ceil(tl)); x <= tr; x++) {
+          const lb = Math.round(aiBuf[px(x, y)] / 40); if (lb !== 1 && lb < 4) continue; // 몸통·다리 경계에서 끊기면 계단 줄이 생겼다
+          const u = (x - tl) / (tr - tl), w = wy * Math.min(1, u / 0.1, (1 - u) / 0.1); if (w <= 0) continue; // 옆 윤곽은 지금 그림 그대로
+          const o = (y * AW + x) * 4;
+          if (G0) { if (!smp(G0, k, u, c0)) continue; } else { c0[0] = O[o]; c0[1] = O[o + 1]; c0[2] = O[o + 2]; }
+          if (G1) { if (!smp(G1, k, u, c1)) continue; } else if (fr > 0) { c1[0] = O[o]; c1[1] = O[o + 1]; c1[2] = O[o + 2]; } // 다음 단계가 지금 사진(A)이면 지금 그림
+          for (let c = 0; c < 3; c++) O[o + c] += ((fr > 0 ? c0[c] * (1 - fr) + c1[c] * fr : c0[c]) - O[o + c]) * w;
+        }
+      }
+    }
+  }
+  // 사진의 팔·몸통 사이 틈(배경)이 지금 몸의 살 위로 끌려오면 흰 금이 생긴다. 몸 위에서 배경처럼 밝고 회색인 픽셀은 같은 줄 양옆 살색으로 채운다
+  {
+    const lab1 = (x, y) => aiBuf[px(x, y)] > 20, bgL = 0.3 * A.bgc[0] + 0.59 * A.bgc[1] + 0.11 * A.bgc[2];
+    const bgness = (o) => { const L = 0.3 * O[o] + 0.59 * O[o + 1] + 0.11 * O[o + 2]; return Math.max(0, Math.min(1, (L - 0.65 * bgL) / (0.25 * bgL))) * Math.max(0, Math.min(1, 1.5 - Math.abs(O[o] - O[o + 2]) / 10)); };
+    const row = new Uint8Array(AW);
+    for (let y = Math.ceil(neckRow) + 1; y < ankleRow; y++) {
+      row.fill(0); let any = 0;
+      for (let x = BX0; x < BX1; x++) if (lab1(x, y) && lab1(x - 6, y) && lab1(x + 6, y) && bgness((y * AW + x) * 4) >= 0.3) { row.fill(1, x - 2, x + 3); any = 1; } // 바깥 윤곽은 건드리지 않게 양옆 6px이 모두 몸인 곳만 // 섞인 가장자리까지 2px 넓힌다
+      if (!any) continue;
+      for (let x = BX0; x < BX1; x++) {
+        if (!row[x] || !lab1(x, y)) continue; let e = x; while (e + 1 < AW - 3 && row[e + 1] && lab1(e + 1, y)) e++;
+        const a = x - 1, b = e + 1, oa = (y * AW + a) * 4, ob = (y * AW + b) * 4, okA = lab1(a, y), okB = lab1(b, y);
+        if (okA && okB) for (let k = x; k <= e; k++) { const o = (y * AW + k) * 4, t = (k - a) / (b - a); for (let c = 0; c < 3; c++) O[o + c] = O[oa + c] * (1 - t) + O[ob + c] * t; }
+        x = e;
+      }
+    }
+  }
+  // 몸 안쪽 틈(팔·몸통 사이, 허벅지 사이)은 지금 몸 윤곽대로 그 높이 배경색으로 칠한다.
+  // 사진에서는 붙어 있거나 좁던 틈이 넓어지면 살이나 틈 그림자가 늘어나 얼룩지기 때문. 손목 아래는 손을 사진 그대로 두므로 다리 사이만 본다
+  const gap = smX.fill(0), wr = Math.min(wrist[2], wrist[3]), lab = (x, y) => Math.round(aiBuf[px(x, y)] / 40);
+  for (let y = Math.ceil(neckRow) + 1; y < ankleRow; y++) {
+    let a = -1, b = -1; const legs = y > wr;
+    for (let x = BX0; x < BX1; x++) { const l = lab(x, y); if (l && (!legs || l === 1 || l > 3)) { if (a < 0) a = x; b = x; } }
+    for (let x = a + 1, st = -1; x <= b; x++) { const g = x < b && !lab(x, y); if (g && st < 0) st = x; if (!g && st >= 0) { gap.fill(1, y * AW + st, y * AW + x); st = -1; } } // 얇은 틈도 다 칠한다. 예전엔 5px보다 얇은 틈을 남겨서, 팔이 허리에 닿기 시작하는 곳에서 틈이 한 줄에 끊겨 네모 턱이 졌다
+  }
+  // 넓은 틈의 위쪽 끝(겨드랑이 꼭지)은 5px보다 얇아도 이어서 칠한다. 안 칠하면 사진의 팔·몸통 사이 그림자가 늘어나 검은 쐐기로 남는다
+  for (let y = ankleRow - 2; y > neckRow + 1; y--) for (let x = BX0, st = -1; x < BX1; x++) {
+    const g = x < BX1 - 1 && !lab(x, y) && !gap[y * AW + x]; if (g && st < 0) st = x;
+    if (!g && st >= 0) { if (x - st < 5 && lab(st - 1, y) && lab(x, y)) { let hit = 0; for (let k = st - 1; k <= x; k++) hit ||= gap[(y + 1) * AW + k] > 0; if (hit) gap.fill(Math.min(1, (x - st) / 12), y * AW + st, y * AW + x); } st = -1; } // 얇을수록 연하게 (그림자 속 흰 금처럼 보이지 않게)
+  }
+  // 팔·몸통 사이 틈이 닫히는 끝(팔이 허리·배에 닿는 곳, 겨드랑이 꼭지)은 위아래 8줄에 걸쳐 서서히 옅게: 틈이 폭 3~4px로 오다가 한 줄에서 끊겨 네모 턱처럼 보였다
+  if (!window.AINOGAPFADE) {
+    const g0 = gap.slice(), F = 8;
+    for (let y = Math.ceil(neckRow) + 1; y < Math.min(ankleRow, wr); y++) for (let x = BX0; x < BX1; x++) {
+      const i = y * AW + x; if (!g0[i]) continue;
+      let u = 0, d = 0; while (u < F && y - u - 1 > 0 && g0[i - (u + 1) * AW]) u++; while (d < F && y + d + 1 < AH && g0[i + (d + 1) * AW]) d++;
+      gap[i] = g0[i] * Math.min(1, (Math.min(u, d) + 1) / F);
+    }
+  }
+  for (let y = 2; y < AH - 2; y++) {
+    // 배경색은 사진 같은 높이에서 몸 바로 바깥(왼쪽·오른쪽 따로). 손목 가까이에서는 서서히 줄여 손 옆 사진 배경과 이어지게 한다
+    const yi = Math.max(0, Math.min(AH - 1, Math.round(ys[y]))), ra = A.runsP[yi]; if (!ra.length) continue;
+    const qL = (yi * AW + Math.max(2, ra[0][0] - 12)) * 4, qR = (yi * AW + Math.min(AW - 3, ra.at(-1)[1] + 12)) * 4;
+    const fade = y > wr ? 1 : Math.max(0, Math.min(1, (wr - y) / 60));
+    for (let x = BX0; x < BX1; x++) {
+      const i = y * AW + x; if (!gap[i] && !gap[i - 2] && !gap[i + 2] && !gap[i - 2 * AW] && !gap[i + 2 * AW]) continue; let t = 0; // 틈 가장자리를 5x5로 흐려서 계단 모양이 안 보이게
+      for (let dy = -2 * AW; dy <= 2 * AW; dy += AW) t += gap[i + dy - 2] + gap[i + dy - 1] + gap[i + dy] + gap[i + dy + 1] + gap[i + dy + 2];
+      if (!t) continue; t = t / 25 * fade; const o = i * 4, u = y > wr ? 0.5 : x < AW / 2 ? 0 : 1;
+      for (let c = 0; c < 3; c++) O[o + c] = O[o + c] * (1 - t) + (D[qL + c] * (1 - u) + D[qR + c] * u) * t;
+    }
+  }
+  // 팔이 몸통에 닿은 줄(체형을 키워 허리·배가 팔에 붙은 곳): 사진에는 그 자리가 틈이라 살색이 평평한 네모 덩어리처럼 이어져 보였다.
+  // 팔 안쪽 경계를 위아래로 고르게 이어 옅은 그림자 선을 넣어, 팔이 몸 앞에 닿아 있는 것처럼 보이게 한다
+  if (!window.AINOCREASE) for (const side of [0, 1]) {
+    const bx = new Float32Array(AH).fill(NaN);
+    // 겨드랑이 꼭지(그 쪽 팔·몸통 사이에 틈이 처음 생기는 줄) 아래만 그린다. 위에서부터 그리면 어깨 경계에 회색 선이 생겼다
+    // 틈이 아래로 12줄 넘게 이어지는 곳만 꼭지로 본다. 마른 몸은 어깨 위 팔·몸통 경계에 1px 틈이 잠깐 생겨서, 거기서부터 선을 그려 어깨에 회색 줄이 생겼다
+    const hasGap = (y) => { for (let x = 2; x < AW - 2; x++) if ((side === 0 ? x < AW / 2 : x > AW / 2) && gap[y * AW + x] > 0) return true; return false; };
+    let apex = AH; for (let y = Math.ceil(neckRow) + 1; y < wr - 12 && apex === AH; y++) { if (!hasGap(y)) continue; let k = 1; while (k <= 12 && hasGap(y + k)) k++; if (k > 12) apex = y; }
+    // 겨드랑이 위 (꼭지 위 28줄): 팔이 가슴 앞에 붙어 그려지는 구간이라 음영이 없으면 팔과 가슴이 한 판처럼 보였다 (마른 몸).
+    // 팔·몸통 경계를 따라 넓고 옅은 그림자를 꼭지로 갈수록 진하게 넣어 겨드랑이가 접혀 들어간 느낌을 준다
+    if (apex < AH && !window.AINOPITSH) {
+      const H = 28, ex = new Float32Array(H + 1).fill(NaN);
+      for (let k = 0; k <= H; k++) { const y = apex - H + k;
+        if (side === 0) { for (let x = 2; x < AW / 2; x++) { const l = lab(x, y), r = lab(x + 1, y); if ((l === 2 || l === 3) && r === 1) { ex[k] = x + 0.5; break; } } }
+        else for (let x = AW - 3; x > AW / 2; x--) { const l = lab(x, y), r = lab(x - 1, y); if ((l === 2 || l === 3) && r === 1) { ex[k] = x - 0.5; break; } } }
+      for (let k = 0; k <= H; k++) {
+        let acc = 0, m = 0; for (let d = -4; d <= 4; d++) if (k + d >= 0 && k + d <= H && !isNaN(ex[k + d])) { acc += ex[k + d]; m++; } if (!m) continue;
+        const cx = acc / m + (side === 0 ? 2 : -2), y = apex - H + k, e = k / H, amp = 0.13 * e * e * (3 - 2 * e); // 몸통 쪽으로 조금 들여서
+        for (let x = Math.floor(cx - 7); x <= Math.ceil(cx + 7); x++) { if (!lab(x, y)) continue; const t = amp * Math.exp(-((x - cx) ** 2) / 18), o = (y * AW + x) * 4; for (let c = 0; c < 3; c++) O[o + c] *= 1 - t; }
+      }
+    }
+    for (let y = apex + 1; y < Math.min(ankleRow, wr); y++) {
+      if (side === 0) { for (let x = 2; x < AW / 2; x++) { const l = lab(x, y), r = lab(x + 1, y); if ((l === 2 || l === 3) && r === 1) { bx[y] = x + 0.5; break; } } }
+      else for (let x = AW - 3; x > AW / 2; x--) { const l = lab(x, y), r = lab(x - 1, y); if ((l === 2 || l === 3) && r === 1) { bx[y] = x - 0.5; break; } }
+    }
+    for (let y0 = 0; y0 < AH; y0++) {
+      if (isNaN(bx[y0])) continue; let y1 = y0; while (y1 + 1 < AH && !isNaN(bx[y1 + 1])) y1++;
+      const n = y1 - y0 + 1;
+      for (let k = 0; k < n; k++) {
+        let acc = 0, m = 0; for (let d = -5; d <= 5; d++) if (k + d >= 0 && k + d < n) { acc += bx[y0 + k + d]; m++; }
+        const cx = acc / m, y = y0 + k, e = Math.min(1, (k + 1) / 6, (n - k) / 6); // 닿은 구간 끝은 틈 꼭지와 이어지게 서서히
+        for (let x = Math.floor(cx - 3); x <= Math.ceil(cx + 3); x++) { const t = 0.16 * e * Math.max(0, 1 - Math.abs(x - cx) / 3.2), o = (y * AW + x) * 4; for (let c = 0; c < 3; c++) O[o + c] *= 1 - t; }
+      }
+      y0 = y1;
+    }
+  }
+  // 틈 꼭지(겨드랑이 맨 위)에는 사진의 겨드랑이 그림자가 점처럼 남는다. 꼭지 둘레 살색 평균보다 많이 어두운 곳만 그 색 쪽으로 밝힌다
+  // (꺼 둠) 새 사진은 겨드랑이 그림자가 자연스러워서, 이 단계가 오히려 둥근 살색 덩어리를 덧칠해 혹처럼 보였다. window.AIPIT = 1 로 다시 켤 수 있다
+  if (window.AIPIT) for (let y = Math.ceil(neckRow) + 2; y < wr; y++) for (let x = 2, st = -1; x < AW - 1; x++) {
+    const g = gap[y * AW + x] && !gap[(y - 1) * AW + x]; if (g && st < 0) st = x;
+    if (!g && st >= 0) {
+      const cx = Math.round((st + x - 1) / 2), R = 16; st = -1; let any = 0; for (let k = cx - 3; k <= cx + 3; k++) any |= gap[(y - 1) * AW + k]; if (any) continue;
+      const lum = (o) => 0.3 * O[o] + 0.59 * O[o + 1] + 0.11 * O[o + 2], ref = [0, 0, 0]; let n = 0;
+      for (let dy = -R - 6; dy <= 0; dy++) for (let dx = -R - 6; dx <= R + 6; dx++) { const d = Math.hypot(dx, dy), xx = cx + dx, yy = y + dy; if (d < R || d > R + 6 || !lab(xx, yy) || gap[yy * AW + xx]) continue; const o = (yy * AW + xx) * 4; for (let c = 0; c < 3; c++) ref[c] += O[o + c]; n++; }
+      if (n < 10) continue; for (let c = 0; c < 3; c++) ref[c] /= n; const rL = 0.3 * ref[0] + 0.59 * ref[1] + 0.11 * ref[2];
+      for (let dy = -R; dy <= R / 2; dy++) for (let dx = -R; dx <= R; dx++) {
+        const xx = cx + dx, yy = y + dy, d = Math.hypot(dx, dy); if (d > R || !lab(xx, yy) || gap[yy * AW + xx]) continue;
+        const o = (yy * AW + xx) * 4, L = lum(o); if (L >= rL) continue;
+        const t = Math.min(1, (rL - L) / (0.1 * rL)) * Math.min(1, 1.6 * (1 - d / R)); for (let c = 0; c < 3; c++) O[o + c] = O[o + c] * (1 - t) + ref[c] * t;
+      }
+    }
+  }
+  // 손은 손목 아래를 사진 손 그대로 통째로 옮겨 붙인다 (늘이지도 휘지도 않게).
+  // 3D 손이 사진 손보다 짧거나 허벅지·골반에 가려 부위 표시가 끊기면, 그 아래 손가락이 바깥 배경과 같이 늘어나 갈고리처럼 휘거나 잘렸다
+  let hidDone = false;
+  if (!window.AINOHAND) for (const l of [2, 3]) {
+    const h = handAt[l]; if (!h || shift[l] === undefined) continue;
+    const dx = Math.round(shift[l]), segs = [];
+    for (let r = h.yi + 1; r < AH && r < h.yi + 260; r++) { // 사진에서 손목 아래 손(그 팔 부위 표시) 구간. 엄지와 손가락 사이 틈은 실제 살 구간으로 나눈다
+      const sq = (A.seqP[r] || []).find((q) => q[0] === l); if (!sq) break;
+      const rs = (A.runsP[r] || []).filter((q) => q[1] > sq[1] - 1 && q[0] < sq[2] + 1).map((q) => [Math.max(q[0], sq[1] - 1), Math.min(q[1], sq[2] + 1)]);
+      if (!rs.length) break; segs.push(rs);
+    }
+    if (segs.length < 5) continue;
+    let xa = 1e9, xb = -1; for (const rs of segs) for (const q of rs) { xa = Math.min(xa, q[0]); xb = Math.max(xb, q[1]); }
+    xa += dx - 30; xb += dx + 30; xa = Math.max(2, xa); xb = Math.min(AW - 3, xb);
+    const BW = xb - xa + 1, y0 = h.y + 1;
+    let yEnd = y0 + segs.length; // 3D 손 표시가 남아 있는 줄까지
+    for (let y = yEnd; y < AH; y++) { let any = false; for (let x = xa; x <= xb && !any; x++) if (Math.round(aiBuf[px(x, y)] / 40) === l) any = true; if (!any) break; yEnd = y + 1; }
+    const BH = yEnd - y0; if (BH <= 0) continue;
+    const M = new Float32Array(BW * BH);
+    for (let k = 0; k < BH && k < segs.length; k++) for (const q of segs[k]) for (let x = q[0] + dx; x < q[1] + dx; x++) if (x >= xa && x <= xb) M[k * BW + x - xa] = 1;
+    // 1) 3D 손 자리(손목 아래 부위 표시 l)와, 그 아래위 배경 자리로 늘어난 사진 손가락 흔적을 지운다.
+    //    손 뒤에 무엇이 있는지(허벅지·골반인지 배경인지)는 팔을 빼고 한 번 더 그린 부위 그림으로 알아낸다
+    const yFill = Math.min(AH, Math.max(yEnd, y0 + segs.length) + 40), FH = yFill - y0, hid = new Uint8Array(BW * FH * 4);
+    if (!hidDone) { A.meshes[1].visible = A.meshes[2].visible = false; renderer.setRenderTarget(aiRT); renderer.render(aiScene, aiCam); A.meshes[1].visible = A.meshes[2].visible = true; hidDone = true; } // 두 손이 같이 쓴다
+    renderer.setRenderTarget(aiRT); renderer.readRenderTargetPixels(aiRT, xa, AH - yFill, BW, FH, hid); renderer.setRenderTarget(null);
+    const behind = (i, k) => Math.round(hid[((FH - 1 - k) * BW + i) * 4] / 40); // 팔 뒤의 부위 (0 배경)
+    // 사진 손이 덮을 자리(조금 넓혀서). 이 자리 색은 손 살색이라 메우는 색으로 쓰지 않는다
+    const MD = new Uint8Array(BW * FH);
+    for (let k = 0; k < Math.min(FH, segs.length); k++) for (let i = 0; i < BW; i++) if (M[k * BW + i]) for (let d = -3; d <= 3; d++) if (i + d >= 0 && i + d < BW) MD[k * BW + i + d] = 1;
+    const T = new Uint8Array(BW), lum = (o) => 0.3 * O[o] + 0.59 * O[o + 1] + 0.11 * O[o + 2];
+    const bodyPrev = new Float32Array(BW * 3).fill(-1), bgPrev = [-1, 0, 0];
+    for (let k = 0; k < FH; k++) {
+      const y = y0 + k, ramp = Math.min(1, (k + 1) / 6), lbr = new Int8Array(BW);
+      for (let i = 0; i < BW; i++) { const lb = Math.round(aiBuf[px(xa + i, y)] / 40); lbr[i] = lb === 1 || lb > 3 ? 1 : lb ? -1 : 0; }
+      // 이 줄의 배경색: 손 흔적이 아닌 배경 픽셀 평균
+      let n = 0; const bg = [0, 0, 0], ref = [];
+      for (let i = 0; i < BW; i++) { const o = (y * AW + xa + i) * 4; if (!lbr[i] && !MD[k * BW + i] && O[o] - O[o + 2] <= 6) ref.push(lum(o)); }
+      ref.sort((p, q) => p - q); const med = ref.length ? ref[ref.length >> 1] : -1;
+      for (let i = 0; i < BW; i++) {
+        const x = xa + i, o = (y * AW + x) * 4;
+        // 배경 자리: 살색이면 늘어난 손가락. 밝기만 다른 곳(옅은 손가락 윤곽)은 손가락 끝 근처에서만 본다 (손 옆 사진 그림자까지 지우면 네모 자국이 생겼다)
+        T[i] = (lbr[i] === -1 && Math.round(aiBuf[px(x, y)] / 40) === l) || (!lbr[i] && med >= 0 && (O[o] - O[o + 2] > 6 || (k > segs.length - 12 && Math.abs(lum(o) - med) > 5))) ? 1 : 0;
+        if (T[i] && k < segs.length && M[k * BW + i]) T[i] = 0; // 사진 손이 덮는 곳은 건드리지 않는다 (손목 첫 줄들을 배경색으로 메우면 밝은 가로줄이 생겼다)
+        if (!T[i] && !lbr[i] && !MD[k * BW + i] && med >= 0 && Math.abs(lum(o) - med) <= 5) { bg[0] += O[o]; bg[1] += O[o + 1]; bg[2] += O[o + 2]; n++; }
+      }
+      if (n) { bgPrev[0] = bg[0] / n; bgPrev[1] = bg[1] / n; bgPrev[2] = bg[2] / n; }
+      if (bgPrev[0] < 0) continue;
+      const bh = new Float32Array(BW); for (let i = 0; i < BW; i++) bh[i] = behind(i, k) ? 1 : 0;
+      for (let i = 0; i < BW; i++) {
+        if (!T[i]) continue;
+        const b = (bh[Math.max(0, i - 1)] + bh[i] * 2 + bh[Math.min(BW - 1, i + 1)]) / 4; // 몸·배경 경계는 한 픽셀 부드럽게
+        let body = null;
+        if (b > 0) { // 같은 줄 가장 가까운 보이는 몸(가장자리에서 2px 안쪽) 색, 없으면 윗줄 것
+          let j = -1; for (let d = 1; d < BW && j < 0; d++) for (const jj of [i - d, i + d]) if (jj >= 0 && jj < BW && !T[jj] && lbr[jj] === 1 && !MD[k * BW + jj]) { j = jj; break; }
+          if (j >= 0) { const s2 = Math.sign(j - i), j2 = lbr[Math.max(0, Math.min(BW - 1, j + 2 * s2))] === 1 ? j + 2 * s2 : j, oj = (y * AW + xa + j2) * 4; body = [O[oj], O[oj + 1], O[oj + 2]]; }
+          else if (bodyPrev[i * 3] >= 0) body = [bodyPrev[i * 3], bodyPrev[i * 3 + 1], bodyPrev[i * 3 + 2]];
+          if (body) bodyPrev.set(body, i * 3);
+        }
+        // 배경색: 같은 줄 양옆의 깨끗한 배경 픽셀 사이를 이어서 (사진 배경의 밝기 변화를 살린다)
+        let bL = -1, bR = -1; for (let j = i - 1; j >= 0; j--) if (!T[j] && !lbr[j] && !MD[k * BW + j]) { bL = j; break; } for (let j = i + 1; j < BW; j++) if (!T[j] && !lbr[j] && !MD[k * BW + j]) { bR = j; break; }
+        const oL = (y * AW + xa + bL) * 4, oR = (y * AW + xa + bR) * 4, tt = bL >= 0 && bR >= 0 ? (i - bL) / (bR - bL) : 0;
+        const bgc = bL >= 0 && bR >= 0 ? [0, 1, 2].map((cc) => O[oL + cc] * (1 - tt) + O[oR + cc] * tt) : bL >= 0 ? [O[oL], O[oL + 1], O[oL + 2]] : bR >= 0 ? [O[oR], O[oR + 1], O[oR + 2]] : bgPrev;
+        const o = (y * AW + xa + i) * 4, bb = body ? b : 0;
+        for (let cc = 0; cc < 3; cc++) O[o + cc] += ((bgc[cc] * (1 - bb) + (body ? body[cc] : 0) * bb) - O[o + cc]) * ramp;
+      }
+    }
+    // 2) 사진 손을 부드러운 가장자리(1.5px)로 얹는다. 손은 몸 앞이라 허벅지 위에도 그린다
+    const M2 = new Float32Array(BW * BH);
+    for (let k = 0; k < BH; k++) for (let i = 0; i < BW; i++) { let sm = 0, n = 0; for (let dy = -1; dy <= 1; dy++) for (let dd = -1; dd <= 1; dd++) { const kk = k + dy, ii = i + dd; if (kk < 0 || ii < 0 || ii >= BW) continue; n++; if (kk < BH) sm += M[kk * BW + ii]; } M2[k * BW + i] = sm / n; }
+    for (let k = 0; k < BH; k++) {
+      const r = Math.min(AH - 1, h.yi + 1 + k), y = y0 + k, top = Math.min(1, (k + 1) / 4); // 손목 첫 몇 줄은 위 팔과 섞어 이음매를 없앤다
+      for (let i = 0; i < BW; i++) {
+        let al = Math.max(0, Math.min(1, (M2[k * BW + i] - 0.15) / 0.7)) * top; if (!al) continue;
+        const x = xa + i, sx = x - dx; if (sx < 0 || sx >= AW) continue;
+        const o = (y * AW + x) * 4, qq = (r * AW + sx) * 4;
+        for (let cc = 0; cc < 3; cc++) O[o + cc] += (D[qq + cc] - O[o + cc]) * al;
+      }
+    }
+  }
+  if (window.AIDBG === 2) for (let i = 0; i < AW * AH; i++) if (gap[i]) O.set([0, 255 * gap[i], 0, 255], i * 4); // 확인용: 틈
+  if (window.AIDBG === 1) for (let y = 1; y < AH - 1; y++) for (let x = 1; x < AW - 1; x++) { // 확인용: 지금 몸 부위 경계(빨강 팔, 파랑 나머지)
+    const l = aiBuf[px(x, y)]; if (l && (aiBuf[px(x + 1, y)] !== l || aiBuf[px(x - 1, y)] !== l || aiBuf[px(x, y + 1)] !== l || aiBuf[px(x, y - 1)] !== l)) O.set(l === 80 || l === 120 ? [255, 0, 0, 255] : [0, 0, 255, 255], (y * AW + x) * 4);
+  }
+  aiCanvas.getContext('2d').putImageData(aiOut, 0, 0);
+}
+const ringMean = (pos, idx) => { const c = [0, 0, 0]; for (const i of idx) for (let k = 0; k < 3; k++) c[k] += pos[i * 3 + k]; return c.map((x) => x / idx.length); };
+const mesh = new THREE.Mesh(geo, mats.skin); scene.add(mesh);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(0.5, 48), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.06 })); floor.rotation.x = -Math.PI / 2; floor.scale.set(1, 0.35, 1); scene.add(floor);
+function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h); const half = 1.05, a = w / h; Object.assign(cam, { left: -half * a, right: half * a, top: half, bottom: -half }); cam.updateProjectionMatrix(); }
+addEventListener('resize', () => { resize(); draw(); }); resize();
+
+// 키 범위는 성별마다, 몸무게는 그 키에서 BMI 16~35인 범위만 고를 수 있다 (말이 안 되는 조합은 몸도 사진도 어색해진다)
+const HR = { m: [150, 200], f: [140, 190] }, BMI_R = [16, 35];
+function limits() {
+  const hr = document.getElementById('hr'), wr = document.getElementById('wr'), [h0, h1] = HR[state.sex];
+  hr.min = h0; hr.max = h1; if (state.cm < h0 || state.cm > h1) setCm(Math.min(h1, Math.max(h0, state.cm)));
+  const m2 = (state.cm / 100) ** 2, k0 = Math.max(35, Math.ceil(BMI_R[0] * m2)), k1 = Math.min(140, Math.floor(BMI_R[1] * m2));
+  wr.min = k0; wr.max = k1; if (state.kg < k0 || state.kg > k1) setKg(Math.min(k1, Math.max(k0, state.kg))); else wr.value = state.kg;
+  document.getElementById('hn').min = h0; document.getElementById('hn').max = h1; document.getElementById('wn').min = k0; document.getElementById('wn').max = k1;
+}
+function draw() {
+  limits(); const t0 = performance.now(); blend();
+  // 세부 체형을 한쪽으로 몰면 몸무게가 범위를 벗어난다 (마른 체형 + 가장 가벼운 몸무게 = 29kg). 실제 몸무게가 BMI 15~37 안에 들도록 세부 체형을 덜 먹인다
+  const okBmi = () => { const b = M.kg / (state.cm / 100) ** 2; return b >= 15 && b <= 37; };
+  let held = false;
+  if (!okBmi()) {
+    // 몸무게는 세부 체형 세기에 거의 비례하므로, 0배와 1배 두 점으로 경계 BMI가 되는 세기를 바로 구한다 (예전엔 반씩 6번 나눠 몸 계산을 7번 더 해서 느렸다)
+    const p0 = state.p, sc = (k) => Object.fromEntries(Object.entries(p0).map(([a, v]) => [a, v * k])), m2 = (state.cm / 100) ** 2, b1 = M.kg / m2;
+    const key0 = `${state.sex}|${state.cm}|${state.kg}`; // 세부 체형 0배일 때 BMI는 슬라이더를 끄는 동안 바뀌지 않으니 기억해 둔다
+    if (draw.b0key !== key0) { state.p = sc(0); blend(); draw.b0 = M.kg / m2; draw.b0key = key0; }
+    const b0 = draw.b0, bT = b1 > 37 ? 36.9 : 15.1;
+    let lo = 0, k = Math.max(0, Math.min(1, (bT - b0) / ((b1 - b0) || 1)));
+    for (let i = 0; i < 4; i++) { state.p = sc(k); blend(); if (okBmi()) { lo = k; break; } k = lo + (k - lo) * 0.92; }
+    if (!okBmi()) { state.p = sc(lo); blend(); } state.p = p0; held = true;
+  } mats.skin.color.set(state.skin);
+  const P = state.look === 'photo' && PHOTO[state.sex];
+  let ph = null;
+  if (P) { const bmi = M.kg / (state.cm / 100) ** 2; ph = bmi < (P.a.bmi + P.b.bmi) / 2 ? P.a : P.b; } // 세부 체형까지 반영한 몸무게로
+  for (const s of Object.keys(PHOTO)) for (const ab of ['a', 'b']) for (const h of Object.values(PHOTO[s][ab].hands)) h.mesh.visible = false;
+  if (ph) {
+    if (geo.attributes.uv !== ph.uv) geo.setAttribute('uv', ph.uv);
+    const pos = geo.attributes.position.array, plane = [];
+    for (const [side, h] of Object.entries(ph.hands)) {
+      const [wr, el] = P.rings[side], w = ringMean(pos, wr), e = ringMean(pos, el), d = [w[0] - e[0], w[1] - e[1], w[2] - e[2]], n = Math.hypot(...d);
+      h.mesh.position.set(w[0], w[1], w[2] + (side === 'H' ? 0.2 : 0.08)); h.mesh.rotation.z = Math.atan2(d[1], d[0]) - h.ang; h.mesh.visible = true;
+      // 머리는 머리 크기 슬라이더만큼 키운다 (목에서 정수리까지 거리 비)
+      const k = side === 'H' ? Math.hypot(pos[h.top * 3] - w[0], pos[h.top * 3 + 1] - w[1], pos[h.top * 3 + 2] - w[2]) / h.d0 : 1; h.mesh.scale.set(k, k, 1);
+      plane[P.sides.indexOf(side)] = [w, d.map((x) => x / n), side.startsWith('F') ? 0.003 : 0.015];
+    }
+    // 손목·발목 자른 선 너머의 SMPL 면은 숨긴다 (사진 손·발이 그 자리를 덮는다)
+    const out = P.cut.array; let m = 0;
+    const past = (i, [w, d, mg]) => (pos[i * 3] - w[0]) * d[0] + (pos[i * 3 + 1] - w[1]) * d[1] + (pos[i * 3 + 2] - w[2]) * d[2] > mg;
+    // 자른 선보다 조금 더 아래부터 숨겨 사진 손·발 밑으로 팔·다리가 이어지게 한다 (손목 틈 방지 1.5cm, 발은 많이 남기면 발목 안쪽이 튀어나와 0.3cm)
+    for (let f = 0; f < P.flimb.length; f++) {
+      const l = P.flimb[f], a = FACES[f * 3], b = FACES[f * 3 + 1], c = FACES[f * 3 + 2];
+      if (P.fhead[f] || (l >= 0 && plane[l] && past(a, plane[l]) + past(b, plane[l]) + past(c, plane[l]) >= 2)) continue;
+      out[m++] = a; out[m++] = b; out[m++] = c;
+    }
+    if (geo.index !== P.cut) geo.setIndex(P.cut);
+    P.cut.needsUpdate = true; geo.setDrawRange(0, m);
+  } else if (geo.index !== fullIndex) { geo.setIndex(fullIndex); geo.setDrawRange(0, Infinity); }
+  let A = null;
+  if ((state.look === 'ai' || state.look === 'raw') && AI[state.sex]) { const bmi = M.kg / (state.cm / 100) ** 2; A = AI[state.sex].photos.reduce((a, b) => Math.abs(b.bmi - bmi) < Math.abs(a.bmi - bmi) ? b : a); }
+  mesh.material = ph ? ph.mat : mats.skin; mesh.visible = !A; floor.visible = !ph && !A; scene.background.set(A ? A.bg : ph ? 0xececec : 0xf2f2f2);
+  renderer.render(scene, cam);
+  const rawOn = A && state.look === 'raw';
+  aiCanvas.style.display = A && !rawOn ? 'block' : 'none'; if (A && !rawOn) aiDraw(A);
+  garmentDraw(!!A && !rawOn);
+  // AI 원본: 가장 가까운 단계의 Gemini 그림을 손대지 않고 그대로 보여 준다
+  rawBox.style.display = rawOn ? 'flex' : 'none'; rawNote.style.display = rawOn ? 'block' : 'none';
+  if (rawOn) { // Gemini가 그린 사진을 손대지 않고 그대로 한 장만 보여 준다 (윤곽 맞추기·늘이기 없음). 몸무게를 바꾸면 가장 가까운 단계 사진으로 바뀐다
+    const key = state.sex + A.kg;
+    if (rawBox.dataset.key !== key) {
+      rawBox.dataset.key = key;
+      rawBox.innerHTML = `<img src="web/${A.raw}" style="flex:1 1 0;min-height:0;object-fit:contain">`
+        + `<div style="display:flex;gap:6px;justify-content:center">` + AI[state.sex].photos.map((x) => `<button data-cm="${x.cm}" data-kg="${x.kg}" style="padding:4px 10px;cursor:pointer;font:12px sans-serif;border:1px solid #111;border-radius:999px;background:${x.kg === A.kg ? '#111' : '#fff'};color:${x.kg === A.kg ? '#fff' : '#111'}">${x.kg}kg</button>`).join('') + `</div>`;
+      rawBox.querySelectorAll('button').forEach((bt) => bt.onclick = () => { setCm(Number(bt.dataset.cm)); setKg(Number(bt.dataset.kg)); redraw(); });
+    }
+    rawNote.textContent = `Gemini가 그린 사진 그대로 · ${A.cm}cm ${A.kg}kg 단계`;
+  }
+  document.querySelectorAll('#look button').forEach((b) => { b.classList.toggle('on', b.dataset.v === state.look); if (b.dataset.v === 'photo') b.disabled = !PHOTO[state.sex]; if (b.dataset.v === 'ai' || b.dataset.v === 'raw') b.disabled = !AI[state.sex]; });
+  document.getElementById('skin').parentElement && document.querySelectorAll('#skin button, #skinc').forEach((e) => e.disabled = !!ph || !!A);
+  const bmi = state.kg / (state.cm / 100) ** 2, far = Math.max(...lastBeta.map(Math.abs));
+  document.getElementById('info').innerHTML = `BMI ${bmi.toFixed(1)}` + (far > 4 ? ` · <span class="warn">드문 키·몸무게 조합이라 몸이 덜 자연스러울 수 있어요</span>` : '') + (held ? ` · <span class="warn">이 몸무게에서는 세부 체형을 일부만 적용했어요</span>` : '');
+  const dkg = M.kg - state.kg;
+  document.getElementById('size').innerHTML = (state.sex === 'f' ? `가슴 <b>${M.bust.toFixed(0)}</b> · 허리 <b>${M.waistN.toFixed(0)}</b> · 엉덩이 <b>${M.hip.toFixed(0)}cm</b> (허리는 가장 잘록한 곳, 바지 허리 ${Math.round(M.waist / 2.54)}인치)<br>허벅지 ${M.thigh.toFixed(0)}cm · 팔 ${M.arm.toFixed(0)}cm · 다리 ${M.leg.toFixed(0)}cm (키의 ${(M.leg / state.cm * 100).toFixed(1)}%)` : `허리 <b>${M.waist.toFixed(0)}cm</b> (바지 ${Math.round(M.waist / 2.54)}인치) · 허벅지 ${M.thigh.toFixed(0)}cm · 팔 ${M.arm.toFixed(0)}cm<br>가슴 두께 ${M.chest.toFixed(0)}cm · 다리 ${M.leg.toFixed(0)}cm (키의 ${(M.leg / state.cm * 100).toFixed(1)}%)`)
+    + (Math.abs(dkg) >= 0.3 ? `<br>세부 체형대로면 몸무게 약 <b>${M.kg.toFixed(1)}kg</b> (${dkg > 0 ? '+' : ''}${dkg.toFixed(1)})` : '');
+  document.getElementById('perf').textContent = `몸 계산 + 그리기 ${Math.round(performance.now() - t0)}ms · 정점 ${NV.toLocaleString()}개`;
+  document.querySelectorAll('#sex button').forEach((b) => b.classList.toggle('on', b.dataset.s === state.sex));
+  document.querySelectorAll('#skin button').forEach((b) => b.classList.toggle('on', b.dataset.c === state.skin));
+  post();
+}
+let pending = false; const redraw = () => { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; draw(); }); } };
+const link = (r, n, key) => {
+  const R = document.getElementById(r), N = document.getElementById(n);
+  R.oninput = () => { N.value = R.value; state[key] = Number(R.value); redraw(); };
+  N.oninput = () => { const v = Number(N.value); if (!v) return; R.value = v; state[key] = Math.min(Number(R.max), Math.max(Number(R.min), v)); redraw(); };
+  return (v) => { R.value = N.value = v; state[key] = v; };
+};
+const setCm = link('hr', 'hn', 'cm'), setKg = link('wr', 'wn', 'kg');
+document.querySelectorAll('#sex button').forEach((b) => b.onclick = () => {
+  if (state.sex === b.dataset.s) return; state.sex = b.dataset.s; buildSliders(); if (state.sex === 'f' && state.cm === 175 && state.kg === 70) { setCm(160); setKg(55); } redraw();
+});
+for (const [c, name] of SKIN) { const b = document.createElement('button'); b.dataset.c = c; b.title = name; b.style.background = c; b.onclick = () => { state.skin = c; document.getElementById('skinc').value = c; redraw(); }; document.getElementById('skin').append(b); }
+document.getElementById('skinc').value = state.skin;
+document.querySelectorAll('#look button').forEach((b) => b.onclick = () => { state.look = b.dataset.v; redraw(); });
+document.getElementById('skinc').oninput = (e) => { state.skin = e.target.value; redraw(); };
+let rows = [];
+function markType(name) {
+  document.querySelectorAll('#types button').forEach((b) => b.classList.toggle('on', b.textContent === name));
+  const t = TYPES[state.sex].find((x) => x[0] === name);
+  document.getElementById('typenote').textContent = t ? t[1] : '세부 체형을 직접 바꿨어요';
+}
+function buildTypes() {
+  const box = document.getElementById('types'); box.innerHTML = '';
+  for (const [name, , vals] of TYPES[state.sex]) {
+    const b = document.createElement('button'); b.textContent = name;
+    b.onclick = () => { rows.forEach((r) => r.set(vals[r.key] || 0)); markType(name); redraw(); };
+    box.append(b);
+  }
+  markType('보통');
+}
+function buildSliders() { // 성별을 바꾸면 그 성별 슬라이더로 다시 만들고 모두 보통으로
+  const box = document.getElementById('parts'); box.innerHTML = ''; rows = []; state.p = {}; state.u = {};
+  for (const x of SLX[state.sex]) {
+    state.p[x.key] = 0;
+    const row = document.createElement('label'); row.className = 'row';
+    row.innerHTML = `<span>${x.label}</span><input type="range" min="-10" max="10" step="0.5" value="0"><output>보통</output>`;
+    row.title = `${x.lo}${x.unit} ~ +${x.hi}${x.unit}`;
+    const input = row.querySelector('input'), out = row.querySelector('output');
+    const show = () => { const v = state.p[x.key]; out.textContent = !v ? '보통' : `${v > 0 ? '+' : ''}${+v.toFixed(1)}${x.unit}`; };
+    const set = (u) => { input.value = u; state.u[x.key] = u; const t = u / 10; state.p[x.key] = t < 0 ? -t * x.lo : t * x.hi; show(); };
+    input.oninput = () => { set(Number(input.value)); markType(null); redraw(); };
+    rows.push({ key: x.key, set });
+    box.append(row);
+  }
+  buildTypes();
+}
+buildSliders();
+document.getElementById('reset').onclick = () => { rows.forEach((r) => r.set(0)); markType('보통'); redraw(); };
+
+// 바깥 화면(/body-profile)과 주고받기. 몸이 바뀔 때마다 지금 값과 치수를 보내고, 저장된 값을 받으면 그대로 맞춘다.
+// 저장은 바깥 화면의 버튼으로 한다.
+const r1 = (x) => Math.round(x * 10) / 10;
+function post() {
+  if (parent === window) return;
+  const type = document.querySelector('#types button.on')?.textContent || null;
+  parent.postMessage({ type: 'ibeobom-body', height: document.documentElement.scrollHeight, body: { sex: state.sex, cm: state.cm, kg: state.kg, u: { ...state.u }, bodyType: type,
+    measures: { waist: r1(M.waist), waistN: r1(M.waistN), bust: r1(M.bust), hip: r1(M.hip), thigh: r1(M.thigh), arm: r1(M.arm), chest: r1(M.chest), leg: r1(M.leg), kg: r1(M.kg) } } }, location.origin);
+}
+addEventListener('message', (e) => {
+  if (e.origin !== location.origin || !e.data || e.data.type !== 'ibeobom-load') return;
+  const b = e.data.body || {};
+  const sex = b.sex === 'f' ? 'f' : 'm';
+  if (sex !== state.sex) { state.sex = sex; buildSliders(); }
+  if (b.cm) setCm(Number(b.cm)); if (b.kg) setKg(Number(b.kg));
+  rows.forEach((r) => r.set(Number(b.u?.[r.key]) || 0)); markType(b.bodyType || (Object.values(b.u || {}).some(Number) ? null : '보통')); redraw();
+});
+// 옷 고르기: 입기/벗기, 사이즈
+{
+  const box = document.getElementById('garments');
+  for (const g of GARMENTS) {
+    const d = document.createElement('div'); d.dataset.g = g.id; d.style.margin = '8px 0';
+    d.innerHTML = `<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" ${g.on ? 'checked' : ''}> ${g.label}</label>`
+      + `<div class="seg" style="margin:4px 0">${Object.keys(g.sizes).map((k) => `<button data-sz="${k}" style="padding:4px 10px;font-size:12px">${k}</button>`).join('')}</div><p class="note gres" style="margin:2px 0;color:#333"></p>`;
+    const mark = () => d.querySelectorAll('[data-sz]').forEach((b) => b.classList.toggle('on', b.dataset.sz === g.size));
+    d.querySelector('input').onchange = (e) => { g.on = e.target.checked; redraw(); };
+    d.querySelectorAll('[data-sz]').forEach((b) => b.onclick = () => { g.size = b.dataset.sz; mark(); redraw(); });
+    mark(); box.append(d);
+  }
+  const a = document.createElement('div');
+  a.innerHTML = `<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" checked> AI로 입혀 보기 (시험)</label><p class="note" id="aifitnote" style="margin:2px 0"></p>`;
+  a.querySelector('input').onchange = (e) => { aiFitOn = e.target.checked; redraw(); };
+  box.append(a);
+}
+draw();
+if (parent !== window) parent.postMessage({ type: 'ibeobom-ready' }, location.origin);
+</script>
+</body></html>
