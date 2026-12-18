@@ -11,6 +11,7 @@ interface SavedMannequin {
   sex: 'm' | 'f';
   u: Record<string, number>;
   type: string | null;
+  skin?: string;
   measures: Record<string, number>;
 }
 
@@ -65,6 +66,7 @@ export default function BodyProfilePage() {
               kg: Number(p.weight),
               u: mq?.u ?? {},
               bodyType: mq?.type ?? null,
+              skin: mq?.skin,
             }
           : null,
       );
@@ -110,7 +112,7 @@ export default function BodyProfilePage() {
           body_type: toBodyType(body.bodyType),
           detail_measurements: {
             ...(waist ? { waist_cm: Math.round(clamp(waist, 50, 140)) } : {}),
-            mannequin: { sex: body.sex, u: body.u, type: body.bodyType, measures: body.measures },
+            mannequin: { sex: body.sex, u: body.u, type: body.bodyType, skin: body.skin, measures: body.measures },
           },
         }),
       });
@@ -118,7 +120,7 @@ export default function BodyProfilePage() {
         const err = (await res.json().catch(() => null)) as { error?: string } | null;
         throw new Error(err?.error ?? '저장에 실패했습니다.');
       }
-      setInitial({ sex: body.sex, cm: body.cm, kg: body.kg, u: body.u, bodyType: body.bodyType });
+      setInitial({ sex: body.sex, cm: body.cm, kg: body.kg, u: body.u, bodyType: body.bodyType, skin: body.skin });
       setMessage({ type: 'success', text: '내 마네킹을 저장했어요. 피팅룸이 이 몸에 가장 가까운 마네킹으로 시작해요.' });
     } catch (err) {
       setMessage({ type: 'error', text: err instanceof Error ? err.message : '저장에 실패했습니다.' });

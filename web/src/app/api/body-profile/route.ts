@@ -9,6 +9,7 @@ interface MannequinDetail {
   sex: 'm' | 'f';
   u: Record<string, number>;
   type: string | null;
+  skin?: string;
   measures: Record<string, number>;
 }
 
@@ -36,6 +37,7 @@ function normalizeMannequin(raw: unknown): MannequinDetail | null {
     sex: obj.sex,
     u: numberMap(obj.u, -10, 10),
     type: typeof obj.type === 'string' ? obj.type.slice(0, 20) : null,
+    ...(typeof obj.skin === 'string' && /^#[0-9a-fA-F]{6}$/.test(obj.skin) ? { skin: obj.skin } : {}),
     measures: numberMap(obj.measures, 0, 300),
   };
 }

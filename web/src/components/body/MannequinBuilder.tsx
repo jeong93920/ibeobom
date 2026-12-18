@@ -12,6 +12,7 @@ export interface BuilderBody {
   kg: number;
   u: Record<string, number>;
   bodyType: string | null;
+  skin?: string;
   measures: Record<string, number>;
 }
 
@@ -71,7 +72,7 @@ export function MannequinBuilder({
         )}
         <iframe
           ref={frame}
-          src="/mannequin/index.html"
+          src={`/mannequin/index.html?sex=${initial?.sex === 'f' ? 'f' : 'm'}`}
           title="내 마네킹 만들기"
           className="h-[1120px] w-full border-0 min-[701px]:h-[660px]"
           style={height ? { height } : undefined}
