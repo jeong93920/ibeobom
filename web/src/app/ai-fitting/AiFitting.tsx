@@ -23,8 +23,8 @@ const BODIES = data.bodies as unknown as FitBody[];
 const GARMENTS = data.garments as unknown as FitGarment[];
 const chip = 'min-w-9 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors';
 const pill = (on: boolean) =>
-  `rounded-full px-3 py-1.5 text-xs font-semibold ${
-    on ? 'bg-[#111111] text-white' : 'bg-[#F5F5F5] text-[#666666] hover:bg-[#E5E5E5]'
+  `px-3 py-1.5 text-xs font-semibold ${
+    on ? 'bg-[#0F1217] text-white' : 'bg-[#F3F5F8] text-[#5E6773] hover:bg-[#E2E6EB]'
   }`;
 
 type Tab = 'all' | Category;
@@ -71,7 +71,7 @@ export default function AiFitting() {
     <div className="md:grid md:grid-cols-2 md:items-start md:gap-8">
       {/* 좁은 화면에서는 마네킹이 위에 붙어 있고 옷 목록만 넘어간다 */}
       <section className="sticky top-[var(--site-nav-height,0px)] z-10 -mx-4 bg-white px-4 pb-3 md:mx-0 md:px-0">
-        <div className="relative flex h-[50svh] min-h-72 justify-center overflow-hidden rounded-xl border border-[#E5E5E5] bg-[#D9D9D9] md:h-[calc(100svh-var(--site-nav-height,0px)-9rem)]">
+        <div className="relative flex h-[50svh] min-h-72 justify-center overflow-hidden rounded-xl border border-[#E2E6EB] bg-[#D9D9D9] md:h-[calc(100svh-var(--site-nav-height,0px)-9rem)]">
           <div
             role="img"
             aria-label={`${body.label} 마네킹${layers.length ? `, 입은 옷: ${layers.map((g) => `${g.name} ${sizeOf(g)}`).join(', ')}` : ''}`}
@@ -98,15 +98,15 @@ export default function AiFitting() {
       </section>
 
       <section>
-        <p className="mb-2 text-xs font-semibold text-[#666666]">마네킹</p>
+        <p className="mb-2 text-xs font-semibold text-[#5E6773]">마네킹</p>
         {saved ? (
-          <p className="mb-2 text-xs text-[#666666]">
+          <p className="mb-2 text-xs text-[#5E6773]">
             내 마네킹({saved.height}cm · {saved.weight}kg)에 가장 가까운 건{' '}
-            <span className="font-semibold text-[#111111]">{nearestBody(BODIES, saved.height, saved.weight, saved.sex).label}</span>이에요.
+            <span className="font-semibold text-[#0F1217]">{nearestBody(BODIES, saved.height, saved.weight, saved.sex).label}</span>이에요.
           </p>
         ) : (
-          <p className="mb-2 text-xs text-[#666666]">
-            <Link href="/body-profile" className="font-semibold text-[#111111] underline">
+          <p className="mb-2 text-xs text-[#5E6773]">
+            <Link href="/body-profile" className="font-semibold text-[#0F1217] underline">
               마네킹 설정
             </Link>
             에 키·몸무게를 저장하면 가장 가까운 마네킹으로 시작해요.
@@ -145,30 +145,30 @@ export default function AiFitting() {
             const rec = g.fit[bodyId];
             const diff = diffText(g, rec, size);
             return (
-              <li key={g.id} className={`rounded-xl border bg-white p-3 ${on ? 'border-[#111111]' : 'border-[#E5E5E5]'}`}>
+              <li key={g.id} className={`rounded-xl border bg-white p-3 ${on ? 'border-[#0F1217]' : 'border-[#E2E6EB]'}`}>
                 <button
                   type="button"
                   onClick={() => setWorn((prev) => toggleWorn(GARMENTS, prev, g.id))}
                   aria-pressed={on}
                   className="flex w-full items-center gap-3 text-left"
                 >
-                  <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#F5F5F5]">
+                  <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#F3F5F8]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={`/ai-fitting/thumb-${g.id}.webp`} alt="" className="h-full w-full object-contain" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-xs text-[#666666]">
+                    <span className="block truncate text-xs text-[#5E6773]">
                       {CATEGORY_LABEL[g.category]} · {g.brand} · 추천 {rec}
                     </span>
-                    <span className="block truncate text-sm font-semibold text-[#111111]">{g.name}</span>
-                    <span className={`block text-xs ${on ? 'font-semibold text-[#111111]' : 'text-[#666666]'}`}>
+                    <span className="block truncate text-sm font-semibold text-[#0F1217]">{g.name}</span>
+                    <span className={`block text-xs ${on ? 'font-semibold text-[#0F1217]' : 'text-[#5E6773]'}`}>
                       {on ? `${size} 입는 중 · 누르면 벗겨요` : '누르면 입혀요'}
                     </span>
                   </span>
                 </button>
 
                 {on && (
-                  <div className="mt-3 border-t border-[#E5E5E5] pt-3">
+                  <div className="mt-3 border-t border-[#E2E6EB] pt-3">
                     <div role="group" aria-label={`${g.name} 사이즈`} className="mb-2 flex flex-wrap gap-1.5">
                       {g.sizes.map((s) => (
                         <button
@@ -178,19 +178,19 @@ export default function AiFitting() {
                           onClick={() => setPicked((prev) => ({ ...prev, [g.id]: s }))}
                           className={`${chip} ${
                             s === size
-                              ? 'border-[#111111] bg-[#111111] text-white'
+                              ? 'border-[#0F1217] bg-[#0F1217] text-white'
                               : s === rec
-                                ? 'border-[#111111] bg-white text-[#111111] hover:bg-[#F5F5F5]'
-                                : 'border-[#E5E5E5] bg-white text-[#111111] hover:bg-[#F5F5F5]'
+                                ? 'border-[#0F1217] bg-white text-[#0F1217] hover:bg-[#F3F5F8]'
+                                : 'border-[#E2E6EB] bg-white text-[#0F1217] hover:bg-[#F3F5F8]'
                           }`}
                         >
                           {s}
                         </button>
                       ))}
                     </div>
-                    <p className="text-xs leading-5 text-[#666666]">{measureText(g, size)}</p>
-                    {diff && <p className="text-xs font-semibold leading-5 text-[#111111]">{diff}</p>}
-                    <p className="text-xs leading-5 text-[#666666]">{fitNote(g, rec, size)}</p>
+                    <p className="text-xs leading-5 text-[#5E6773]">{measureText(g, size)}</p>
+                    {diff && <p className="text-xs font-semibold leading-5 text-[#0F1217]">{diff}</p>}
+                    <p className="text-xs leading-5 text-[#5E6773]">{fitNote(g, rec, size)}</p>
                   </div>
                 )}
               </li>

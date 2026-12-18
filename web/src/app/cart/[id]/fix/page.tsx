@@ -14,7 +14,7 @@ function Message({ title, href = '/cart', label = '장바구니로' }: { title: 
   return (
     <main className="mx-auto flex min-h-[calc(100svh-var(--site-nav-height))] max-w-lg flex-col items-center justify-center gap-3 p-6 text-center">
       <h1 className="text-lg font-semibold">{title}</h1>
-      <Link href={href} className="text-sm text-gray-500 underline">
+      <Link href={href} className="text-sm text-slate-500 underline">
         {label}
       </Link>
     </main>
@@ -27,7 +27,7 @@ function Message({ title, href = '/cart', label = '장바구니로' }: { title: 
 export default function FixPage(props: PageProps<'/cart/[id]/fix'>) {
   // 로그인 쿠키와 주소 값을 읽기 때문에 미리 만들어 둘 수 없다 (cacheComponents). 불러오는 동안 자리만 보여 준다
   return (
-    <Suspense fallback={<p className="p-6 text-sm text-gray-500">불러오는 중…</p>}>
+    <Suspense fallback={<p className="p-6 text-sm text-slate-500">불러오는 중…</p>}>
       <FixContent {...props} />
     </Suspense>
   );
