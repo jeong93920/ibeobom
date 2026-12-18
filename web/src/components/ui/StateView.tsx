@@ -19,7 +19,7 @@ export function StateView({
   extra,
 }: StateViewProps) {
   return (
-    <div className="flex min-h-[200px] w-full flex-col items-center justify-center gap-3 rounded-xl border border-[#E5E5E5] bg-[#F5F5F5]/60 p-6 text-center">
+    <div className=x>
       {type === 'loading' && (
         <span
           aria-label="로딩 중"
@@ -28,14 +28,14 @@ export function StateView({
       )}
       <p
         className={[
-          'text-sm font-semibold',
+          'text-base font-semibold',
           type === 'error' ? 'text-[#DC2626]' : 'text-[#111111]',
         ].join(' ')}
       >
         {title}
       </p>
       {description && (
-        <p className="max-w-xs text-xs leading-5 text-[#666666]">
+        <p className="max-w-sm text-sm leading-6 text-[#777777]">
           {description}
         </p>
       )}
