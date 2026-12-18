@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { basicsFromLd, buildSizeTable, findProductLd, isSameProduct, parseCm, sizesOrTable } from './page-read.ts';
-import { cm29Options } from './cm29.ts';
+import { cm29Options, cm29OptionsFromApi } from './cm29.ts';
 
 test('숫자 읽기', () => {
   assert.equal(parseCm(' 112 '), 112);
@@ -138,6 +138,41 @@ test('29CM 옵션: 스크립트 글자에서 사이즈 값', () => {
   // 같은 정보가 두 번 들어 있어도 한 번만
   assert.deepEqual(cm29Options([script, script]), ['00S', '00M']);
   assert.deepEqual(cm29Options(['아무것도 없음']), []);
+});
+
+// 12/18 실제 29CM 상품 3개의 옵션 응답을 줄인 것
+const option = (title: string, list: unknown[] = []) => ({ key: title, title, list });
+
+test('29CM 옵션 응답: 컬러 다음에 사이즈를 고르는 상품', () => {
+  const json = {
+    result: 'SUCCESS',
+    data: {
+      layout: ['컬러', '사이즈'],
+      list: [
+        option('(논기모)백멜란지(White Melange)', [option('M'), option('L'), option('XL')]),
+        option('(기모)블랙(Black)', [option('M'), option('L'), option('XL'), option('2XL')]),
+      ],
+    },
+  };
+  assert.deepEqual(cm29OptionsFromApi(json), ['M', 'L', 'XL', '2XL']);
+});
+
+test('29CM 옵션 응답: 사이즈 다음에 다른 것을 고르는 상품', () => {
+  const json = {
+    data: {
+      layout: ['SIZE', '선물하기'],
+      list: [option('36(S)', [option('선택 안 함')]), option('38(M)', [option('선택 안 함')])],
+    },
+  };
+  assert.deepEqual(cm29OptionsFromApi(json), ['36(S)', '38(M)']);
+});
+
+test('29CM 옵션 응답: 사이즈 단계가 없거나 모양이 다르면 빈 목록', () => {
+  assert.deepEqual(cm29OptionsFromApi({ data: { layout: ['색상'], list: [option('블랙')] } }), ['블랙']);
+  assert.deepEqual(cm29OptionsFromApi({ data: { layout: ['색상', '각인'], list: [option('블랙')] } }), []);
+  assert.deepEqual(cm29OptionsFromApi({ result: 'FAIL' }), []);
+  assert.deepEqual(cm29OptionsFromApi(null), []);
+  assert.deepEqual(cm29OptionsFromApi({ data: { layout: ['사이즈'], list: 'x' } }), []);
 });
 
 test('사이즈 목록이 비면 실측표의 사이즈로 채운다 (29CM 컬러+사이즈 상품)', () => {
