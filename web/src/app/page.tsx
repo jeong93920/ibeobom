@@ -5,12 +5,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { User } from '@supabase/supabase-js';
 import { Icon, type IconName } from '@/components/ui/Icon';
+import { Logo } from '@/components/ui/Logo';
 import { MALL_LABEL } from '@/components/ui/ProductCard';
 import { afterLoginCookie } from '@/lib/auth/after-login';
 import { createClient } from '@/lib/supabase/client';
 
 
-// AI 피팅용 마네킹 그림 (오려 낸 것은 public/home, 나머지는 가장자리를 흐리게 지운다)
+// AI 피팅용 마네킹 그림 (가장자리를 흐리게 지운다)
 const FADE = {
   maskImage:
     'linear-gradient(to right, transparent 12%, #000 30%, #000 70%, transparent 88%), linear-gradient(to bottom, transparent, #000 6%)',
@@ -100,60 +101,66 @@ export default function HomePage() {
     router.push(url ? `/add?url=${encodeURIComponent(url)}` : '/add');
   };
 
-  const label = 'text-[11px] font-semibold uppercase leading-6 tracking-[0.32em] text-[#0F1217]';
+  const label = 'text-[11px] font-semibold uppercase leading-6 tracking-[0.32em]';
 
   return (
     <main className="bg-[#F3F5F8] text-[#0F1217]">
-      {/* 첫 화면: 큰 글자 앞에 마네킹 */}
-      <section className="relative h-[560px] overflow-hidden bg-[#D9DEE4] sm:h-[680px]">
-        <p className={`absolute left-6 top-10 z-20 sm:left-14 sm:top-14 ${label}`}>
+      {/* 첫 화면: 검은 바탕에 줄자 로고 */}
+      <section className="relative h-[520px] overflow-hidden bg-[#0F1217] text-white sm:h-[640px]">
+        <p className={`absolute left-6 top-10 z-20 sm:left-14 sm:top-14 ${label} text-white`}>
           Try it
           <br />
           before
           <br />
           you buy.
-          <span className="mt-2 block h-px w-8 bg-[#0F1217]" />
+          <span className="mt-2 block h-px w-8 bg-white" />
         </p>
 
-        <p
-          aria-hidden="true"
-          className="absolute inset-x-0 top-[30%] z-0 select-none text-center font-[family-name:var(--font-logo)] text-[22vw] font-black leading-none tracking-[-0.07em] sm:top-[26%] lg:text-[250px]"
-        >
-          IBEOBOM
-        </p>
         <h1 className="sr-only">입어봄: 사기 전에 내 체형 마네킹에 입어보세요</h1>
-
-        <div className="absolute inset-x-0 bottom-0 z-10 flex h-full justify-center">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/home/m182-95.webp" alt="" className="h-full w-auto self-end object-contain" />
+        <div aria-hidden="true" className="absolute inset-x-0 top-[36%] flex justify-center sm:top-[20%]">
+          <Logo variant="fit" className="text-[21vw] lg:text-[250px]" />
         </div>
+
+        {/* 화면 끝까지 이어지는 줄자 눈금 */}
+        <svg
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-[26%] hidden h-16 w-full text-white/30 sm:block"
+          preserveAspectRatio="none"
+          viewBox="0 0 200 16"
+          stroke="currentColor"
+        >
+          <line x1="0" x2="200" y1="1" y2="1" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+          {Array.from({ length: 201 }, (_, i) => (
+            <line key={i} x1={i} x2={i} y1={1} y2={i % 10 === 0 ? 14 : i % 5 === 0 ? 9 : 5} strokeWidth="1" vectorEffect="non-scaling-stroke" />
+          ))}
+        </svg>
 
         <div className="absolute bottom-10 left-6 z-20 flex items-center gap-6 sm:left-14">
           {user ? (
-            <Link href="/fitting-room" className="flex h-11 items-center bg-[#0F1217] px-6 text-xs font-semibold tracking-[0.1em] text-white hover:bg-[#2D333C]">
+            <Link href="/fitting-room" className="flex h-11 items-center bg-white px-6 text-xs font-semibold tracking-[0.1em] text-[#0F1217] hover:bg-[#D9DEE4]">
               입어보기 시작
             </Link>
           ) : (
             <button
               type="button"
               onClick={handleGoogleLogin}
-              className="flex h-11 items-center bg-[#0F1217] px-6 text-xs font-semibold tracking-[0.1em] text-white hover:bg-[#2D333C]"
+              className="flex h-11 items-center bg-white px-6 text-xs font-semibold tracking-[0.1em] text-[#0F1217] hover:bg-[#D9DEE4]"
             >
               Google로 시작하기
             </button>
           )}
-          <Link href="/add" className="hidden border-b border-[#0F1217] pb-0.5 text-xs font-semibold tracking-[0.1em] sm:block">
+          <Link href="/add" className="hidden border-b border-white pb-0.5 text-xs font-semibold tracking-[0.1em] sm:block">
             링크로 담기
           </Link>
         </div>
 
-        <p className={`absolute bottom-10 right-6 z-20 text-right sm:right-14 ${label}`}>
+        <p className={`absolute bottom-10 right-6 z-20 hidden text-right sm:block sm:right-14 ${label} text-white`}>
           Measured
           <br />
           to fit
           <br />
           2026
-          <span className="ml-auto mt-2 block h-px w-8 bg-[#0F1217]" />
+          <span className="ml-auto mt-2 block h-px w-8 bg-white" />
         </p>
       </section>
 
@@ -175,7 +182,7 @@ export default function HomePage() {
       )}
 
       {/* 3단계 검은 띠 */}
-      <section className="bg-[#0F1217] px-6 py-10 text-white sm:px-14">
+      <section className="border-t border-white/10 bg-[#0F1217] px-6 py-10 text-white sm:px-14">
         <div className="mx-auto grid max-w-6xl gap-8 sm:grid-cols-3">
           {STEPS.map((s) => (
             <Link key={s.no} href={s.href} className="group flex items-center gap-5">
