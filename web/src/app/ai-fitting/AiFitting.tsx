@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import data from '@/lib/ai-fitting/data.json';
 import {
@@ -10,6 +11,7 @@ import {
   fitNote,
   layerSrc,
   measureText,
+  nearestBody,
   toggleWorn,
   type Category,
   type FitBody,
@@ -33,6 +35,26 @@ export default function AiFitting() {
   // 사용자가 고른 사이즈. 몸을 바꾸면 그 몸의 추천 사이즈로 돌아간다
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [tab, setTab] = useState<Tab>('all');
+  // 마네킹 설정에 저장한 키·몸무게. 있으면 가장 가까운 마네킹으로 시작한다
+  const [saved, setSaved] = useState<{ height: number; weight: number } | null>(null);
+  const touched = useRef(false);
+
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/body-profile', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { profile: { height: number; weight: number } | null } | null) => {
+        const p = json?.profile;
+        if (!alive || !p) return;
+        setSaved({ height: Number(p.height), weight: Number(p.weight) });
+        // 그사이 사용자가 직접 마네킹을 골랐으면 바꾸지 않는다
+        if (!touched.current) setBodyId(nearestBody(BODIES, Number(p.height), Number(p.weight)).id);
+      })
+      .catch(() => {}); // 로그인 안 했거나 실패하면 기본 마네킹 그대로
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const sizeOf = (g: FitGarment) => picked[g.id] ?? g.fit[bodyId];
   const layers = useMemo(() => drawOrder(GARMENTS, worn), [worn]);
@@ -76,6 +98,19 @@ export default function AiFitting() {
 
       <section>
         <p className="mb-2 text-xs font-semibold text-[#666666]">마네킹</p>
+        {saved ? (
+          <p className="mb-2 text-xs text-[#666666]">
+            내 마네킹({saved.height}cm · {saved.weight}kg)에 가장 가까운 건{' '}
+            <span className="font-semibold text-[#111111]">{nearestBody(BODIES, saved.height, saved.weight).label}</span>이에요.
+          </p>
+        ) : (
+          <p className="mb-2 text-xs text-[#666666]">
+            <Link href="/body-profile" className="font-semibold text-[#111111] underline">
+              마네킹 설정
+            </Link>
+            에 키·몸무게를 저장하면 가장 가까운 마네킹으로 시작해요.
+          </p>
+        )}
         <div role="group" aria-label="마네킹 고르기" className="mb-4 flex flex-wrap gap-1.5">
           {BODIES.map((b) => (
             <button
@@ -83,6 +118,7 @@ export default function AiFitting() {
               type="button"
               aria-pressed={b.id === bodyId}
               onClick={() => {
+                touched.current = true;
                 setBodyId(b.id);
                 setPicked({});
               }}
