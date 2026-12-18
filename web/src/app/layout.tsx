@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Noto_Sans_KR } from 'next/font/google';
 import './globals.css';
+import SiteFooter from '@/components/layout/SiteFooter';
 import SiteNav from '@/components/layout/SiteNav';
 
 const notoSansKr = Noto_Sans_KR({
@@ -25,6 +26,7 @@ export default function RootLayout({
       <body className="min-h-screen bg-white text-[#111111] antialiased">
         <SiteNav />
         {children}
+        <SiteFooter />
       </body>
     </html>
   );
