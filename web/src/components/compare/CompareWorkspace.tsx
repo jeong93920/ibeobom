@@ -351,7 +351,7 @@ useEffect(() => {
         </p>
         <Link
           href="/"
-          className="mt-4 inline-flex rounded-lg bg-[#0F1217] px-4 py-2 text-sm font-medium text-white hover:bg-[#2D333C]"
+          className="mt-4 inline-flex h-10 items-center bg-[#0F1217] px-5 text-sm font-semibold text-white hover:bg-[#2D333C]"
         >
           로그인하러 가기
         </Link>
@@ -364,28 +364,17 @@ useEffect(() => {
   return (
     <div className="space-y-6">
       {/* 상단 헤더 */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-[#0F1217]">
-            나란히 비교 &amp; 코디 저장
-          </h1>
-          <p className="mt-1 text-sm text-[#5E6773]">
-            같은 옷의 M/L 사이즈를 비교하거나, 서로 다른 코디 2~3개를 나란히 놓고 저장하세요.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
+      <div className="flex justify-end gap-2">
           {slots.length < 3 && (
             <button
               type="button"
               onClick={handleAddSlot}
-              className="rounded-lg border border-[#0F1217] bg-white px-3 py-1.5 text-xs font-semibold text-[#0F1217] hover:bg-[#F3F5F8]"
+              className="inline-flex h-10 items-center border border-[#0F1217] bg-white px-4 text-sm font-semibold text-[#0F1217] hover:bg-[#F3F5F8]"
             >
               + 비교 슬롯 추가 ({slots.length}/3)
             </button>
           )}
-        </div>
-      </div>
+          </div>
 
       {/* 안내 / 에러 배너 */}
       {notice && (
@@ -419,7 +408,7 @@ useEffect(() => {
               className={`flex flex-col rounded-xl border bg-white p-4 transition ${
                 isActive
                   ? 'border-[#0F1217] ring-1 ring-[#0F1217]'
-                  : 'border-[#E2E6EB] hover:border-[#BDBDBD]'
+                  : 'border-[#E2E6EB] hover:border-[#BCC3CB]'
               }`}
             >
               {/* 슬롯 상단 바 */}
@@ -429,7 +418,7 @@ useEffect(() => {
                     {slot.label}
                   </span>
                   {isActive && (
-                    <span className="rounded-full bg-[#0F1217] px-2 py-0.5 text-[10px] font-medium text-white">
+                    <span className="bg-[#0F1217] px-2 py-0.5 text-[10px] font-medium text-white">
                       편집 중
                     </span>
                   )}
@@ -633,7 +622,7 @@ useEffect(() => {
                       setSavingSlotId(slot.id);
                       setLookNameInput(`${slot.label} 조합`);
                     }}
-                    className="w-full rounded-lg bg-[#0F1217] py-2 text-xs font-semibold text-white hover:bg-[#2D333C] disabled:bg-[#CCCCCC]"
+                    className="w-full rounded-lg bg-[#0F1217] py-2 text-xs font-semibold text-white hover:bg-[#2D333C] disabled:bg-[#CBD1D8]"
                   >
                     이 코디 저장하기
                   </button>
@@ -705,7 +694,7 @@ useEffect(() => {
                   className={`flex flex-col rounded-lg border p-2 text-left transition ${
                     worn
                       ? 'border-[#0F1217] bg-[#F7F9FB] ring-1 ring-[#0F1217]'
-                      : 'border-[#E2E6EB] bg-white hover:border-[#BDBDBD]'
+                      : 'border-[#E2E6EB] bg-white hover:border-[#BCC3CB]'
                   }`}
                 >
                   <div className="relative mb-2 aspect-square w-full overflow-hidden rounded bg-[#F3F5F8]">

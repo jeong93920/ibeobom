@@ -1,5 +1,6 @@
 'use client';
 
+import { PageHeader } from '@/components/ui/PageHeader';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { HEIGHT_RANGE, WEIGHT_RANGE, type BodyType } from '@ibeobom/fitting';
@@ -128,21 +129,21 @@ export default function BodyProfilePage() {
   };
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col px-4 pb-16 pt-6">
-      <header className="mb-6 flex items-start justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-[#111111]">내 마네킹 설정</h1>
-          <p className="mt-1 text-xs text-[#666666]">
-            성별, 키·몸무게, 체형을 정하면 실제 사람 몸 비율로 내 마네킹이 만들어지고 가슴·허리·허벅지 둘레까지 재 줘요.
-          </p>
-        </div>
-        <Link
-          href="/cart"
-          className="shrink-0 rounded-lg border border-[#E5E5E5] bg-white px-3 py-1.5 text-xs font-semibold text-[#111111] hover:bg-[#F5F5F5]"
-        >
-          장바구니
-        </Link>
-      </header>
+    <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col px-4 pb-16 pt-8 sm:px-8">
+      <PageHeader
+        label="My body"
+        word="Mannequin"
+        title="내 마네킹 설정"
+        description="성별, 키·몸무게, 체형을 정하면 실제 사람 몸 비율로 내 마네킹이 만들어지고 가슴·허리·허벅지 둘레까지 재 줘요."
+        actions={
+          <Link
+            href="/cart"
+            className="inline-flex h-10 items-center gap-1.5 border border-[#E2E6EB] px-4 text-sm font-medium text-[#0F1217] hover:bg-[#F3F5F8]"
+          >
+            장바구니
+          </Link>
+        }
+      />
 
       {status === 'loading' && (
         <StateView type="loading" title="체형 정보를 불러오는 중입니다" description="저장된 마네킹 설정을 확인하고 있습니다." />
@@ -156,7 +157,7 @@ export default function BodyProfilePage() {
           extra={
             <Link
               href="/"
-              className="inline-flex h-9 items-center justify-center rounded-lg bg-[#111111] px-4 text-xs font-semibold text-white hover:bg-[#2B2B2B]"
+              className="inline-flex h-9 items-center justify-center rounded-lg bg-[#0F1217] px-4 text-xs font-semibold text-white hover:bg-[#262C35]"
             >
               로그인하러 가기
             </Link>

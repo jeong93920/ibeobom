@@ -1,5 +1,6 @@
 'use client';
 
+import { PageHeader } from '@/components/ui/PageHeader';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AddClothes } from '@/components/closet/AddClothes';
@@ -108,14 +109,13 @@ export default function ClosetPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col px-4 pb-16 pt-8 sm:px-8">
-      <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-sm font-medium text-[#939BA6]">산 옷과 가진 옷</p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#0F1217] sm:text-4xl">
-            내 옷장 {status === 'ready' && <span className="text-[#B7BEC7]">{items.length}</span>}
-          </h1>
-        </div>
-        <div className="flex items-center gap-2">
+      <PageHeader
+        label="My wardrobe"
+        word="Closet"
+        title="내 옷장: 산 옷과 가진 옷"
+        count={status === 'ready' ? items.length : undefined}
+        actions={
+          <>
           <Link
             href="/cart"
             className="inline-flex h-10 items-center gap-1.5 border border-[#E2E6EB] px-4 text-sm font-medium text-[#0F1217] hover:bg-[#F3F5F8]"
@@ -134,8 +134,9 @@ export default function ClosetPage() {
               <Icon name="plus" size={16} /> 내 옷 사진 등록
             </button>
           )}
-        </div>
-      </header>
+          </>
+        }
+      />
 
       {status === 'loading' && (
         <StateView type="loading" title="옷장을 불러오는 중입니다" />

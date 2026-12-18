@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui/PageHeader';
 import { Suspense } from 'react';
 import { StateView } from '@/components/ui/StateView';
 import FittingRoom from './FittingRoom';
@@ -7,8 +8,7 @@ import FittingRoom from './FittingRoom';
 export default function FittingRoomPage(props: PageProps<'/fitting-room'>) {
   return (
     <main className="mx-auto min-h-[calc(100svh-var(--site-nav-height,0px))] w-full max-w-6xl px-4 pb-10 pt-8 sm:px-8">
-      <p className="text-sm font-medium text-[#939BA6]">내 체형 마네킹에 실측대로</p>
-      <h1 className="mb-6 mt-1 text-3xl font-bold tracking-tight text-[#0F1217] sm:text-4xl">피팅룸</h1>
+      <PageHeader label="Measured to fit" word="Fitting room" title="피팅룸: 내 체형 마네킹에 실측대로" />
       <Suspense fallback={<StateView type="loading" title="피팅룸을 준비하고 있어요" />}>
         <RoomContent {...props} />
       </Suspense>
