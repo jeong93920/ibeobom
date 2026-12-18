@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { deleteMyData, removeFolder } from '@/lib/me/delete-my-data';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { removeUserFolder } from '@/lib/fitting-render/store';
 import { createClient } from '@/lib/supabase/server';
 
 // 내 옷 사진은 이 비공개 버킷의 `{user_id}/파일이름`에 둔다.
@@ -36,6 +37,9 @@ export async function DELETE() {
           .eq('user_id', user.id)
           .eq('status', 'closet');
         if (error) throw error;
+      },
+      async removeFittingImages() {
+        await removeUserFolder(user.id);
       },
       async removePhotos() {
         // 폴더 이름은 로그인한 사용자의 id로만 정해서 남의 사진은 건드릴 수 없다.
