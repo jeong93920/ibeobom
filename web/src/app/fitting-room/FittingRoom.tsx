@@ -42,6 +42,18 @@ interface Room {
   closet: ClosetState;
 }
 
+// 장바구니 옷 하나를 서버 값으로 다시 만든다. 못 받으면 null
+async function reloadCartItem(id: string): Promise<RoomItem | null> {
+  try {
+    const res = await fetch('/api/cart', { cache: 'no-store' });
+    if (!res.ok) return null;
+    const entry = ((await res.json()) as { items: CartEntry[] }).items.find((e) => e.id === id);
+    return entry ? fromCart(entry) : null;
+  } catch {
+    return null;
+  }
+}
+
 async function loadRoom(): Promise<Room | 'unauthorized'> {
   const [cart, closet, profile] = await Promise.all(
     ['/api/cart', '/api/closet', '/api/body-profile'].map((url) => fetch(url, { cache: 'no-store' })),
@@ -213,7 +225,8 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
         body: JSON.stringify({ selected_size: size }),
       });
       if (!res.ok) throw new Error(await errorFrom(res, '사이즈를 바꾸지 못했어요.'));
-      updateItem(item.id, { savedSize: size });
+      // 사이즈를 바꾸면 서버가 다른 사이즈의 직접 넣은 실측을 더 안 쓰므로, 이 옷만 다시 불러와 화면을 맞춘다
+      updateItem(item.id, (await reloadCartItem(item.id)) ?? { savedSize: size, ownSize: null });
       setNotice(`장바구니 사이즈를 바꿨어요 (${size}).`);
     } catch (e) {
       setNotice(e instanceof Error ? e.message : '사이즈를 바꾸지 못했어요.');
@@ -239,8 +252,12 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
     // 사진을 고른 옷은 바로 입힌다
     setWornIds((prev) => (prev.includes(item.id) ? prev : toggleWorn(items, prev, item.id)));
 
-    const overrides = item.source === 'cart' ? photoOverrides(item, item.savedSize, src) : null;
-    if (!overrides) return;
+    if (item.source !== 'cart') return;
+    const overrides = photoOverrides(item, item.savedSize, src);
+    if (!overrides) {
+      setNotice('직접 넣은 실측이 다른 사이즈 것이라 고른 사진은 저장하지 않았어요. 다음에 열면 다시 골라야 해요.');
+      return;
+    }
     const res = await fetch(`/api/cart/${item.id}/overrides`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
