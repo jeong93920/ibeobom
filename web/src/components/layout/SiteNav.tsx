@@ -33,7 +33,7 @@ const QUICK_LINKS: { href: string; label: string; icon: IconName }[] = [
 function NavBar({ pathname }: { pathname: string | null }) {
   return (
     <header className="sticky top-0 z-40">
-      <div className="hidden h-8 items-center justify-between bg-[#111111] px-5 text-[11px] font-medium tracking-[0.08em] text-white md:flex">
+      <div className="hidden h-8 items-center justify-between bg-[#0F1217] px-5 text-[11px] font-medium tracking-[0.08em] text-white md:flex">
         <span>무신사 · 29CM 옷을 한곳에서 입어보기</span>
         <span className="flex items-center gap-3">
           <a href={EXTENSION_GUIDE} target="_blank" rel="noopener noreferrer" className="hover:opacity-70">
@@ -46,14 +46,14 @@ function NavBar({ pathname }: { pathname: string | null }) {
         </span>
       </div>
 
-      <div className="border-b border-black/5 bg-[#F4F4F2]">
+      <div className="border-b border-black/5 bg-[#F3F5F8]">
         <div className="flex h-12 items-center justify-between pl-4 pr-1 md:grid md:h-16 md:grid-cols-[1fr_auto_1fr] md:px-6">
-          <nav aria-label="주요 메뉴" className="hidden h-full md:block">
-            <MenuList pathname={pathname} className="h-full gap-5 lg:gap-6" />
-          </nav>
-          <Link href="/" aria-label="입어봄 첫 화면" className="text-[22px] text-[#111111] md:text-[26px]">
+          <Link href="/" aria-label="입어봄 첫 화면" className="w-fit text-[22px] text-[#0F1217] md:text-[26px]">
             <Logo variant="ruler" />
           </Link>
+          <nav aria-label="주요 메뉴" className="hidden h-full md:block">
+            <MenuList pathname={pathname} className="h-full gap-5 lg:gap-7" />
+          </nav>
           <QuickLinks pathname={pathname} />
         </div>
         <nav aria-label="주요 메뉴" className="border-t border-black/5 md:hidden">
@@ -76,7 +76,7 @@ function MenuList({ pathname, className }: { pathname: string | null; className:
               aria-current={active ? 'page' : undefined}
               className={[
                 'inline-flex h-full items-center border-b-2 pt-0.5 text-[12px] font-semibold tracking-[0.04em]',
-                active ? 'border-[#111111] text-[#111111]' : 'border-transparent text-[#555555] hover:text-[#111111]',
+                active ? 'border-[#0F1217] text-[#0F1217]' : 'border-transparent text-[#4F5864] hover:text-[#0F1217]',
               ].join(' ')}
             >
               {item.label}
@@ -101,7 +101,7 @@ function QuickLinks({ pathname }: { pathname: string | null }) {
             title={link.label}
             className={[
               'inline-flex h-10 min-w-10 items-center justify-center gap-1.5 text-[12px] font-semibold tracking-[0.04em] md:h-auto md:min-w-0',
-              active ? 'text-[#111111] underline underline-offset-4' : 'text-[#111111] hover:opacity-60',
+              active ? 'text-[#0F1217] underline underline-offset-4' : 'text-[#0F1217] hover:opacity-60',
             ].join(' ')}
           >
             <Icon name={link.icon} size={17} />
