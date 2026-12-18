@@ -1,7 +1,7 @@
 // 2026-12-13에 무신사·29CM 상품 화면에서 본 모양 그대로 만든 테스트
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { basicsFromLd, buildSizeTable, findProductLd, isSameProduct, parseCm, sizesOrTable } from './page-read.ts';
+import { basicsFromLd, buildSizeTable, findProductLd, isSameProduct, parseCm, sizeOfCombined, sizesOrTable } from './page-read.ts';
 import { cm29Options, cm29OptionsFromApi } from './cm29.ts';
 
 test('숫자 읽기', () => {
@@ -165,6 +165,19 @@ test('29CM 옵션 응답: 사이즈 다음에 다른 것을 고르는 상품', (
     },
   };
   assert.deepEqual(cm29OptionsFromApi(json), ['36(S)', '38(M)']);
+});
+
+test('29CM 옵션: 컬러와 사이즈가 한 옵션으로 묶인 상품 (COLOR:SIZE)', () => {
+  const script =
+    'self.__next_f.push([1,"6d:{\\"optionItemName\\":\\"COLOR:SIZE\\",\\"optionItemValue\\":\\"블랙:M\\"}\\n' +
+    '6e:{\\"optionItemName\\":\\"COLOR:SIZE\\",\\"optionItemValue\\":\\"브라운:M\\"}\\n' +
+    '6f:{\\"optionItemName\\":\\"COLOR:SIZE\\",\\"optionItemValue\\":\\"블랙:XXL\\"}"])';
+  assert.deepEqual(cm29Options([script]), ['M', 'XXL']);
+  const json = { data: { layout: ['COLOR:SIZE'], list: [option('블랙:M'), option('블랙:L'), option('브라운:M')] } };
+  assert.deepEqual(cm29OptionsFromApi(json), ['M', 'L']);
+  assert.equal(sizeOfCombined('SIZE:COLOR', '95:블랙'), '95');
+  assert.equal(sizeOfCombined('COLOR:SIZE', '블랙'), null);
+  assert.equal(sizeOfCombined('사이즈', 'M'), null);
 });
 
 test('29CM 옵션 응답: 사이즈 단계가 없거나 모양이 다르면 빈 목록', () => {

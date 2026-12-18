@@ -1,7 +1,7 @@
 // 29CM 상품 페이지 읽기 (#8)
 // 29CM은 robots.txt가 상품 페이지 수집을 허용해서(#3) 링크만 받아도 서버가 페이지를 받아 읽는다.
 // 화면 스크립트 글자에서 읽는 부분은 확장 프로그램(extension/src/shops/cm29.ts)과 같이 쓴다.
-import { basicsFromLd, findProductLd, isSameProduct, uniqueOptions } from './page-read.ts';
+import { basicsFromLd, findProductLd, isSameProduct, sizeOfCombined, uniqueOptions } from './page-read.ts';
 import { ImportError, type PagePayload, type ProductRef } from './types.ts';
 
 export type FetchLike = (input: URL, init: RequestInit) => Promise<Response>;
@@ -17,9 +17,12 @@ export function cm29Options(scriptTexts: string[]): string[] {
   const groups = new Map<string, string[]>();
   for (const text of scriptTexts) {
     for (const m of text.matchAll(re)) {
-      const list = groups.get(m[1]) ?? [];
-      list.push(m[2]);
-      groups.set(m[1], list);
+      // "COLOR:SIZE" / "블랙:M"이면 사이즈 값만 사이즈 묶음에 넣는다
+      const size = sizeOfCombined(m[1], m[2]);
+      const key = size === null ? m[1] : '사이즈';
+      const list = groups.get(key) ?? [];
+      list.push(size ?? m[2]);
+      groups.set(key, list);
     }
   }
   const keys = [...groups.keys()];
@@ -59,7 +62,7 @@ export function cm29OptionsFromApi(json: unknown): string[] {
     }
   };
   walk(data?.list, 0);
-  return uniqueOptions(titles);
+  return uniqueOptions(titles.map((t) => sizeOfCombined(layout[depth], t) ?? t));
 }
 
 // HTML에서 JSON-LD 스크립트 내용만 꺼낸다
