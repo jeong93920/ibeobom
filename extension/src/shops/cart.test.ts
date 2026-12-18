@@ -10,6 +10,11 @@ test('옵션 글자: 29CM은 [사이즈] 값만', () => {
   assert.deepEqual(optionCandidates('[컬러]블랙 [기장]롱'), ['블랙', '롱']);
 });
 
+test('옵션 글자: 29CM 컬러와 사이즈가 묶인 옵션', () => {
+  assert.deepEqual(optionCandidates('[COLOR:SIZE]블랙:M'), ['M']);
+  assert.equal(pickSize(optionCandidates('블랙:XL'), ['M', 'L', 'XL']), 'XL');
+});
+
 test('옵션 글자: 무신사는 / 로 나누고 수량은 뺀다', () => {
   assert.deepEqual(optionCandidates('M'), ['M']);
   assert.deepEqual(optionCandidates('M / 1개'), ['M']);

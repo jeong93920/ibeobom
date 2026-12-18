@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findSameCartItem, keepExistingProduct } from './import-merge.ts';
+import { findSameCartItem, findSizelessCartItem, keepExistingProduct } from './import-merge.ts';
 
 const ready = { info_status: 'ready' as const };
 const pending = { info_status: 'pending' as const };
@@ -40,6 +40,15 @@ test('같은 사이즈 항목을 찾는다 (대소문자 무시)', () => {
 test('사이즈 없이 담으면 같은 상품의 가장 최근 항목을 돌려준다', () => {
   assert.equal(findSameCartItem(rows, '')?.id, 'b');
   assert.equal(findSameCartItem([], ''), null);
+});
+
+test('사이즈를 골라 다시 담으면 사이즈 없이 담긴 항목을 채운다', () => {
+  const blank = { id: 'c', selected_size: ' ', created_at: '2026-12-13T09:00:00Z' };
+  assert.equal(findSameCartItem([...rows, blank], 'L'), null);
+  assert.equal(findSizelessCartItem([...rows, blank], 'L')?.id, 'c');
+  // 사이즈 빈 항목이 없거나 이번에도 사이즈가 없으면 채울 것이 없다
+  assert.equal(findSizelessCartItem(rows, 'L'), null);
+  assert.equal(findSizelessCartItem([...rows, blank], ''), null);
 });
 
 test('사이즈 없는 항목이 이미 있으면 그것을 고른다', () => {

@@ -42,3 +42,16 @@ export function findSameCartItem<T extends CartRow>(rows: T[], selectedSize: str
   if (selectedSize.trim() !== '') return null;
   return [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null;
 }
+
+/**
+ * 사이즈를 골라 담았는데 같은 상품이 사이즈 없이 담겨 있으면, 새로 넣지 않고 그 항목의 사이즈를 채운다.
+ * 사이즈를 못 읽어 빈 채로 담긴 뒤 다시 담으면 같은 옷이 두 줄이 되던 문제 (12/18 29CM 리허설)
+ */
+export function findSizelessCartItem<T extends CartRow>(rows: T[], selectedSize: string): T | null {
+  if (selectedSize.trim() === '') return null;
+  return (
+    [...rows]
+      .filter((r) => (r.selected_size ?? '').trim() === '')
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null
+  );
+}

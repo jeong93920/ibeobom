@@ -1,7 +1,7 @@
 // 29CM 상품 페이지 읽기 (#8)
 // 29CM은 robots.txt가 상품 페이지 수집을 허용해서(#3) 링크만 받아도 서버가 페이지를 받아 읽는다.
 // 화면 스크립트 글자에서 읽는 부분은 확장 프로그램(extension/src/shops/cm29.ts)과 같이 쓴다.
-import { basicsFromLd, findProductLd, isSameProduct, uniqueOptions } from './page-read.ts';
+import { basicsFromLd, findProductLd, isSameProduct, sizeOfCombined, uniqueOptions } from './page-read.ts';
 import { ImportError, type PagePayload, type ProductRef } from './types.ts';
 
 export type FetchLike = (input: URL, init: RequestInit) => Promise<Response>;
@@ -17,14 +17,52 @@ export function cm29Options(scriptTexts: string[]): string[] {
   const groups = new Map<string, string[]>();
   for (const text of scriptTexts) {
     for (const m of text.matchAll(re)) {
-      const list = groups.get(m[1]) ?? [];
-      list.push(m[2]);
-      groups.set(m[1], list);
+      // "COLOR:SIZE" / "블랙:M"이면 사이즈 값만 사이즈 묶음에 넣는다
+      const size = sizeOfCombined(m[1], m[2]);
+      const key = size === null ? m[1] : '사이즈';
+      const list = groups.get(key) ?? [];
+      list.push(size ?? m[2]);
+      groups.set(key, list);
     }
   }
   const keys = [...groups.keys()];
   const sizeKey = keys.find((k) => /사이즈|size/i.test(k)) ?? (keys.length === 1 ? keys[0] : undefined);
   return sizeKey ? uniqueOptions(groups.get(sizeKey)!) : [];
+}
+
+// 12/18 확인: 29CM이 옵션을 페이지 안에 넣지 않고 화면이 뜬 뒤 아래 주소에서 따로 불러온다.
+// 확장 프로그램이 29CM 화면에서 이 주소를 읽는다 (화면이 부르는 것과 같은 요청).
+export function cm29OptionsUrl(productId: string): string {
+  return `https://bff-api.29cm.co.kr/api/v6/product-detail/${encodeURIComponent(productId)}/options`;
+}
+
+interface Cm29OptionNode {
+  title?: unknown;
+  list?: unknown;
+}
+
+// 응답 모양: { data: { layout: ["컬러", "사이즈"], list: [{ title: "블랙", list: [{ title: "M" }, …] }, …] } }
+// layout 순서대로 한 단계씩 안으로 들어간다. 사이즈 단계의 title을 모은다.
+export function cm29OptionsFromApi(json: unknown): string[] {
+  const data = (json as { data?: { layout?: unknown; list?: unknown } } | null)?.data;
+  const layout = Array.isArray(data?.layout) ? data.layout.map(String) : [];
+  let depth = layout.findIndex((name) => /사이즈|size/i.test(name));
+  if (depth < 0 && layout.length === 1) depth = 0;
+  if (depth < 0) return [];
+
+  const titles: string[] = [];
+  const walk = (list: unknown, level: number) => {
+    if (!Array.isArray(list)) return;
+    for (const node of list as Cm29OptionNode[]) {
+      if (level === depth) {
+        if (typeof node?.title === 'string') titles.push(node.title);
+      } else {
+        walk(node?.list, level + 1);
+      }
+    }
+  };
+  walk(data?.list, 0);
+  return uniqueOptions(titles.map((t) => sizeOfCombined(layout[depth], t) ?? t));
 }
 
 // HTML에서 JSON-LD 스크립트 내용만 꺼낸다
