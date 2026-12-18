@@ -36,19 +36,20 @@ export default function AiFitting() {
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [tab, setTab] = useState<Tab>('all');
   // 마네킹 설정에 저장한 키·몸무게. 있으면 가장 가까운 마네킹으로 시작한다
-  const [saved, setSaved] = useState<{ height: number; weight: number } | null>(null);
+  const [saved, setSaved] = useState<{ height: number; weight: number; sex?: 'm' | 'f' } | null>(null);
   const touched = useRef(false);
 
   useEffect(() => {
     let alive = true;
     fetch('/api/body-profile', { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
-      .then((json: { profile: { height: number; weight: number } | null } | null) => {
+      .then((json: { profile: { height: number; weight: number; detail_measurements?: { mannequin?: { sex?: 'm' | 'f' } } | null } | null } | null) => {
         const p = json?.profile;
         if (!alive || !p) return;
-        setSaved({ height: Number(p.height), weight: Number(p.weight) });
+        const sex = p.detail_measurements?.mannequin?.sex;
+        setSaved({ height: Number(p.height), weight: Number(p.weight), sex });
         // 그사이 사용자가 직접 마네킹을 골랐으면 바꾸지 않는다
-        if (!touched.current) setBodyId(nearestBody(BODIES, Number(p.height), Number(p.weight)).id);
+        if (!touched.current) setBodyId(nearestBody(BODIES, Number(p.height), Number(p.weight), sex).id);
       })
       .catch(() => {}); // 로그인 안 했거나 실패하면 기본 마네킹 그대로
     return () => {
@@ -101,7 +102,7 @@ export default function AiFitting() {
         {saved ? (
           <p className="mb-2 text-xs text-[#666666]">
             내 마네킹({saved.height}cm · {saved.weight}kg)에 가장 가까운 건{' '}
-            <span className="font-semibold text-[#111111]">{nearestBody(BODIES, saved.height, saved.weight).label}</span>이에요.
+            <span className="font-semibold text-[#111111]">{nearestBody(BODIES, saved.height, saved.weight, saved.sex).label}</span>이에요.
           </p>
         ) : (
           <p className="mb-2 text-xs text-[#666666]">

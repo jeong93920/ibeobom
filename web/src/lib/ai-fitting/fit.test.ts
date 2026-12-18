@@ -62,4 +62,7 @@ test('저장한 키·몸무게에 가장 가까운 마네킹', () => {
   assert.equal(nearestBody(bodies, 170, 65).id, 'm175-70');
   assert.equal(nearestBody(bodies, 178, 88).id, 'm182-95');
   assert.equal(nearestBody(bodies, 200, 130).id, 'm182-95');
+  // 성별을 알면 같은 성별 중에서
+  assert.equal(nearestBody(bodies, 170, 65, 'f').id, 'f160-52');
+  assert.equal(nearestBody(bodies, 160, 52, 'm').id, 'm175-70');
 });
