@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
+import { afterLoginCookie } from '@/lib/auth/after-login';
 import { createClient } from '@/lib/supabase/client';
 
 export default function HomePage() {
@@ -13,6 +14,9 @@ export default function HomePage() {
   }, [supabase]);
 
   const handleGoogleLogin = async () => {
+    // /?next=... 로 왔으면 로그인한 뒤 그 화면으로 돌아간다 (/auth/callback)
+    const next = new URLSearchParams(window.location.search).get('next');
+    document.cookie = afterLoginCookie(next, window.location.protocol === 'https:');
     await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
@@ -27,7 +31,7 @@ export default function HomePage() {
   };
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-6">
+    <main className="flex min-h-[calc(100svh-var(--site-nav-height))] flex-col items-center justify-center gap-4 p-6">
       <h1 className="text-2xl font-bold">입어봄</h1>
       {user ? (
         <div className="flex flex-col items-center gap-3">

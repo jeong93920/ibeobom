@@ -81,7 +81,7 @@ export default function PasteForm({ initialText }: { initialText: string }) {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-lg flex-col gap-5 p-6">
+    <main className="mx-auto flex min-h-[calc(100svh-var(--site-nav-height))] w-full max-w-lg flex-col gap-5 p-6">
       <header className="flex flex-col gap-1">
         <div className="flex items-center justify-between">
           <h1 className="text-xl font-bold">링크로 옷 담기</h1>
@@ -92,6 +92,13 @@ export default function PasteForm({ initialText }: { initialText: string }) {
         <p className="text-sm text-gray-500">
           무신사·29CM 앱에서 상품을 열고 <b>공유하기 → 링크 복사</b>를 한 뒤 붙여넣어 주세요.
         </p>
+        <details className="text-sm text-gray-500">
+          <summary className="cursor-pointer">안드로이드에서 공유하기로 바로 담기</summary>
+          <p className="mt-1">
+            크롬에서 이 사이트를 열고 <b>메뉴(⋮) → 홈 화면에 추가 → 설치</b>를 하면, 쇼핑몰 앱에서 공유할 때
+            &quot;입어봄&quot;이 나와요. 아이폰은 링크를 복사해서 붙여넣어 주세요.
+          </p>
+        </details>
       </header>
 
       <form onSubmit={submit} className="flex flex-col gap-3">
