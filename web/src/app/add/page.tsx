@@ -1,6 +1,8 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { connection } from 'next/server';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { StateView } from '@/components/ui/StateView';
 import { createClient } from '@/lib/supabase/server';
 import { addPathFor, sharedText } from '../../../../server/parser/paste.ts';
 import PasteForm from './PasteForm';
@@ -14,7 +16,7 @@ function first(v: string | string[] | undefined): string | undefined {
 // 주소 값은 PWA 공유하기(share_target)가 채워서 연다. 입력칸에 미리 넣기만 하고 담기는 사용자가 누른다.
 export default function AddPage(props: PageProps<'/add'>) {
   return (
-    <Suspense fallback={<p className="p-6 text-sm text-gray-500">불러오는 중…</p>}>
+    <Suspense fallback={<p className="p-6 text-sm text-slate-500">불러오는 중…</p>}>
       <AddContent {...props} />
     </Suspense>
   );
@@ -32,14 +34,21 @@ async function AddContent({ searchParams }: PageProps<'/add'>) {
   } = await supabase.auth.getUser();
   if (!user) {
     return (
-      <main className="mx-auto flex min-h-[calc(100svh-var(--site-nav-height))] max-w-lg flex-col items-center justify-center gap-3 p-6 text-center">
-        <h1 className="text-lg font-semibold">로그인이 필요해요</h1>
-        <p className="text-sm text-gray-500">
-          {initialText ? '로그인하면 공유한 링크로 바로 돌아와요.' : '로그인하면 링크로 옷을 담을 수 있어요.'}
-        </p>
-        <Link href={`/?next=${encodeURIComponent(addPathFor(initialText))}`} className="text-sm text-gray-500 underline">
-          로그인하러 가기
-        </Link>
+      <main className="mx-auto w-full max-w-lg px-6 pb-10 pt-8">
+        <PageHeader label="Paste a link" word="Add" title="링크로 옷 담기" />
+        <StateView
+          type="empty"
+          title="로그인이 필요해요"
+          description={initialText ? '로그인하면 공유한 링크로 바로 돌아와요.' : '로그인하면 링크로 옷을 담을 수 있어요.'}
+          extra={
+            <Link
+              href={`/?next=${encodeURIComponent(addPathFor(initialText))}`}
+              className="inline-flex h-10 items-center bg-[#0F1217] px-5 text-sm font-semibold text-white hover:bg-[#2D333C]"
+            >
+              로그인하러 가기
+            </Link>
+          }
+        />
       </main>
     );
   }

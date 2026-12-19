@@ -37,15 +37,15 @@ export function DeleteMyData({ onDeleted }: { onDeleted: () => void }) {
   return (
     <section
       aria-labelledby="delete-my-data-title"
-      className="mt-8 rounded-xl border border-[#E5E5E5] bg-white p-4 sm:p-5"
+      className="mt-8 rounded-xl border border-[#E2E6EB] bg-white p-4 sm:p-5"
     >
       <h2
         id="delete-my-data-title"
-        className="text-sm font-semibold text-[#111111]"
+        className="text-sm font-semibold text-[#0F1217]"
       >
         내 정보 삭제
       </h2>
-      <p className="mt-1 text-xs text-[#666666]">
+      <p className="mt-1 text-xs text-[#5E6773]">
         체형 정보, 기준 옷 치수, 내 옷장과 옷 사진, 저장한 코디와 공유 링크를 한 번에
         지웁니다. 계정과 장바구니는 그대로 남습니다.
       </p>

@@ -23,8 +23,8 @@ function choiceClass(active: boolean) {
   return [
     'h-9 rounded-lg border px-3 text-xs font-semibold transition-colors disabled:opacity-50',
     active
-      ? 'border-[#111111] bg-[#111111] text-white'
-      : 'border-[#E5E5E5] bg-white text-[#111111] hover:bg-[#F5F5F5]',
+      ? 'border-[#0F1217] bg-[#0F1217] text-white'
+      : 'border-[#E2E6EB] bg-white text-[#0F1217] hover:bg-[#F3F5F8]',
   ].join(' ');
 }
 
@@ -123,18 +123,18 @@ export function AddClothes({
   return (
     <form
       onSubmit={handleSubmit}
-      className="mb-6 flex flex-col gap-5 rounded-xl border border-[#E5E5E5] bg-white p-4 sm:p-5"
+      className="mb-6 flex flex-col gap-5 rounded-xl border border-[#E2E6EB] bg-white p-4 sm:p-5"
     >
       <div>
-        <h2 className="text-sm font-semibold text-[#111111]">내 옷 사진 등록</h2>
-        <p className="mt-1 text-xs text-[#666666]">
+        <h2 className="text-sm font-semibold text-[#0F1217]">내 옷 사진 등록</h2>
+        <p className="mt-1 text-xs text-[#5E6773]">
           옷과 색이 다른 단색 바닥이나 벽에 펼쳐 놓고, 옷 전체가 나오게 찍으면 배경이
           잘 지워집니다. 사진은 나만 볼 수 있습니다.
         </p>
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="closet-photo" className="text-xs font-semibold text-[#111111]">
+        <label htmlFor="closet-photo" className="text-xs font-semibold text-[#0F1217]">
           옷 사진 <span className="text-[#DC2626]">*</span>
         </label>
         <input
@@ -143,13 +143,13 @@ export function AddClothes({
           accept="image/*"
           disabled={busy !== null}
           onChange={(e) => handleFile(e.target.files?.[0])}
-          className="w-full text-xs text-[#666666] file:mr-3 file:h-9 file:rounded-lg file:border file:border-solid file:border-[#E5E5E5] file:bg-white file:px-3 file:text-xs file:font-semibold file:text-[#111111]"
+          className="w-full text-xs text-[#5E6773] file:mr-3 file:h-9 file:rounded-lg file:border file:border-solid file:border-[#E2E6EB] file:bg-white file:px-3 file:text-xs file:font-semibold file:text-[#0F1217]"
         />
       </div>
 
       {photo && (
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-xs font-semibold text-[#111111]">
+          <legend className="mb-2 text-xs font-semibold text-[#0F1217]">
             배경 지우기
           </legend>
           <div className="flex flex-wrap gap-2">
@@ -166,14 +166,14 @@ export function AddClothes({
               </button>
             ))}
           </div>
-          <p className="text-xs text-[#666666]">
+          <p className="text-xs text-[#5E6773]">
             옷까지 지워지면 약하게, 배경이 남으면 강하게 바꿔 보세요.
           </p>
         </fieldset>
       )}
 
       {cutout && (
-        <div className="flex justify-center rounded-lg border border-[#E5E5E5] bg-[repeating-conic-gradient(#E5E5E5_0%_25%,#FFFFFF_0%_50%)] bg-[length:16px_16px] p-3">
+        <div className="flex justify-center rounded-lg border border-[#E2E6EB] bg-[repeating-conic-gradient(#E5E5E5_0%_25%,#FFFFFF_0%_50%)] bg-[length:16px_16px] p-3">
           {/* 브라우저 안에서 만든 blob 주소라 next/image를 쓸 수 없다 */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -185,7 +185,7 @@ export function AddClothes({
       )}
 
       <fieldset>
-        <legend className="mb-2 text-xs font-semibold text-[#111111]">
+        <legend className="mb-2 text-xs font-semibold text-[#0F1217]">
           옷 종류 <span className="text-[#DC2626]">*</span>
         </legend>
         <div className="flex gap-2">
@@ -205,17 +205,17 @@ export function AddClothes({
 
       {category && (
         <fieldset>
-          <legend className="text-xs font-semibold text-[#111111]">
+          <legend className="text-xs font-semibold text-[#0F1217]">
             실측 (cm, 선택)
           </legend>
-          <p className="mb-3 mt-1 text-xs text-[#666666]">
+          <p className="mb-3 mt-1 text-xs text-[#5E6773]">
             비워 두면 옷 종류별 기본 크기로 입혀집니다. 단면은 옷을 펼쳐 놓고 잰
             너비입니다.
           </p>
           <div className="grid grid-cols-2 gap-3">
             {MEASUREMENT_FIELDS[category].map(({ key, label }) => (
               <div key={key} className="flex flex-col gap-1.5">
-                <label htmlFor={`closet-${key}`} className="text-xs text-[#111111]">
+                <label htmlFor={`closet-${key}`} className="text-xs text-[#0F1217]">
                   {label}
                 </label>
                 <input
@@ -229,7 +229,7 @@ export function AddClothes({
                   onChange={(e) =>
                     setValues((prev) => ({ ...prev, [key]: e.target.value }))
                   }
-                  className="h-10 rounded-lg border border-[#E5E5E5] bg-white px-3 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
+                  className="h-10 rounded-lg border border-[#E2E6EB] bg-white px-3 text-sm text-[#0F1217] focus:border-[#0F1217] focus:outline-none"
                 />
               </div>
             ))}

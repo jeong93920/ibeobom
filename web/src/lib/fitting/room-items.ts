@@ -12,6 +12,8 @@ export interface RoomItem {
   source: 'cart' | 'closet';
   name: string;
   brand: string;
+  /** 장바구니 옷의 가격(원). 내 옷장 옷이거나 모르면 null */
+  price: number | null;
   /** 옷 종류를 모르면 null. 정보를 채워야 입힐 수 있다 */
   category: GarmentCategory | null;
   images: string[];
@@ -35,6 +37,7 @@ export interface CartEntry {
   product: {
     name: string;
     brand: string;
+    price?: number | null;
     category: string;
     images: string[];
     size_table: RawSizeTable | null;
@@ -103,6 +106,7 @@ export function fromCart(entry: CartEntry): RoomItem {
     source: 'cart',
     name: e.name,
     brand: e.brand,
+    price: product.price == null ? null : Number(product.price) || 0,
     category,
     images: product.images,
     pickedImage: picked && product.images.includes(picked) ? picked : null,
@@ -128,6 +132,7 @@ export function fromCloset(entry: ClosetEntry): RoomItem {
     source: 'closet',
     name: entry.name,
     brand: entry.brand ?? '',
+    price: null,
     category,
     images: entry.image_url ? [entry.image_url] : [],
     pickedImage: null,
