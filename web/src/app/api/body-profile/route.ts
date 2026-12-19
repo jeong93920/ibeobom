@@ -4,9 +4,40 @@ import { HEIGHT_RANGE, WEIGHT_RANGE } from '@ibeobom/fitting';
 
 type BodyType = 'slim' | 'normal' | 'chubby';
 
+// 마네킹 만들기 화면(SMPL)에서 정한 값. 성별, 세부 체형 슬라이더 칸(-10~10), 고른 체형 이름, 재 본 치수(cm)
+interface MannequinDetail {
+  sex: 'm' | 'f';
+  u: Record<string, number>;
+  type: string | null;
+  measures: Record<string, number>;
+}
+
 interface DetailMeasurements {
   shoulder_cm?: number;
   waist_cm?: number;
+  mannequin?: MannequinDetail;
+}
+
+function numberMap(raw: unknown, min: number, max: number): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>).slice(0, 30)) {
+    const n = toFiniteNumber(v);
+    if (/^[a-zA-Z]{1,20}$/.test(k) && n !== null && n >= min && n <= max) out[k] = n;
+  }
+  return out;
+}
+
+function normalizeMannequin(raw: unknown): MannequinDetail | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  if (obj.sex !== 'm' && obj.sex !== 'f') return null;
+  return {
+    sex: obj.sex,
+    u: numberMap(obj.u, -10, 10),
+    type: typeof obj.type === 'string' ? obj.type.slice(0, 20) : null,
+    measures: numberMap(obj.measures, 0, 300),
+  };
 }
 
 interface BodyProfileRow {
@@ -54,6 +85,8 @@ function normalizeDetailMeasurements(
   const result: DetailMeasurements = {};
   if (shoulder !== null) result.shoulder_cm = shoulder;
   if (waist !== null) result.waist_cm = waist;
+  const mannequin = normalizeMannequin(obj.mannequin);
+  if (mannequin) result.mannequin = mannequin;
 
   return Object.keys(result).length > 0 ? result : null;
 }
@@ -67,6 +100,8 @@ function formatProfile(row: BodyProfileRow) {
       ? row.body_type
       : 'normal') as BodyType,
     detail_measurements: normalizeDetailMeasurements(row.detail_measurements),
+    // 피팅룸에 쓸 마네킹으로 확정했는지 (POST /api/fitting/mannequin이 정한다. 체형을 다시 저장하면 풀린다)
+    fitting_confirmed: typeof row.detail_measurements?.fitting_version === 'string',
     updated_at: row.updated_at,
   };
 }
