@@ -246,13 +246,15 @@ export default function MyFitting() {
       if (e.origin !== window.location.origin || e.source !== gen.current?.contentWindow || !e.data) return;
       const d = e.data as Record<string, unknown>;
       if (d.type === 'ibeobom-ready' && fitRef.current) {
-        gen.current?.contentWindow?.postMessage({ type: 'ibeobom-load', body: fitRef.current.body }, window.location.origin);
-        // 저장한 몸이 다 그려질 때까지 조금 기다린다
-        setTimeout(() => {
-          genReadyRef.current = true;
-          setGenReady(true);
-          void pump();
-        }, 1500);
+        // 저장한 몸을 다 그렸다는 답을 받은 뒤에만 옷 자리와 추천 사이즈를 계산한다
+        // (전에는 1.5초만 기다려서, 느릴 때 기본 몸으로 계산해 추천 사이즈가 달라졌다)
+        ask('ibeobom-load', { body: fitRef.current.body })
+          .then(() => {
+            genReadyRef.current = true;
+            setGenReady(true);
+            void pump();
+          })
+          .catch(() => setPhase('error'));
       }
       if (typeof d.id === 'string' && typeof d.type === 'string' && d.type.endsWith('-done')) {
         const w = waiters.current.get(d.id);
@@ -262,7 +264,7 @@ export default function MyFitting() {
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [pump]);
+  }, [ask, pump]);
 
   // 마네킹 화면이 준비되면 옷마다 추천 사이즈와 사이즈별 핏을 계산해 둔다 (AI는 부르지 않는다)
   useEffect(() => {
