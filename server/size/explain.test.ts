@@ -25,7 +25,7 @@ const result = compareSizes(
 );
 
 const sentences = [
-  'M 사이즈가 비교 가능한 실측 항목을 기준으로 가장 가까워요.',
+  'M 사이즈가 비교 가능한 실측 항목을 기준으로 가장 가까워요. 실제로 잘 맞는다는 뜻은 아니니 실측 차이를 확인해 주세요.',
   '총장은 기준 옷보다 3cm 길어요.',
   '어깨너비는 기준 옷보다 2cm 좁아요.',
   '가슴단면은 기준 옷과 같아요.',
@@ -158,4 +158,36 @@ test('Claude API 정상 응답 및 오류 대응', async (t) => {
   const failure = await explainSizeComparison(result, errorFetch);
 
   assert.equal(failure.source, 'fallback');
+});
+
+test('실측 차이가 큰 경우에도 실제 착용 적합성을 보장하지 않는다', () => {
+  const result = compareSizes(
+    {
+      category: 'top',
+      unit: 'cm',
+      sizes: {
+        M: { length: 90, chest: 75 },
+        L: { length: 95, chest: 80 },
+      },
+    },
+    {
+      category: 'top',
+      measurements: { length: 70, chest: 56 },
+    },
+  );
+
+  const explanation = buildFallbackExplanation(result);
+
+  assert.equal(result.recommendedSize, 'M');
+  assert.ok(explanation.includes('실제로 잘 맞는다는 뜻은 아니니'));
+});
+
+test('AI가 추천 결과의 주의 문구를 삭제하면 거부한다', () => {
+  assert.equal(
+    validateExplanation(
+      JSON.stringify(['M 사이즈가 비교 가능한 실측 항목을 기준으로 가장 가까워요.', sentences[1]]),
+      sentences,
+    ),
+    null,
+  );
 });

@@ -86,6 +86,10 @@ export function compareSizes(
       entries.every(([, measurements]) => isValidMeasurement(measurements[key])),
   );
 
+  // 핵심 너비 정보가 없으면 실측 비교만 제공하고 추천은 보류한다.
+  const requiredField = expectedCategory === 'bottom' ? 'waist' : 'chest';
+  const canRecommend = comparedFields.includes(requiredField);
+
   const comparisons: SizeComparison[] = entries.map(([size, measurements]) => {
     const differences: MeasurementDifference[] = [];
 
@@ -107,14 +111,13 @@ export function compareSizes(
     }
 
     // 추천 점수는 모든 후보의 동일한 실측 항목으로 계산
-    const score =
-      comparedFields.length > 0
-        ? comparedFields.reduce((sum, key) => {
-            const difference = differences.find((item) => item.key === key);
+    const score = canRecommend
+      ? comparedFields.reduce((sum, key) => {
+          const difference = differences.find((item) => item.key === key);
 
-            return sum + Math.abs(difference!.differenceCm);
-          }, 0) / comparedFields.length
-        : null;
+          return sum + Math.abs(difference!.differenceCm);
+        }, 0) / comparedFields.length
+      : null;
 
     return {
       size,

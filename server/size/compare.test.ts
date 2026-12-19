@@ -98,14 +98,14 @@ test('모든 후보 사이즈의 공통 항목으로 추천 점수를 계산한�
       category: 'top',
       unit: 'cm',
       sizes: {
-        M: { length: 71, chest: 65 },
-        L: { length: 73 },
+        M: { length: 71, chest: 57, shoulder: 49 },
+        L: { length: 73, chest: 59 },
       },
     },
     reference,
   );
 
-  assert.deepEqual(result.comparedFields, ['length']);
+  assert.deepEqual(result.comparedFields, ['length', 'chest']);
   assert.equal(result.comparisons[0].score, 1);
   assert.equal(result.comparisons[1].score, 3);
 });
@@ -116,8 +116,8 @@ test('동점인 경우 공동 추천 사이즈를 반환한다', () => {
       category: 'top',
       unit: 'cm',
       sizes: {
-        M: { length: 69 },
-        L: { length: 71 },
+        M: { length: 69, chest: 56 },
+        L: { length: 71, chest: 56 },
       },
     },
     reference,
@@ -362,4 +362,78 @@ test('29CM SUMMER LONG SLEEVE 실제 실측값 비교', () => {
     result.comparisons[0].differences.map((d) => d.differenceCm),
     [-2, 0.5, 0, -2],
   );
+});
+
+test('상의 상품에 가슴단면이 없으면 추천하지 않는다', () => {
+  const result = compareSizes(
+    {
+      category: 'top',
+      unit: 'cm',
+      sizes: { M: { length: 71 } },
+    },
+    reference,
+  );
+
+  assert.equal(result.recommendedSize, null);
+  assert.deepEqual(result.recommendedSizes, []);
+  assert.equal(result.comparisons[0].score, null);
+  assert.equal(result.comparisons[0].differences.length, 1);
+});
+
+test('기준 옷에 가슴단면이 없으면 추천하지 않는다', () => {
+  const result = compareSizes(sizeTable, {
+    category: 'top',
+    measurements: { length: 70 },
+  });
+
+  assert.equal(result.recommendedSize, null);
+  assert.equal(result.comparisons[0].score, null);
+});
+
+test('일부 후보 사이즈에 가슴단면이 없으면 추천을 보류한다', () => {
+  const result = compareSizes(
+    {
+      category: 'top',
+      unit: 'cm',
+      sizes: {
+        M: { length: 71, chest: 56 },
+        L: { length: 73 },
+      },
+    },
+    reference,
+  );
+
+  assert.equal(result.recommendedSize, null);
+  assert.deepEqual(result.recommendedSizes, []);
+});
+
+test('하의에 허리단면이 없으면 추천하지 않는다', () => {
+  const result = compareSizes(
+    {
+      category: 'bottom',
+      unit: 'cm',
+      sizes: { M: { length: 105 } },
+    },
+    {
+      category: 'bottom',
+      measurements: { length: 103, waist: 38 },
+    },
+  );
+
+  assert.equal(result.recommendedSize, null);
+  assert.equal(result.comparisons[0].score, null);
+  assert.equal(result.comparisons[0].differences.length, 1);
+});
+
+test('아우터에 가슴단면이 없으면 추천하지 않는다', () => {
+  const result = compareSizes(
+    {
+      category: 'outer',
+      unit: 'cm',
+      sizes: { M: { length: 75 } },
+    },
+    reference,
+  );
+
+  assert.equal(result.recommendedSize, null);
 });

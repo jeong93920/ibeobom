@@ -57,8 +57,8 @@ function buildExplanationSentences(result: SizeComparisonResult): string[] {
 
   const summary =
     result.recommendedSizes.length > 1
-      ? `${result.recommendedSizes.join(', ')} 사이즈가 비교 가능한 실측 항목을 기준으로 가장 가까워요. 아래 실측 차이는 ${recommended.size} 사이즈 기준이에요.`
-      : `${recommended.size} 사이즈가 비교 가능한 실측 항목을 기준으로 가장 가까워요.`;
+      ? `${result.recommendedSizes.join(', ')} 사이즈가 비교 가능한 실측 항목을 기준으로 가장 가까워요. 실제로 잘 맞는다는 뜻은 아니니 실측 차이를 확인해 주세요. 아래 실측 차이는 ${recommended.size} 사이즈 기준이에요.`
+      : `${recommended.size} 사이즈가 비교 가능한 실측 항목을 기준으로 가장 가까워요. 실제로 잘 맞는다는 뜻은 아니니 실측 차이를 확인해 주세요.`;
 
   return [summary, ...recommended.differences.map(describeDifference)];
 }
