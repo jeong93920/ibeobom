@@ -26,6 +26,11 @@ test('탭·줄바꿈으로 우회한 주소도 막는다 (리뷰에서 찾은 �
   assert.equal(safeBack('/\r\n/evil.example'), '/');
 });
 
+test('주소를 정리한 결과가 //로 시작해도 막는다', () => {
+  assert.equal(safeBack('/.//evil.example'), '/');
+  assert.equal(safeBack('/a/..//evil.example'), '/');
+});
+
 test('돌아갈 기본값을 바꿀 수 있다', () => {
   assert.equal(safeBack('//evil.example', '/cart'), '/cart');
 });

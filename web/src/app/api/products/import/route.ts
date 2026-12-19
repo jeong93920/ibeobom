@@ -5,7 +5,7 @@ import { buildImport } from '../../../../../../server/parser/import.ts';
 import { ImportError } from '../../../../../../server/parser/types.ts';
 import { failureFromError, failuresFromImport } from '../../../../../../server/parser/failures.ts';
 import { recordImportFailures } from '@/lib/import-failures';
-import { findSameCartItem, keepExistingProduct } from '../../../../../../server/cart/import-merge.ts';
+import { fillSizeChange, findSameCartItem, findSizelessCartItem, keepExistingProduct } from '../../../../../../server/cart/import-merge.ts';
 
 function errorResponse(code: string, message: string, status: number) {
   return NextResponse.json({ error: { code, message } }, { status });
@@ -81,6 +81,7 @@ export async function POST(request: Request) {
 
   // 같은 상품이 이미 장바구니에 있으면 다시 넣지 않는다 (본인 권한, RLS 적용)
   // 같은 사이즈, 또는 사이즈 없이 담았으면 가장 최근 항목 (server/cart/import-merge.ts)
+  // 사이즈 없이 담긴 항목이 있으면 새로 넣지 않고 이번에 고른 사이즈로 채운다
   const CART_COLUMNS = 'id, product_id, selected_size, status, overrides, created_at';
   const { data: sameProduct } = await supabase
     .from('cart_items')
@@ -91,6 +92,21 @@ export async function POST(request: Request) {
   const inCart = findSameCartItem(sameProduct ?? [], selectedSize);
 
   let cartItem = inCart;
+  const sizeless = inCart ? null : findSizelessCartItem(sameProduct ?? [], selectedSize);
+  if (sizeless) {
+    const { data: filled, error: fillError } = await supabase
+      .from('cart_items')
+      .update(fillSizeChange(sizeless.overrides, selectedSize))
+      .eq('id', sizeless.id)
+      .eq('user_id', user.id)
+      .select(CART_COLUMNS)
+      .single();
+    if (fillError || !filled) {
+      console.error('[import] cart_items 사이즈 채우기 실패', fillError);
+      return errorResponse('DB_ERROR', '장바구니에 담지 못했어요.', 500);
+    }
+    cartItem = filled;
+  }
   if (!cartItem) {
     const { data: inserted, error: cartError } = await supabase
       .from('cart_items')

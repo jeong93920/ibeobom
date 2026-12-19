@@ -1,8 +1,8 @@
 // 2026-12-13에 무신사·29CM 상품 화면에서 본 모양 그대로 만든 테스트
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { basicsFromLd, buildSizeTable, findProductLd, isSameProduct, parseCm, sizesOrTable } from './page-read.ts';
-import { cm29Options } from './cm29.ts';
+import { basicsFromLd, buildSizeTable, findProductLd, isSameProduct, parseCm, sizeOfCombined, sizesOrTable } from './page-read.ts';
+import { cm29Options, cm29OptionsFromApi } from './cm29.ts';
 
 test('숫자 읽기', () => {
   assert.equal(parseCm(' 112 '), 112);
@@ -48,6 +48,40 @@ test('일반 실측표: 첫 칸이 사이즈 이름', () => {
       { size: 'M', measurements: [{ name: '총장', value: 72 }, { name: '가슴둘레', value: 104, basis: 'circumference' }] },
     ],
   });
+});
+
+// 2026-12-14 무신사 5638946 (DD 재킷): 측정 안 한 칸은 "-", 맨 위에 "내 사이즈" 입력 줄이 낌
+test('무신사 실측표: "-" 칸은 빼고 읽는다', () => {
+  const headers = ['1\n총장', '2\n어깨너비', '3\n가슴단면', '4\n소매길이', '5\n밑단단면'];
+  const rows = [
+    ['사이즈를 직접 입력해주세요'],
+    ['60', '46', '55.5', '62.5', '-'],
+    ['63', '49.5', '61.5', '64', '-'],
+    ['66', '53', '67.5', '65.5', '-'],
+  ];
+  const t = buildSizeTable(headers, rows, ['1', '2', '3']);
+  assert.ok(t);
+  assert.deepEqual(
+    t.rows.map((r) => r.size),
+    ['1', '2', '3'],
+  );
+  assert.deepEqual(t.rows[1].measurements, [
+    { name: '총장', value: 63 },
+    { name: '어깨너비', value: 49.5 },
+    { name: '가슴단면', value: 61.5, basis: 'flat' },
+    { name: '소매길이', value: 64 },
+  ]);
+});
+
+test('일반 실측표: "-" 칸은 빼고, 숫자가 하나도 없는 줄은 버린다', () => {
+  const t = buildSizeTable(
+    ['사이즈', '총장', '가슴둘레'],
+    [
+      ['S', '70', '-'],
+      ['M', '-', '-'],
+    ],
+  );
+  assert.deepEqual(t, { unit: 'cm', rows: [{ size: 'S', measurements: [{ name: '총장', value: 70 }] }] });
 });
 
 test('읽을 줄이 없으면 null', () => {
@@ -104,6 +138,54 @@ test('29CM 옵션: 스크립트 글자에서 사이즈 값', () => {
   // 같은 정보가 두 번 들어 있어도 한 번만
   assert.deepEqual(cm29Options([script, script]), ['00S', '00M']);
   assert.deepEqual(cm29Options(['아무것도 없음']), []);
+});
+
+// 12/18 실제 29CM 상품 3개의 옵션 응답을 줄인 것
+const option = (title: string, list: unknown[] = []) => ({ key: title, title, list });
+
+test('29CM 옵션 응답: 컬러 다음에 사이즈를 고르는 상품', () => {
+  const json = {
+    result: 'SUCCESS',
+    data: {
+      layout: ['컬러', '사이즈'],
+      list: [
+        option('(논기모)백멜란지(White Melange)', [option('M'), option('L'), option('XL')]),
+        option('(기모)블랙(Black)', [option('M'), option('L'), option('XL'), option('2XL')]),
+      ],
+    },
+  };
+  assert.deepEqual(cm29OptionsFromApi(json), ['M', 'L', 'XL', '2XL']);
+});
+
+test('29CM 옵션 응답: 사이즈 다음에 다른 것을 고르는 상품', () => {
+  const json = {
+    data: {
+      layout: ['SIZE', '선물하기'],
+      list: [option('36(S)', [option('선택 안 함')]), option('38(M)', [option('선택 안 함')])],
+    },
+  };
+  assert.deepEqual(cm29OptionsFromApi(json), ['36(S)', '38(M)']);
+});
+
+test('29CM 옵션: 컬러와 사이즈가 한 옵션으로 묶인 상품 (COLOR:SIZE)', () => {
+  const script =
+    'self.__next_f.push([1,"6d:{\\"optionItemName\\":\\"COLOR:SIZE\\",\\"optionItemValue\\":\\"블랙:M\\"}\\n' +
+    '6e:{\\"optionItemName\\":\\"COLOR:SIZE\\",\\"optionItemValue\\":\\"브라운:M\\"}\\n' +
+    '6f:{\\"optionItemName\\":\\"COLOR:SIZE\\",\\"optionItemValue\\":\\"블랙:XXL\\"}"])';
+  assert.deepEqual(cm29Options([script]), ['M', 'XXL']);
+  const json = { data: { layout: ['COLOR:SIZE'], list: [option('블랙:M'), option('블랙:L'), option('브라운:M')] } };
+  assert.deepEqual(cm29OptionsFromApi(json), ['M', 'L']);
+  assert.equal(sizeOfCombined('SIZE:COLOR', '95:블랙'), '95');
+  assert.equal(sizeOfCombined('COLOR:SIZE', '블랙'), null);
+  assert.equal(sizeOfCombined('사이즈', 'M'), null);
+});
+
+test('29CM 옵션 응답: 사이즈 단계가 없거나 모양이 다르면 빈 목록', () => {
+  assert.deepEqual(cm29OptionsFromApi({ data: { layout: ['색상'], list: [option('블랙')] } }), ['블랙']);
+  assert.deepEqual(cm29OptionsFromApi({ data: { layout: ['색상', '각인'], list: [option('블랙')] } }), []);
+  assert.deepEqual(cm29OptionsFromApi({ result: 'FAIL' }), []);
+  assert.deepEqual(cm29OptionsFromApi(null), []);
+  assert.deepEqual(cm29OptionsFromApi({ data: { layout: ['사이즈'], list: 'x' } }), []);
 });
 
 test('사이즈 목록이 비면 실측표의 사이즈로 채운다 (29CM 컬러+사이즈 상품)', () => {
