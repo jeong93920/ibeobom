@@ -1,45 +1,43 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { makeBody, type BodyInput } from '@ibeobom/fitting';
-import { FittingStage, type StageLayer } from '@/components/fitting/FittingStage';
+import { CodiBoard, type BoardPiece } from '@/components/fitting/CodiBoard';
 import { GarmentCard } from '@/components/fitting/GarmentCard';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { StateView } from '@/components/ui/StateView';
+import { autoSpots, boardHeight, boardSummary, fromLook, toLookItems, type Spot } from '@/lib/fitting/board';
 import { cutPhoto, preparePhoto, type PhotoState } from '@/lib/fitting/garment-image';
 import {
   fromCart,
   fromCloset,
   initialWorn,
   photoOverrides,
-  toggleWorn,
   type CartEntry,
   type ClosetEntry,
   type RoomItem,
 } from '@/lib/fitting/room-items';
+import { LOOK_NAME_MAX_LENGTH, type LookItem } from '@/lib/looks/looks';
 
-const DEFAULT_BODY: BodyInput = { heightCm: 170, weightKg: 65, bodyType: 'normal' };
 const LOADING: PhotoState = { status: 'loading' };
 // 사진 처리가 무거워서 한 번에 세 벌씩 준비한다
 const WORKERS = 3;
+// 배경을 못 지운 상품 사진 카드의 가로/세로와 보드에서의 높이(%)
+const CARD = { ratio: 4 / 5, height: 36 };
 
 type Source = RoomItem['source'];
 type ClosetState = 'ready' | 'notYet' | 'error';
 
-interface ProfileResponse {
-  profile: {
-    height: number;
-    weight: number;
-    body_type: BodyInput['bodyType'];
-    detail_measurements: { shoulder_cm?: number; waist_cm?: number } | null;
-  } | null;
+interface SavedLook {
+  id: string;
+  name: string;
+  items: LookItem[];
 }
 
 interface Room {
   items: RoomItem[];
-  body: BodyInput | null;
+  looks: SavedLook[];
   closet: ClosetState;
 }
 
@@ -56,35 +54,21 @@ async function reloadCartItem(id: string): Promise<RoomItem | null> {
 }
 
 async function loadRoom(): Promise<Room | 'unauthorized'> {
-  const [cart, closet, profile] = await Promise.all(
-    ['/api/cart', '/api/closet', '/api/body-profile'].map((url) => fetch(url, { cache: 'no-store' })),
+  const [cart, closet, looks] = await Promise.all(
+    ['/api/cart', '/api/closet', '/api/looks'].map((url) => fetch(url, { cache: 'no-store' })),
   );
   if (cart.status === 401) return 'unauthorized';
   if (!cart.ok) throw new Error('장바구니를 불러오지 못했어요.');
 
   const cartItems = ((await cart.json()) as { items: CartEntry[] }).items.map(fromCart);
   const closetItems = closet.ok ? ((await closet.json()) as { items: ClosetEntry[] }).items.map(fromCloset) : [];
-  const saved = profile.ok ? ((await profile.json()) as ProfileResponse).profile : null;
   return {
     items: [...cartItems, ...closetItems],
-    body: saved && {
-      heightCm: saved.height,
-      weightKg: saved.weight,
-      bodyType: saved.body_type,
-      shoulderCm: saved.detail_measurements?.shoulder_cm,
-      waistCircumferenceCm: saved.detail_measurements?.waist_cm,
-    },
+    // 저장한 코디를 못 불러와도 보드는 쓸 수 있게 한다
+    looks: looks.ok ? ((await looks.json()) as { looks: SavedLook[] }).looks : [],
     // 내 옷장 API(#23)가 아직 없으면 501이 온다
     closet: closet.ok ? 'ready' : closet.status === 501 ? 'notYet' : 'error',
   };
-}
-
-function safeBody(input: BodyInput | null) {
-  try {
-    return makeBody(input ?? DEFAULT_BODY);
-  } catch {
-    return makeBody(DEFAULT_BODY);
-  }
 }
 
 async function errorFrom(res: Response, fallback: string): Promise<string> {
@@ -96,11 +80,16 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
   const [room, setRoom] = useState<Room | 'loading' | 'unauthorized' | 'error'>('loading');
   const [attempt, setAttempt] = useState(0);
   const [tab, setTab] = useState<Source>('cart');
-  const [wornIds, setWornIds] = useState<string[]>([]);
+  // 보드에 놓은 옷. 뒤에 있을수록 위에 겹쳐 보인다
+  const [placedIds, setPlacedIds] = useState<string[]>([]);
+  const [spots, setSpots] = useState<Record<string, Spot>>({});
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [sizes, setSizes] = useState<Record<string, string>>({});
   const [photos, setPhotos] = useState<Record<string, PhotoState>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
+  const [lookName, setLookName] = useState('');
+  const [savingLook, setSavingLook] = useState(false);
 
   useEffect(() => {
     let stopped = false;
@@ -117,25 +106,19 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
       if (typeof next === 'string') return;
 
       const { items } = next;
-      const asked = initialIds.split(',');
-      const worn = initialWorn(items, asked);
-      setWornIds(worn);
-      // 입고 시작하는 옷부터 준비한다
-      const queue = [...items].sort((a, b) => Number(worn.includes(b.id)) - Number(worn.includes(a.id)));
-      const failed = new Set<string>();
+      // 장바구니·옷장에서 골라 온 옷은 모두 놓고, 그냥 열면 종류마다 한 벌씩 놓는다
+      const asked = initialIds.split(',').filter((id) => items.some((i) => i.id === id && i.images.length > 0));
+      const placed = asked.length ? [...new Set(asked)] : initialWorn(items, items.filter((i) => i.images.length > 0).map((i) => i.id));
+      setPlacedIds(placed);
+      setSpots(autoSpots(items.filter((i) => placed.includes(i.id))));
+      // 보드에 놓은 옷부터 준비한다
+      const queue = [...items].sort((a, b) => Number(placed.includes(b.id)) - Number(placed.includes(a.id)));
       const work = async () => {
         for (let item = queue.shift(); item && !stopped; item = queue.shift()) {
           const { id } = item;
           const photo = await preparePhoto(item);
           if (stopped) return;
           setPhotos((prev) => ({ ...prev, [id]: photo }));
-          if (photo.status === 'ready') continue;
-          // 사진이 없어 못 입히는 옷은 벗기고, 골라 온 옷 중 같은 종류의 다음 옷을 입힌다
-          failed.add(id);
-          const instead = initialWorn(items, asked.filter((a) => !failed.has(a))).find(
-            (a) => items.find((i) => i.id === a)?.category === item.category,
-          );
-          setWornIds((prev) => (prev.includes(id) ? prev.flatMap((w) => (w !== id ? w : (instead ?? []))) : prev));
         }
       };
       await Promise.all(Array.from({ length: WORKERS }, work));
@@ -147,18 +130,15 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
     };
   }, [attempt, initialIds]);
 
-  const bodyInput = typeof room === 'string' ? null : room.body;
-  const body = useMemo(() => safeBody(bodyInput), [bodyInput]);
-
   if (room === 'loading') {
-    return <StateView type="loading" title="피팅룸을 준비하고 있어요" />;
+    return <StateView type="loading" title="코디 보드를 준비하고 있어요" />;
   }
   if (room === 'unauthorized') {
     return (
       <StateView
         type="empty"
         title="로그인이 필요해요"
-        description="로그인하면 담아 둔 옷을 마네킹에 입혀 볼 수 있어요."
+        description="로그인하면 담아 둔 옷을 펼쳐 놓고 코디해 볼 수 있어요."
         extra={
           <Link
             href={`/?next=${encodeURIComponent('/fitting-room')}`}
@@ -174,7 +154,7 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
     return (
       <StateView
         type="error"
-        title="피팅룸을 열지 못했어요"
+        title="코디 보드를 열지 못했어요"
         description="인터넷 연결을 확인하고 다시 시도해 주세요."
         actionLabel="다시 시도"
         onAction={() => {
@@ -189,24 +169,82 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
   const sizeOf = (item: RoomItem) => sizes[item.id] ?? item.savedSize;
   const photoOf = (item: RoomItem) => photos[item.id] ?? LOADING;
 
-  const worn = wornIds.flatMap((id): StageLayer[] => {
-    const item = items.find((i) => i.id === id);
-    const photo = item && photoOf(item);
-    if (!item?.category || photo?.status !== 'ready') return [];
-    const { src, width, height, measure } = photo.photo;
+  const placed = placedIds.flatMap((id) => items.find((i) => i.id === id) ?? []);
+  const pieces = placed.flatMap((item): BoardPiece[] => {
+    const photo = photoOf(item);
+    if (photo.status === 'loading') return [];
+    const size = sizeOf(item);
+    // 배경을 못 지운 옷은 상품 사진을 카드처럼 놓는다
+    const cut = photo.status === 'ready' ? photo.photo : null;
     return [
       {
-        id,
-        category: item.category,
-        sizeTable: item.sizeTable,
-        selectedSize: sizeOf(item),
-        image: { width, height, measure },
-        src,
-        label: item.name,
+        id: item.id,
+        name: item.name,
+        size,
+        owned: item.source === 'closet',
+        src: cut?.src ?? item.pickedImage ?? item.images[0],
+        isCard: !cut,
+        ratio: cut ? cut.width / cut.height : CARD.ratio,
+        height: cut ? boardHeight(item, size) : CARD.height,
+        spot: spots[item.id] ?? { x: 50, y: 50 },
       },
     ];
   });
-  const preparing = wornIds.some((id) => (photos[id] ?? LOADING).status === 'loading');
+  const preparing = pieces.length < placed.length;
+  const summary = boardSummary(placed);
+
+  const select = (id: string | null) => {
+    setSelectedId(id);
+    // 고른 옷을 맨 위로 올린다
+    if (id) setPlacedIds((prev) => (prev.at(-1) === id ? prev : [...prev.filter((p) => p !== id), id]));
+  };
+  const place = (item: RoomItem) => {
+    if (!placedIds.includes(item.id)) {
+      setSpots((prev) => ({ ...prev, [item.id]: autoSpots([...placed, item])[item.id] }));
+    }
+    select(item.id);
+  };
+  const remove = (id: string) => {
+    setPlacedIds((prev) => prev.filter((p) => p !== id));
+    setSelectedId((prev) => (prev === id ? null : prev));
+  };
+
+  function openLook(look: SavedLook) {
+    const { ids, sizes: lookSizes, missing } = fromLook(look.items, items);
+    const usable = ids.filter((id) => items.some((i) => i.id === id && i.images.length > 0));
+    const hidden = missing + ids.length - usable.length;
+    setPlacedIds(usable);
+    setSpots(autoSpots(items.filter((i) => usable.includes(i.id))));
+    setSizes((prev) => ({ ...prev, ...lookSizes }));
+    setSelectedId(null);
+    setNotice(
+      hidden
+        ? `"${look.name}" 코디에서 ${hidden}벌은 지웠거나 사진이 없어서 놓지 못했어요.`
+        : `"${look.name}" 코디를 펼쳤어요.`,
+    );
+  }
+
+  async function saveLook(e: FormEvent) {
+    e.preventDefault();
+    setSavingLook(true);
+    setNotice('');
+    try {
+      const res = await fetch('/api/looks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: lookName, items: toLookItems(placed, sizeOf) }),
+      });
+      if (!res.ok) throw new Error(await errorFrom(res, '코디를 저장하지 못했어요.'));
+      const { look } = (await res.json()) as { look: SavedLook };
+      setRoom((prev) => (typeof prev === 'string' ? prev : { ...prev, looks: [look, ...prev.looks] }));
+      setLookName('');
+      setNotice(`"${look.name}" 코디를 저장했어요.`);
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : '코디를 저장하지 못했어요.');
+    } finally {
+      setSavingLook(false);
+    }
+  }
 
   const updateItem = (id: string, change: Partial<RoomItem>) =>
     setRoom((prev) =>
@@ -250,8 +288,8 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
       return;
     }
     setPhotos((prev) => ({ ...prev, [item.id]: photo }));
-    // 사진을 고른 옷은 바로 입힌다
-    setWornIds((prev) => (prev.includes(item.id) ? prev : toggleWorn(items, prev, item.id)));
+    // 사진을 고른 옷은 바로 보드에 놓는다
+    place(item);
 
     if (item.source !== 'cart') return;
     const overrides = photoOverrides(item, item.savedSize, src);
@@ -275,7 +313,7 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
   }
 
   const shown = items.filter((i) => i.source === tab);
-  const back = `/fitting-room${wornIds.length ? `?items=${wornIds.join(',')}` : ''}`;
+  const back = `/fitting-room${placedIds.length ? `?items=${placedIds.join(',')}` : ''}`;
   const tabs: { key: Source; label: string }[] = [
     { key: 'cart', label: `장바구니 ${items.filter((i) => i.source === 'cart').length}` },
     { key: 'closet', label: `내 옷장 ${items.filter((i) => i.source === 'closet').length}` },
@@ -283,44 +321,98 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
 
   return (
     <div className="md:grid md:grid-cols-[1.15fr_1fr] md:items-start md:gap-10">
-      {/* 좁은 화면에서는 마네킹이 위에 붙어 있고 옷 목록만 넘어간다 */}
-      <section className="sticky top-[var(--site-nav-height,0px)] z-10 -mx-4 bg-white px-4 pb-3 md:mx-0 md:px-0">
-        <div className="relative h-[44svh] min-h-64 bg-[#EDF0F4] p-3 md:h-[calc(100svh-var(--site-nav-height,0px)-12rem)] md:min-h-[520px]">
-          <FittingStage body={body} worn={worn} />
-          {preparing && (
-            <p className="absolute left-4 top-4 bg-white px-3 py-1 text-xs text-[#5E6773]">
-              옷 준비 중…
+      {/* 넓은 화면에서는 옷 목록을 내려도 보드가 따라온다 */}
+      <section className="mb-8 md:sticky md:top-[calc(var(--site-nav-height,0px)+1.5rem)] md:mb-0">
+        <div className="relative">
+          <CodiBoard
+            pieces={pieces}
+            selectedId={selectedId}
+            onSelect={select}
+            onMove={(id, spot) => setSpots((prev) => ({ ...prev, [id]: spot }))}
+            onRemove={remove}
+          />
+          {placed.length === 0 && (
+            <p className="pointer-events-none absolute inset-0 flex items-center justify-center px-6 text-center text-sm text-[#5E6773]">
+              목록에서 옷을 눌러 보드에 올려 보세요
             </p>
           )}
-          {wornIds.length > 0 && (
+          {preparing && <p className="absolute left-0 top-0 z-50 bg-white px-3 py-1 text-xs text-[#5E6773]">옷 준비 중…</p>}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E6EB] py-3">
+          <div>
+            <p className="text-xs text-[#5E6773]">
+              새로 살 옷 {summary.buying}벌 · 가진 옷 {summary.owned}벌
+            </p>
+            <p className="text-lg font-bold text-[#0F1217]">{summary.total.toLocaleString('ko-KR')}원</p>
+          </div>
+          <div className="flex gap-1.5">
+            <Button size="sm" variant="outline" disabled={!placed.length} onClick={() => setSpots(autoSpots(placed))}>
+              가지런히
+            </Button>
             <Button
               size="sm"
               variant="outline"
-              className="absolute bottom-4 right-4"
-              onClick={() => setWornIds([])}
+              disabled={!placed.length}
+              onClick={() => {
+                setPlacedIds([]);
+                setSelectedId(null);
+              }}
             >
-              모두 벗기
+              모두 내리기
             </Button>
-          )}
+          </div>
         </div>
+
+        <form onSubmit={(e) => void saveLook(e)} className="mt-3 flex gap-1.5">
+          <input
+            value={lookName}
+            onChange={(e) => setLookName(e.target.value)}
+            maxLength={LOOK_NAME_MAX_LENGTH}
+            aria-label="코디 이름"
+            placeholder="코디 이름 (예: 출근룩)"
+            className="h-10 min-w-0 flex-1 border border-[#E2E6EB] px-3 text-sm text-[#0F1217] placeholder:text-[#939BA6]"
+          />
+          <Button type="submit" variant="outline" disabled={savingLook || !placed.length || !lookName.trim()}>
+            코디 저장
+          </Button>
+        </form>
+        <p role="status" className="mt-2 text-xs font-semibold text-[#0F1217] empty:hidden">
+          {notice}
+        </p>
+
+        {room.looks.length > 0 && (
+          <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="저장한 코디">
+            {room.looks.map((look) => (
+              <button
+                key={look.id}
+                type="button"
+                onClick={() => openLook(look)}
+                className="h-8 shrink-0 bg-[#EFF2F5] px-3 text-xs text-[#0F1217] hover:bg-[#E2E6EB]"
+              >
+                {look.name}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <Link
+          href="/ai-fitting"
+          className="mt-4 flex items-center justify-between gap-3 bg-[#0F1217] px-5 py-4 text-white hover:bg-[#262C35]"
+        >
+          <span>
+            <span className="block text-sm font-semibold">AI 피팅에서 입어 보기</span>
+            <span className="block text-xs text-[#A6ADB7]">장바구니 옷을 내 마네킹에 AI가 입혀 줘요</span>
+          </span>
+          <Icon name="arrowRight" size={18} />
+        </Link>
       </section>
 
       <section>
-        {!room.body && (
-          <p className="mb-4 rounded-2xl bg-[#F3F5F8] px-4 py-3 text-sm leading-6 text-[#5E6773]">
-            지금은 키 170cm 기본 마네킹이에요.{' '}
-            <Link href="/body-profile" className="font-semibold text-[#0F1217] underline underline-offset-2">
-              내 체형 넣기
-            </Link>
-          </p>
-        )}
-
-        <div className="mb-4 flex items-center gap-2 text-[#0F1217]">
-          <Icon name="hanger" size={20} />
-          <h2 className="text-lg font-semibold">옷걸이</h2>
-          <span className="text-sm text-[#939BA6]">누르면 입혀요</span>
+        <div className="mb-4 flex items-baseline gap-2 text-[#0F1217]">
+          <h2 className="text-lg font-semibold">내 옷</h2>
+          <span className="text-sm text-[#5E6773]">누르면 보드에 올라가요</span>
         </div>
-        <div aria-hidden="true" className="mb-4 h-1.5 rounded-full bg-[#151A21]" />
 
         <div role="group" aria-label="옷 목록 고르기" className="mb-4 flex gap-1.5">
           {tabs.map(({ key, label }) => (
@@ -338,10 +430,6 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
           ))}
         </div>
 
-        <p role="status" className="mb-3 text-xs font-semibold text-[#0F1217] empty:hidden">
-          {notice}
-        </p>
-
         {shown.length > 0 ? (
           <ul className="flex flex-col gap-2.5">
             {shown.map((item) => (
@@ -349,11 +437,11 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
                 key={item.id}
                 item={item}
                 photo={photoOf(item)}
-                worn={wornIds.includes(item.id)}
+                placed={placedIds.includes(item.id)}
                 size={sizeOf(item)}
                 saving={savingId === item.id}
                 fixHref={`/cart/${item.id}/fix?back=${encodeURIComponent(back)}`}
-                onToggle={() => setWornIds((prev) => toggleWorn(items, prev, item.id))}
+                onToggle={() => (placedIds.includes(item.id) ? remove(item.id) : place(item))}
                 onSize={(size) => setSizes((prev) => ({ ...prev, [item.id]: size }))}
                 onSaveSize={() => void saveSize(item)}
                 onPickPhoto={(src) => void pickPhoto(item, src)}
@@ -365,10 +453,10 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
           <StateView
             type="empty"
             title="아직 담은 옷이 없어요"
-            description="무신사나 29CM에서 옷을 담으면 여기서 입혀 볼 수 있어요."
+            description="무신사나 29CM에서 옷을 담으면 여기서 코디해 볼 수 있어요."
           />
         ) : room.closet === 'ready' ? (
-          <StateView type="empty" title="옷장이 비어 있어요" description="가진 옷을 올리면 새 옷과 같이 입혀 볼 수 있어요." />
+          <StateView type="empty" title="옷장이 비어 있어요" description="가진 옷을 올리면 새 옷과 같이 코디해 볼 수 있어요." />
         ) : room.closet === 'notYet' ? (
           <StateView type="empty" title="내 옷장은 준비 중이에요" />
         ) : (

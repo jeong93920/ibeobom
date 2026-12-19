@@ -10,7 +10,7 @@ const chip = 'min-w-9 rounded-lg border px-2.5 py-1.5 text-xs font-semibold tran
 interface GarmentCardProps {
   item: RoomItem;
   photo: PhotoState;
-  worn: boolean;
+  placed: boolean;
   size: string;
   saving: boolean;
   fixHref: string;
@@ -21,17 +21,14 @@ interface GarmentCardProps {
   onRetry: () => void;
 }
 
-function statusText(item: RoomItem, photo: PhotoState, worn: boolean): string {
-  if (!item.category) return '옷 종류를 채우면 입힐 수 있어요';
-  if (item.images.length === 0) return '입힐 사진이 없어요';
+function statusText(item: RoomItem, photo: PhotoState, placed: boolean): string {
+  if (item.images.length === 0) return '쓸 사진이 없어요';
   if (photo.status === 'loading') return '사진 준비 중…';
-  if (photo.status === 'choose') return '옷만 찍힌 사진을 못 찾았어요. 사진을 골라 주세요';
-  if (photo.status === 'error') return photo.message;
-  return worn ? '입는 중 · 누르면 벗겨요' : '누르면 입혀요';
+  return placed ? '보드에 있어요 · 누르면 내려요' : '누르면 보드에 올려요';
 }
 
 export function GarmentCard({
-  item, photo, worn, size, saving, fixHref, onToggle, onSize, onSaveSize, onPickPhoto, onRetry,
+  item, photo, placed, size, saving, fixHref, onToggle, onSize, onSaveSize, onPickPhoto, onRetry,
 }: GarmentCardProps) {
   const [choosing, setChoosing] = useState(false);
   const ready = photo.status === 'ready';
@@ -43,12 +40,12 @@ export function GarmentCard({
   const thumbnail = ready ? photo.photo.src : (item.pickedImage ?? item.images[0]);
 
   return (
-    <li className={` p-3 transition-colors ${worn ? 'bg-white ring-2 ring-[#0F1217]' : 'bg-[#F3F5F8] hover:bg-[#EDF0F4]'}`}>
+    <li className={` p-3 transition-colors ${placed ? 'bg-white ring-2 ring-[#0F1217]' : 'bg-[#F3F5F8] hover:bg-[#EDF0F4]'}`}>
       <button
         type="button"
         onClick={onToggle}
-        disabled={!ready}
-        aria-pressed={worn}
+        disabled={item.images.length === 0}
+        aria-pressed={placed}
         className="flex w-full items-center gap-3 text-left"
       >
         <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white">
@@ -69,13 +66,13 @@ export function GarmentCard({
               .join(' · ')}
           </span>
           <span className="block truncate text-sm font-semibold text-[#0F1217]">{item.name}</span>
-          <span className={`block text-xs ${worn ? 'font-semibold text-[#0F1217]' : 'text-[#5E6773]'}`}>
-            {statusText(item, photo, worn)}
+          <span className={`block text-xs ${placed ? 'font-semibold text-[#0F1217]' : 'text-[#5E6773]'}`}>
+            {statusText(item, photo, placed)}
           </span>
         </span>
       </button>
 
-      {worn && (
+      {placed && (
         <div className="mt-3 border-t border-[#E8ECF0] pt-3">
           {sizes.length > 1 && (
             <div role="group" aria-label={`${item.name} 사이즈`} className="mb-2 flex flex-wrap gap-1.5">
@@ -98,8 +95,11 @@ export function GarmentCard({
           )}
           <p className="text-xs leading-5 text-[#5E6773]">
             {measures && item.ownSize === size && '직접 넣은 실측: '}
-            {measures ?? `${size ? `${size} ` : ''}실측이 없어서 기본 크기로 그렸어요`}
+            {measures ?? `${size ? `${size} ` : ''}실측이 없어요${ready ? '. 기본 크기로 놓았어요' : ''}`}
           </p>
+          {photo.status !== 'ready' && photo.status !== 'loading' && (
+            <p className="text-xs leading-5 text-[#5E6773]">배경을 지우지 못해 상품 사진 그대로 놓았어요</p>
+          )}
           {diff && <p className="text-xs font-semibold leading-5 text-[#0F1217]">{diff}</p>}
           {ready && photo.photo.rough && (
             <p className="text-xs leading-5 text-[#5E6773]">
@@ -148,7 +148,7 @@ export function GarmentCard({
                   setChoosing(false);
                   onPickPhoto(src);
                 }}
-                aria-label={`${i + 1}번째 사진으로 입히기`}
+                aria-label={`${i + 1}번째 사진으로 바꾸기`}
                 className={`block h-20 w-16 overflow-hidden rounded-lg border ${
                   ready && photo.photo.from === src ? 'border-2 border-[#0F1217]' : 'border-[#E2E6EB]'
                 }`}
