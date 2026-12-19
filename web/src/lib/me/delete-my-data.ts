@@ -5,6 +5,8 @@ export interface MyDataStore {
   // 장바구니에서 "샀어요"로 옮긴 옷 (cart_items.status = 'closet', #23)
   deleteBoughtClothes(): Promise<void>;
   removePhotos(): Promise<void>;
+  // 피팅룸에 저장한 내 마네킹 그림과 입혀 본 옷 그림
+  removeFittingImages?(): Promise<void>;
 }
 
 const BODY_PROFILE = '체형 정보';
@@ -34,6 +36,8 @@ export async function deleteMyData(
       },
     ],
   ];
+
+  if (store.removeFittingImages) steps.push(['피팅룸 마네킹 그림', () => store.removeFittingImages!()]);
 
   const failed: string[] = [];
   for (const [label, run] of steps) {

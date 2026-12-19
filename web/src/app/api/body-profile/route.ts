@@ -100,6 +100,8 @@ function formatProfile(row: BodyProfileRow) {
       ? row.body_type
       : 'normal') as BodyType,
     detail_measurements: normalizeDetailMeasurements(row.detail_measurements),
+    // 피팅룸에 쓸 마네킹으로 확정했는지 (POST /api/fitting/mannequin이 정한다. 체형을 다시 저장하면 풀린다)
+    fitting_confirmed: typeof row.detail_measurements?.fitting_version === 'string',
     updated_at: row.updated_at,
   };
 }
