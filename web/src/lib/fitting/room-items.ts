@@ -106,7 +106,7 @@ export function fromCart(entry: CartEntry): RoomItem {
     source: 'cart',
     name: e.name,
     brand: e.brand,
-    price: product.price ?? null,
+    price: product.price == null ? null : Number(product.price) || 0,
     category,
     images: product.images,
     pickedImage: picked && product.images.includes(picked) ? picked : null,
