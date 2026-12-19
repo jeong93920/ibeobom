@@ -425,11 +425,19 @@ export default function CartPage() {
                             {sizeOptions.length === 0 ? (
                               <option value="">사이즈 없음</option>
                             ) : (
-                              sizeOptions.map((size) => (
-                                <option key={size} value={size}>
-                                  {size}
-                                </option>
-                              ))
+                              <>
+                                {/* 아직 안 골랐으면 첫 사이즈를 고른 것처럼 보이지 않게 */}
+                                {!item.selected_size && (
+                                  <option value="" disabled>
+                                    사이즈 선택
+                                  </option>
+                                )}
+                                {sizeOptions.map((size) => (
+                                  <option key={size} value={size}>
+                                    {size}
+                                  </option>
+                                ))}
+                              </>
                             )}
                           </select>
                           <div className="flex items-center">
