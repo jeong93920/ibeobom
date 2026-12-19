@@ -260,7 +260,7 @@ export default function CartPage() {
   ];
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col px-4 pb-40 pt-8 sm:px-8">
+    <main className="mx-auto flex w-full max-w-6xl flex-col px-4 pb-6 pt-8 sm:px-8">
       <PageHeader
         label="Musinsa · 29CM"
         word="Cart"
@@ -491,8 +491,9 @@ export default function CartPage() {
         </div>
       )}
 
+      {/* 총액 바: 화면 아래에 붙어 있다가, 목록이 끝나면 함께 올라가서 바닥글을 가리지 않는다 */}
       {status === 'ready' && items.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-30 px-3 pb-3 sm:px-6">
+        <div className="sticky bottom-0 z-30 -mx-1 mt-10 pb-3 sm:mx-0">
           <div className="mx-auto flex w-full max-w-3xl items-center gap-4 rounded-2xl bg-[#151A21] py-3 pl-5 pr-3 text-white shadow-[0_8px_30px_rgba(0,0,0,0.18)]">
             <div className="min-w-0 flex-1">
               <p className="text-xs text-[#A6ADB7]">고른 {selectedItems.length}벌 코디 총액</p>
