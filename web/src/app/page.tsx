@@ -92,6 +92,7 @@ export default function HomePage() {
   const handleLogout = async () => {
     await supabase.auth.signOut();
     setUser(null);
+    setPicks([]);
   };
 
   const handleAdd = (e: FormEvent) => {
