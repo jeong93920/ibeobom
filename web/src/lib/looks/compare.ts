@@ -1,3 +1,8 @@
+import {
+  measureText,
+  sizeDiffText,
+  toSizeTable,
+} from '../fitting/room-items';
 import type { LookItem, LookItemSource } from './looks';
 
 export type CompareCategory = 'outer' | 'top' | 'bottom' | 'other';
@@ -48,126 +53,22 @@ export const CATEGORY_LABEL: Record<CompareCategory, string> = {
   other: '기타',
 };
 
-type MeasureKey =
-  | 'length'
-  | 'shoulder'
-  | 'chest'
-  | 'sleeve'
-  | 'waist'
-  | 'hip'
-  | 'thigh'
-  | 'rise'
-  | 'hem';
+type GarmentCategoryParam = NonNullable<Parameters<typeof toSizeTable>[0]>;
+type RawSizeTableParam = NonNullable<Parameters<typeof toSizeTable>[1]>;
 
-const FIELD_LABELS: Record<MeasureKey, string> = {
-  length: '총장',
-  shoulder: '어깨너비',
-  chest: '가슴단면',
-  sleeve: '소매길이',
-  waist: '허리단면',
-  hip: '엉덩이단면',
-  thigh: '허벅지단면',
-  rise: '밑위',
-  hem: '밑단단면',
-};
-
-const MAIN_FIELDS: Record<CompareCategory, MeasureKey[]> = {
-  outer: ['length', 'shoulder', 'chest', 'sleeve'],
-  top: ['length', 'shoulder', 'chest', 'sleeve'],
-  bottom: ['length', 'waist', 'thigh', 'rise', 'hem'],
-  other: ['length', 'shoulder', 'chest', 'waist'],
-};
-
-const KEY_ALIASES: Record<string, MeasureKey> = {
-  length: 'length',
-  total_length: 'length',
-  totalLength: 'length',
-  총장: 'length',
-  기장: 'length',
-  shoulder: 'shoulder',
-  shoulder_width: 'shoulder',
-  shoulderWidth: 'shoulder',
-  어깨너비: 'shoulder',
-  어깨: 'shoulder',
-  chest: 'chest',
-  chest_width: 'chest',
-  chestWidth: 'chest',
-  가슴단면: 'chest',
-  가슴: 'chest',
-  sleeve: 'sleeve',
-  sleeve_length: 'sleeve',
-  sleeveLength: 'sleeve',
-  소매길이: 'sleeve',
-  소매: 'sleeve',
-  waist: 'waist',
-  waist_width: 'waist',
-  waistWidth: 'waist',
-  허리단면: 'waist',
-  허리: 'waist',
-  hip: 'hip',
-  hip_width: 'hip',
-  hipWidth: 'hip',
-  엉덩이단면: 'hip',
-  엉덩이: 'hip',
-  thigh: 'thigh',
-  thigh_width: 'thigh',
-  thighWidth: 'thigh',
-  허벅지단면: 'thigh',
-  허벅지: 'thigh',
-  rise: 'rise',
-  밑위: 'rise',
-  hem: 'hem',
-  hem_width: 'hem',
-  hemWidth: 'hem',
-  밑단단면: 'hem',
-  밑단: 'hem',
-};
-
-function round(value: number): number {
-  return Math.round(value * 10) / 10;
+function toGarmentCategory(
+  category: CompareCategory,
+): GarmentCategoryParam | null {
+  return category === 'other' ? null : category;
 }
 
-function normalizeRow(raw: unknown): Partial<Record<MeasureKey, number>> | null {
+function asRawSizeTable(raw: unknown): RawSizeTableParam | null {
   if (!raw || typeof raw !== 'object') return null;
-  const result: Partial<Record<MeasureKey, number>> = {};
-
-  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
-    const canonical = KEY_ALIASES[k] ?? KEY_ALIASES[k.trim()];
-    if (!canonical) continue;
-    const num = typeof v === 'number' ? v : Number(v);
-    if (Number.isFinite(num) && num > 0) {
-      result[canonical] = num;
-    }
+  const record = raw as Record<string, unknown>;
+  if (typeof record.unit !== 'string' || !Array.isArray(record.rows)) {
+    return null;
   }
-
-  return Object.keys(result).length > 0 ? result : null;
-}
-
-function findSizeRow(
-  sizeTable: unknown,
-  size: string,
-): Partial<Record<MeasureKey, number>> | null {
-  const target = size.trim();
-  if (!target || !sizeTable || typeof sizeTable !== 'object') return null;
-  const record = sizeTable as Record<string, unknown>;
-
-  if (record.sizes && typeof record.sizes === 'object') {
-    const sizesObj = record.sizes as Record<string, unknown>;
-    if (target in sizesObj) {
-      return normalizeRow(sizesObj[target]);
-    }
-  }
-
-  if (Array.isArray(record.rows)) {
-    const matched = record.rows.find((row) => {
-      if (!row || typeof row !== 'object') return false;
-      const rowSize = (row as Record<string, unknown>).size;
-      return typeof rowSize === 'string' && rowSize.trim() === target;
-    });
-    if (matched) return normalizeRow(matched);
-  }
-
-  return null;
+  return raw as RawSizeTableParam;
 }
 
 export function formatMeasureText(
@@ -175,15 +76,11 @@ export function formatMeasureText(
   size: string,
   category: CompareCategory,
 ): string | null {
-  const row = findSizeRow(sizeTable, size);
-  if (!row) return null;
-
-  const parts = MAIN_FIELDS[category].flatMap((key) => {
-    const value = row[key];
-    return value ? [`${FIELD_LABELS[key]} ${round(value)}cm`] : [];
-  });
-
-  return parts.length > 0 ? parts.join(' · ') : null;
+  const table = toSizeTable(
+    toGarmentCategory(category),
+    asRawSizeTable(sizeTable),
+  );
+  return measureText(table, size);
 }
 
 export function formatSizeDiffText(
@@ -191,24 +88,18 @@ export function formatSizeDiffText(
   selectedSize: string,
   baseSize?: string,
 ): string | null {
-  const fromSize = (baseSize ?? garment.defaultSize).trim();
-  const toSize = selectedSize.trim();
-  if (!fromSize || !toSize || fromSize === toSize) return null;
+  const savedSize = (baseSize ?? garment.defaultSize).trim();
+  const targetSize = selectedSize.trim();
+  if (!savedSize || !targetSize) return null;
 
-  const fromRow = findSizeRow(garment.sizeTable, fromSize);
-  const toRow = findSizeRow(garment.sizeTable, toSize);
-  if (!fromRow || !toRow) return null;
-
-  const parts = MAIN_FIELDS[garment.category].flatMap((key) => {
-    const a = fromRow[key];
-    const b = toRow[key];
-    if (!a || !b) return [];
-    const diff = round(b - a);
-    if (diff === 0) return [];
-    return [`${FIELD_LABELS[key]} ${diff > 0 ? '+' : '−'}${Math.abs(diff)}cm`];
-  });
-
-  return parts.length > 0 ? `${fromSize}보다 ${parts.join(', ')}` : null;
+  const table = toSizeTable(
+    toGarmentCategory(garment.category),
+    asRawSizeTable(garment.sizeTable),
+  );
+  return sizeDiffText(
+    { sizeTable: table, savedSize, ownSize: null },
+    targetSize,
+  );
 }
 
 export function buildFittingRoomHref(ids: string[]): string | null {
@@ -217,7 +108,9 @@ export function buildFittingRoomHref(ids: string[]): string | null {
   return `/fitting-room?items=${valid.map(encodeURIComponent).join(',')}`;
 }
 
-export function normalizeCategory(raw: string | undefined | null): CompareCategory {
+export function normalizeCategory(
+  raw: string | undefined | null,
+): CompareCategory {
   if (raw === 'outer' || raw === 'top' || raw === 'bottom') return raw;
   return 'other';
 }
@@ -300,7 +193,9 @@ export function mapCartApiToGarments(items: CartApiItem[]): SelectableGarment[] 
     return {
       id: item.id,
       source: 'cart',
-      category: normalizeCategory(item.overrides?.category ?? item.product.category),
+      category: normalizeCategory(
+        item.overrides?.category ?? item.product.category,
+      ),
       name: item.overrides?.name || item.product.name,
       brand: item.product.brand || null,
       price: Number.isFinite(Number(item.product.price))
