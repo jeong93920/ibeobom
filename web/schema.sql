@@ -35,7 +35,9 @@ create table public.reference_garments (
   category text not null check (category in ('top', 'bottom')),
   measurements jsonb not null,
   source text not null default 'manual',
-  created_at timestamptz default now()
+  created_at timestamptz default now(),
+  constraint reference_garments_user_id_category_key
+    unique (user_id, category)
 );
 
 -- 4. 수집된 쇼핑몰 상품
