@@ -159,7 +159,7 @@ export default function FixForm({ cartItemId, back, product, initial }: FixFormP
         </a>
         {initial.needsFix.length > 0 && (
           <p className="mt-2 text-sm text-slate-700">
-            비어 있는 정보: {initial.needsFix.map((f) => FIX_LABELS[f]).join(', ')}. 채우면 피팅룸에서 입어 볼 수 있어요.
+            비어 있는 정보: {initial.needsFix.map((f) => FIX_LABELS[f]).join(', ')}. 채우면 AI 피팅과 코디 보드에서 쓸 수 있어요.
           </p>
         )}
         {product.pending && product.shop === 'musinsa' && (

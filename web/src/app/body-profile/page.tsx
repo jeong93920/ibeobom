@@ -135,7 +135,7 @@ export default function BodyProfilePage() {
       }
       setConfirmed(true);
       setInitial({ sex: body.sex, cm: body.cm, kg: body.kg, u: body.u, bodyType: body.bodyType });
-      setMessage({ type: 'success', text: '내 마네킹을 확정했어요. 이제 피팅룸에서 장바구니 옷을 이 몸에 입혀 볼 수 있어요.' });
+      setMessage({ type: 'success', text: '내 마네킹을 확정했어요. 이제 AI 피팅에서 장바구니 옷을 이 몸에 입혀 볼 수 있어요.' });
     } catch (err) {
       setMessage({ type: 'error', text: err instanceof Error ? err.message : '저장에 실패했습니다.' });
     } finally {
@@ -168,7 +168,7 @@ export default function BodyProfilePage() {
         <StateView
           type="empty"
           title="로그인이 필요합니다"
-          description="로그인하면 내 키와 체형에 맞춘 마네킹을 저장하고 피팅룸에서 바로 입어볼 수 있습니다."
+          description="로그인하면 내 키와 체형에 맞춘 마네킹을 저장하고 AI 피팅에서 바로 입어볼 수 있습니다."
           extra={
             <Link
               href="/"

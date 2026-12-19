@@ -69,7 +69,7 @@ export function MannequinBuilder({
   }, []);
 
   const m = body?.measures;
-  // 바꾼 몸이 저장된 값과 다르면 다시 확정해야 피팅룸에 반영된다
+  // 바꾼 몸이 저장된 값과 다르면 다시 확정해야 AI 피팅에 반영된다
   const changed =
     !!body &&
     !!initial &&
@@ -126,8 +126,8 @@ export function MannequinBuilder({
           {!message && (
             <p className={confirmed && !changed ? 'text-[#0F1217]' : 'font-semibold text-[#0F1217]'}>
               {confirmed && !changed
-                ? '확정한 마네킹이에요. 피팅룸에서 이 몸에 장바구니 옷을 입혀 봐요.'
-                : '확정해야 피팅룸에서 이 마네킹에 옷을 입혀 볼 수 있어요.'}
+                ? '확정한 마네킹이에요. AI 피팅에서 이 몸에 장바구니 옷을 입혀 봐요.'
+                : '확정해야 AI 피팅에서 이 마네킹에 옷을 입혀 볼 수 있어요.'}
             </p>
           )}
           {message && (
@@ -139,7 +139,7 @@ export function MannequinBuilder({
             href="/ai-fitting"
             className="inline-flex h-10 items-center rounded-lg border border-[#E2E6EB] px-4 text-sm font-semibold text-[#0F1217] hover:bg-[#F3F5F8]"
           >
-            피팅룸 가기
+            AI 피팅 가기
           </Link>
           <button
             type="button"

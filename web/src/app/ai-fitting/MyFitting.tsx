@@ -303,8 +303,8 @@ export default function MyFitting() {
     load().catch(() => setPhase('error'));
   }, [load]);
 
-  if (phase === 'loading') return <StateView type="loading" title="피팅룸을 준비하는 중이에요" />;
-  if (phase === 'error') return <StateView type="error" title="피팅룸을 불러오지 못했어요" actionLabel="다시 시도" onAction={() => location.reload()} />;
+  if (phase === 'loading') return <StateView type="loading" title="AI 피팅을 준비하는 중이에요" />;
+  if (phase === 'error') return <StateView type="error" title="AI 피팅을 불러오지 못했어요" actionLabel="다시 시도" onAction={() => location.reload()} />;
   if (phase === 'login')
     return (
       <StateView
