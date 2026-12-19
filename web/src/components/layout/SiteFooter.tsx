@@ -8,8 +8,8 @@ const COLUMNS = [
     title: '입어보기',
     links: [
       { href: '/cart', label: '장바구니' },
-      { href: '/fitting-room', label: '피팅룸' },
       { href: '/ai-fitting', label: 'AI 피팅' },
+      { href: '/fitting-room', label: '코디 보드' },
       { href: '/compare', label: '코디 비교' },
     ],
   },
