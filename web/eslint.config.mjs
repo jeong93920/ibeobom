@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // 마네킹 만들기 화면은 따로 도는 정적 파일 (three.js 포함)
+    "public/mannequin/**",
   ]),
 ]);
 

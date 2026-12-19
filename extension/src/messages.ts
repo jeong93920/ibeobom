@@ -1,5 +1,6 @@
 // 쇼핑몰 화면(content script)과 백그라운드가 주고받는 메시지
-import type { ImportRequest } from '../../server/parser/types.ts';
+import type { ImportRequest, PagePayload } from '../../server/parser/types.ts';
+import type { BulkOutcome, CartRow } from './shops/cart.ts';
 
 export const IMPORT_MESSAGE = 'ibeobom:import';
 
@@ -39,3 +40,37 @@ export interface RecentImport {
   pending: boolean;
   at: number;
 }
+
+// ── 장바구니 일괄 가져오기 (#25) ──
+// 쇼핑몰 장바구니 화면 ↔ 백그라운드: 이름이 BULK_PORT인 연결(port)로 시작 요청과 진행 상황을 주고받는다.
+// 연결이 열려 있는 동안은 백그라운드가 잠들지 않는다.
+export const BULK_PORT = 'ibeobom:bulk';
+
+export interface BulkStart {
+  type: 'start';
+  rows: CartRow[];
+}
+
+export interface BulkProgress {
+  type: 'progress';
+  done: number;
+  total: number;
+  outcome: BulkOutcome;
+  name: string;
+}
+
+export interface BulkDone {
+  type: 'done';
+  outcomes: BulkOutcome[];
+}
+
+// 백그라운드 → 뒤쪽 탭으로 연 상품 화면: "이 화면을 읽어서 돌려줘"
+export const READ_MESSAGE = 'ibeobom:read-page';
+
+export interface ReadMessage {
+  type: typeof READ_MESSAGE;
+}
+
+export type ReadResult =
+  | { ok: true; page: PagePayload }
+  | { ok: false; readError: string };

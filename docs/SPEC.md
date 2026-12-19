@@ -96,7 +96,7 @@ flowchart LR
 
 | ID | 우선순위 | 기능 | 완료 조건 |
 |---|---|---|---|
-| F-60 | P0 | 내 정보 삭제 | 체형 정보, 내 옷 사진, 저장한 코디를 언제든 한 번에 삭제 가능 |
+| F-60 | P0 | 내 정보 삭제 | 체형 정보, 기준 옷 치수, 내 옷장(산 옷 포함)과 사진, 저장한 코디, 공유 링크를 언제든 한 번에 삭제 가능. 계정과 장바구니는 남김 |
 | F-61 | P0 | 내 옷 사진 비공개 | 내 옷장 사진은 본인만 볼 수 있음. 공유 링크에도 체형 수치는 나오지 않음 |
 
 ## 5. 시스템 구조
@@ -198,7 +198,7 @@ flowchart TB
 | PATCH | `/api/cart/:id` | 사이즈 변경, 옷장으로 이동, 삭제 |
 | GET/PUT | `/api/body-profile` | 키, 몸무게, 체형, 세부 치수 |
 | POST | `/api/images/cutout` | 옷 이미지 배경 제거 후 저장 |
-| DELETE | `/api/me/data` | 체형 정보, 내 옷 사진, 코디 전부 삭제 |
+| DELETE | `/api/me/data` | 내 정보 한 번에 삭제 (범위는 F-60) |
 | GET/PUT | `/api/reference-garments` | 내 기준 옷 |
 | GET | `/api/size/:productId` | 사이즈 비교 결과와 설명 |
 | GET/POST | `/api/closet` | 내 옷장 |

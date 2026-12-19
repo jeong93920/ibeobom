@@ -108,6 +108,11 @@ test('카테고리 추정', () => {
   assert.equal(guessCategory(undefined, '울 블렌드 저지 셋업 팬츠'), 'bottom');
   assert.equal(guessCategory('어스 > 더 나은 소재 > 남성의류', '멘즈 라이트웨이트 신칠라 스냅-티 풀오버'), 'top');
   assert.equal(guessCategory(undefined, '보아 플리스 자켓'), 'outer');
+  // 플리스·패딩은 소재 이름이라 바지에도 붙는다
+  assert.equal(guessCategory(undefined, '폴라텍 플리스 더블니 팬츠 Grey'), 'bottom');
+  assert.equal(guessCategory(undefined, '경량 패딩 바지'), 'bottom');
+  assert.equal(guessCategory(undefined, '플리스 집업'), 'outer');
+  assert.equal(guessCategory(undefined, '데님 재킷'), 'outer');
   assert.equal(guessCategory(undefined, '스니커즈'), 'other');
 });
 

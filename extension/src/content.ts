@@ -5,14 +5,24 @@ import type { PagePayload } from '../../server/parser/types.ts';
 import { parseProductUrl } from '../../server/parser/url.ts';
 import { SERVER_URL } from './config.ts';
 import {
+  BULK_PORT,
   IMPORT_MESSAGE,
+  READ_MESSAGE,
   STATUS_DISCONNECTED,
   STATUS_TIMEOUT,
   STATUS_UNREACHABLE,
+  type BulkDone,
+  type BulkProgress,
+  type BulkStart,
   type ImportMessage,
   type ImportResult,
+  type ReadMessage,
+  type ReadResult,
 } from './messages.ts';
-import { read29cm } from './shops/cm29.ts';
+import { summarize, type CartRow } from './shops/cart.ts';
+import { read29cm, read29cmOptions } from './shops/cm29.ts';
+import { collectCm29Cart, isCm29CartPage } from './shops/cm29-cart.ts';
+import { isMusinsaCartPage, readMusinsaCart } from './shops/musinsa-cart.ts';
 import { readMusinsa, readMusinsaSelectedSize } from './shops/musinsa.ts';
 
 const STYLE = `
@@ -48,15 +58,47 @@ function currentProduct() {
   return parseProductUrl(new URL(location.href));
 }
 
-function readPage(): { page: PagePayload; preselected: string } {
+async function readPage(): Promise<{ page: PagePayload; preselected: string }> {
   const ref = currentProduct();
   if (!ref) throw new Error('상품 페이지가 아니에요.');
   if (ref.shop === 'musinsa') {
     const page = readMusinsa(document, ref.productId);
     return { page, preselected: readMusinsaSelectedSize(document, page.options) };
   }
-  return { page: read29cm(document, ref.productId), preselected: '' };
+  const page = read29cm(document, ref.productId);
+  // 화면에 실측표도 사이즈 목록도 없으면 29CM이 따로 불러오는 옵션 목록을 읽는다
+  if (page.options.length === 0) page.options = await read29cmOptions(ref.productId);
+  return { page, preselected: '' };
 }
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// 일괄 가져오기(#25)로 뒤쪽 탭에서 열렸을 때: 실측표가 그려질 때까지 조금씩 내리며 다시 읽는다.
+// 끝까지 실측표가 없으면 그때까지 읽은 정보로 돌려준다 (실측표 없이 담고 "정보 채우기"로).
+const READ_WAIT_MS = 12_000;
+
+async function readPageWhenReady(): Promise<ReadResult> {
+  const deadline = Date.now() + READ_WAIT_MS;
+  let last: ReadResult = { ok: false, readError: '상품 정보를 찾지 못했어요.' };
+  while (Date.now() < deadline) {
+    try {
+      const { page } = await readPage();
+      last = { ok: true, page };
+      if (page.sizeTable) return last;
+    } catch (e) {
+      if (!last.ok) last = { ok: false, readError: e instanceof Error ? e.message : String(e) };
+    }
+    window.scrollBy(0, Math.max(400, window.innerHeight));
+    await wait(700);
+  }
+  return last;
+}
+
+chrome.runtime.onMessage.addListener((message: ReadMessage, _sender, sendResponse) => {
+  if (message?.type !== READ_MESSAGE || !currentProduct()) return;
+  readPageWhenReady().then(sendResponse);
+  return true;
+});
 
 // 백그라운드가 오류로 멈춰 대답이 없을 때도 버튼이 "담는 중…"에 머물지 않게 한다 (서버 요청 제한 20초보다 길게)
 const SEND_TIMEOUT_MS = 25_000;
@@ -99,7 +141,8 @@ function mount() {
   const wrap = el('div', { className: 'wrap' });
   const panel = el('div', { className: 'panel', hidden: true });
   const main = el('button', { className: 'main', textContent: '피팅룸에 담기' });
-  wrap.append(panel, main);
+  const bulk = el('button', { className: 'main', textContent: '장바구니 전체 피팅룸에 담기', hidden: true });
+  wrap.append(panel, main, bulk);
   root.append(wrap);
   document.documentElement.append(host);
 
@@ -120,15 +163,20 @@ function mount() {
     );
   };
 
-  main.onclick = () => {
+  let reading = false;
+  main.onclick = async () => {
+    // 옵션 목록을 받는 동안(최대 5초) 다시 눌러도 한 번만 읽는다
+    if (reading) return;
     if (!panel.hidden) {
       panel.hidden = true;
       return;
     }
     const url = location.href;
-    let read: ReturnType<typeof readPage>;
+    let read: Awaited<ReturnType<typeof readPage>>;
+    reading = true;
+    show(el('div', { className: 'msg', textContent: '상품 정보를 읽는 중…' }));
     try {
-      read = readPage();
+      read = await readPage();
     } catch (e) {
       // 화면을 못 읽어도 링크만으로 "정보 대기 중" 담기는 할 수 있다
       // 못 읽은 이유는 서버의 실패 기록(#27)에 남도록 같이 보낸다
@@ -139,6 +187,8 @@ function mount() {
         el('div', { className: 'row' }, el('button', { className: 'sub', textContent: '링크만 담기', onclick: () => submit({ url, readError }) })),
       );
       return;
+    } finally {
+      reading = false;
     }
 
     const { page, preselected } = read;
@@ -163,14 +213,94 @@ function mount() {
     );
   };
 
+  // ── 장바구니 일괄 가져오기 (#25) ──
+  let bulkRunning = false;
+
+  const readCart = async (): Promise<{ rows: CartRow[]; note: string }> => {
+    if (isMusinsaCartPage(new URL(location.href))) return { rows: readMusinsaCart(document), note: '' };
+    const { rows, total } = await collectCm29Cart(document, window);
+    // 29CM은 화면 밖 줄을 그리지 않아서 다 못 모았을 수 있다
+    const note = total !== null && total > rows.length ? `장바구니 ${total}벌 중 ${rows.length}벌을 찾았어요.` : '';
+    return { rows, note };
+  };
+
+  const runBulk = (rows: CartRow[]) => {
+    bulkRunning = true;
+    const status = el('div', { className: 'msg', textContent: `0/${rows.length} 담는 중… 상품 페이지를 뒤에서 하나씩 열어요.` });
+    const last = el('div', { className: 'msg' });
+    show(el('div', { className: 'title', textContent: '피팅룸에 담는 중' }), status, last);
+
+    const finish = (text: string, error: boolean) => {
+      bulkRunning = false;
+      show(
+        el('div', { className: 'title', textContent: error ? '다 담지 못했어요' : '다 담았어요' }),
+        el('div', { className: error ? 'msg err' : 'msg', textContent: text }),
+        el('a', { href: `${SERVER_URL}/cart`, target: '_blank', rel: 'noopener', textContent: '피팅룸 장바구니 열기' }),
+      );
+    };
+
+    let port: chrome.runtime.Port;
+    try {
+      port = chrome.runtime.connect({ name: BULK_PORT });
+    } catch {
+      finish('확장 프로그램이 업데이트됐어요. 페이지를 새로고침해 주세요.', true);
+      return;
+    }
+    let finished = false;
+    port.onMessage.addListener((m: BulkProgress | BulkDone) => {
+      if (m.type === 'progress') {
+        status.textContent = `${m.done}/${m.total} 담는 중…`;
+        last.textContent = `방금: ${m.name}`;
+        return;
+      }
+      finished = true;
+      const bad = m.outcomes.some((o) => o === 'failed' || o === 'login');
+      finish(summarize(m.outcomes), bad);
+      port.disconnect();
+    });
+    port.onDisconnect.addListener(() => {
+      if (!finished) finish('확장 프로그램과 연결이 끊겼어요. 페이지를 새로고침한 뒤 다시 눌러주세요.', true);
+    });
+    port.postMessage({ type: 'start', rows } satisfies BulkStart);
+  };
+
+  bulk.onclick = async () => {
+    // 담는 중에 패널을 닫았으면 다시 눌러 진행 상황을 볼 수 있다
+    if (bulkRunning) {
+      panel.hidden = !panel.hidden;
+      return;
+    }
+    if (!panel.hidden) {
+      panel.hidden = true;
+      return;
+    }
+    show(el('div', { className: 'msg', textContent: '장바구니를 읽는 중…' }));
+    const { rows, note } = await readCart();
+    if (rows.length === 0) {
+      show(el('div', { className: 'msg err', textContent: '장바구니에서 옷을 찾지 못했어요.' }));
+      return;
+    }
+    const ok = el('button', { className: 'ok', textContent: `${rows.length}벌 담기`, onclick: () => runBulk(rows) });
+    show(
+      el('div', { className: 'title', textContent: `장바구니 옷 ${rows.length}벌을 피팅룸에 담을까요?` }),
+      ...(note ? [el('div', { className: 'msg', textContent: note })] : []),
+      el('div', { className: 'msg', textContent: '상품 페이지를 뒤쪽 탭으로 하나씩 열어 사이즈와 실측표를 읽어요. 한 벌에 몇 초 걸려요.' }),
+      el('div', { className: 'row' }, ok),
+    );
+  };
+
   // 쇼핑몰은 페이지를 새로 불러오지 않고 화면만 바꾸므로, 주소를 보고 버튼을 보이거나 숨긴다
   let last = '';
   const sync = () => {
     if (location.href === last) return;
     last = location.href;
+    const here = new URL(location.href);
     const onProduct = currentProduct() !== null;
-    wrap.hidden = !onProduct;
-    panel.hidden = true;
+    const onCart = isMusinsaCartPage(here) || isCm29CartPage(here);
+    main.hidden = !onProduct;
+    bulk.hidden = !onCart;
+    wrap.hidden = !onProduct && !onCart;
+    if (!bulkRunning) panel.hidden = true;
   };
   sync();
   setInterval(sync, 1000);

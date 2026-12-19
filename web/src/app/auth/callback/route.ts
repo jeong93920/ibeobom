@@ -1,4 +1,6 @@
+import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
+import { AFTER_LOGIN_COOKIE, afterLoginPath } from '@/lib/auth/after-login';
 import { createClient } from '@/lib/supabase/server';
 
 export async function GET(request: Request) {
@@ -9,7 +11,10 @@ export async function GET(request: Request) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
-      return NextResponse.redirect(`${origin}/`);
+      const cookieStore = await cookies();
+      const next = afterLoginPath(cookieStore.get(AFTER_LOGIN_COOKIE)?.value);
+      cookieStore.delete(AFTER_LOGIN_COOKIE);
+      return NextResponse.redirect(`${origin}${next}`);
     }
   }
 
