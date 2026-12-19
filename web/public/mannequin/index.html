@@ -1090,13 +1090,18 @@ function post() {
   parent.postMessage({ type: 'ibeobom-body', height: document.body.scrollHeight, body: { sex: state.sex, cm: state.cm, kg: state.kg, u: { ...state.u }, bodyType: type,
     measures: { waist: r1(M.waist), waistN: r1(M.waistN), bust: r1(M.bust), hip: r1(M.hip), thigh: r1(M.thigh), arm: r1(M.arm), chest: r1(M.chest), leg: r1(M.leg), kg: r1(M.kg) } } }, location.origin);
 }
-addEventListener('message', (e) => {
+// id를 같이 보내면 그 몸을 다 그린 뒤에 ibeobom-load-done으로 답한다 (피팅룸은 이 답을 받아야 옷 자리를 계산한다)
+addEventListener('message', async (e) => {
   if (e.origin !== location.origin || !e.data || e.data.type !== 'ibeobom-load') return;
-  const b = e.data.body || {};
+  const b = e.data.body || {}, id = e.data.id;
   const sex = b.sex === 'f' ? 'f' : 'm';
+  const done = (o) => id && parent.postMessage({ type: 'ibeobom-load-done', id, ...o }, location.origin);
+  if (id) { await loadAI(sex); if (!AI[sex]) return done({ error: '마네킹 사진을 불러오지 못했어요.' }); }
   if (sex !== state.sex) { state.sex = sex; buildSliders(); }
   if (b.cm) setCm(Number(b.cm)); if (b.kg) setKg(Number(b.kg));
-  rows.forEach((r) => r.set(Number(b.u?.[r.key]) || 0)); markType(b.bodyType || (Object.values(b.u || {}).some(Number) ? null : '보통')); redraw();
+  rows.forEach((r) => r.set(Number(b.u?.[r.key]) || 0)); markType(b.bodyType || (Object.values(b.u || {}).some(Number) ? null : '보통'));
+  if (!id) return redraw();
+  try { draw(); done({}); } catch (err) { done({ error: String(err && err.message || err) }); }
 });
 // 옷 고르기: 입기/벗기, 사이즈
 {
