@@ -353,7 +353,7 @@ export default function CartPage() {
             <button
               type="button"
               onClick={toggleSelectAll}
-              className="mt-4 hidden text-sm text-[#6E7783] underline underline-offset-2 hover:text-[#0F1217] md:block"
+              className="mt-4 block text-sm text-[#6E7783] underline underline-offset-2 hover:text-[#0F1217]"
             >
               {allFilteredSelected ? '모두 선택 해제' : '모두 선택'}
             </button>
