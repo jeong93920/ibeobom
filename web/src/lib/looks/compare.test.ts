@@ -4,7 +4,7 @@ import {
   buildFittingRoomHref,
   formatMeasureText,
   formatSizeDiffText,
-} from './compare';
+} from './compare.ts';
 
 const REAL_TOP_SIZE_TABLE = {
   unit: 'cm',

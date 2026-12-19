@@ -2,7 +2,7 @@ import {
   measureText,
   sizeDiffText,
   toSizeTable,
-} from '../fitting/room-items';
+} from '../fitting/room-items.ts';
 import type { LookItem, LookItemSource } from './looks';
 
 export type CompareCategory = 'outer' | 'top' | 'bottom' | 'other';
