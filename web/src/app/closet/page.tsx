@@ -308,7 +308,7 @@ export default function ClosetPage() {
                               href={`/fitting-room?items=${encodeURIComponent(item.id)}`}
                               className="inline-flex h-8 items-center bg-[#0F1217] px-3.5 text-xs font-semibold text-white hover:bg-[#2D333C]"
                             >
-                              입어보기
+                              코디하기
                             </Link>
                             {item.source === 'purchased' && (
                               <Button

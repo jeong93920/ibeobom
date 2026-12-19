@@ -239,7 +239,7 @@ export default function CartPage() {
     }
   };
 
-  const fittingRoomHref =
+  const boardHref =
     selectedIds.length > 0
       ? `/fitting-room?items=${encodeURIComponent(selectedIds.join(','))}`
       : '/fitting-room';
@@ -478,7 +478,7 @@ export default function CartPage() {
                             href={`/fitting-room?items=${encodeURIComponent(item.id)}`}
                             className="inline-flex h-9 flex-1 items-center justify-center bg-[#0F1217] text-xs font-semibold text-white hover:bg-[#2D333C]"
                           >
-                            입어보기
+                            코디하기
                           </Link>
                         </>
                       }
@@ -500,10 +500,10 @@ export default function CartPage() {
               <p className="text-lg font-bold">{selectedTotalPrice.toLocaleString('ko-KR')}원</p>
             </div>
             <Link
-              href={fittingRoomHref}
+              href={boardHref}
               className="inline-flex h-11 shrink-0 items-center gap-1.5 bg-white px-5 text-sm font-semibold text-[#0F1217] hover:bg-[#ECEFF3]"
             >
-              {selectedItems.length}벌 입어보기 <Icon name="arrowRight" size={16} />
+              {selectedItems.length}벌 코디하기 <Icon name="arrowRight" size={16} />
             </Link>
           </div>
         </div>

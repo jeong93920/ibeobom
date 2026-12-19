@@ -33,7 +33,7 @@ function Look({ body, layers, className }: { body: string; layers: string[]; cla
 
 const STEPS = [
   { no: '01', title: '담기', text: '무신사·29CM에서 버튼 한 번', href: '/add', img: '/ai-fitting/thumb-sweat.webp' },
-  { no: '02', title: '입어보기', text: '내 체형 마네킹에 실측대로', href: '/fitting-room', img: '/ai-fitting/thumb-tee.webp' },
+  { no: '02', title: '입어보기', text: 'AI가 내 마네킹에 입혀 줘요', href: '/ai-fitting', img: '/ai-fitting/thumb-tee.webp' },
   { no: '03', title: '비교', text: '사이즈·코디를 나란히', href: '/compare', img: '/ai-fitting/thumb-jean.webp' },
 ];
 
@@ -131,7 +131,7 @@ export default function HomePage() {
 
         <div className="absolute bottom-10 left-6 z-20 flex items-center gap-6 sm:left-14">
           {user ? (
-            <Link href="/fitting-room" className="flex h-11 items-center bg-[#0F1217] px-6 text-xs font-semibold tracking-[0.1em] text-white hover:bg-[#2D333C]">
+            <Link href="/ai-fitting" className="flex h-11 items-center bg-[#0F1217] px-6 text-xs font-semibold tracking-[0.1em] text-white hover:bg-[#2D333C]">
               입어보기 시작
             </Link>
           ) : (
