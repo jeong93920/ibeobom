@@ -204,7 +204,7 @@ export default function HomePage() {
             <br />
             My size
           </h2>
-          <p className="mt-6 max-w-xs text-sm leading-6">내 체형과 가장 가까운 마네킹에 S부터 XL까지 바꿔 입혀 보세요.</p>
+          <p className="mt-6 max-w-xs text-sm leading-6">마네킹 설정에서 확정한 내 마네킹에 장바구니 옷을 AI가 입혀 줘요.</p>
           <Link href="/ai-fitting" className="mt-8 flex h-11 w-fit items-center bg-[#0F1217] px-6 text-xs font-semibold tracking-[0.1em] text-white hover:bg-[#2D333C]">
             AI 피팅 해보기
           </Link>
