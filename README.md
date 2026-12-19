@@ -1,4 +1,4 @@
-# 입어봄 (가칭)
+# 입어봄
 
 > 사기 전에, 장바구니의 옷을 이미 가진 내 옷과 함께 내 체형 마네킹에 실제 치수대로 입혀보고, 내 옷 기준으로 사이즈까지 알려주는 피팅룸
 
@@ -17,6 +17,23 @@
 
 입어봄은 이 기능들을 쇼핑몰 구분 없는 장바구니 하나에서, 사기 직전에, 한 화면으로 묶었습니다. ([D-18](docs/decisions.md))
 
+## 주요 기능
+
+- **쇼핑몰 통합 장바구니 (`/cart`, `/add`)**: 크롬 확장 프로그램(PC) 또는 링크·공유하기(모바일 PWA)로 무신사·29CM 상품을 한곳에 저장하고, 상품명·대표 사진·실측을 직접 수정할 수 있습니다.
+- **체형 마네킹 설정 (`/body-profile`)**: 키·몸무게·체형과 세부 치수를 입력해 내 체형 비율의 마네킹을 생성합니다.
+- **피팅룸 (`/fitting-room`)**: 장바구니 옷과 내 옷장 옷을 마네킹 위에 겹쳐 입히고, 사이즈 변경에 따른 실측 차이를 확인합니다.
+- **나란히 비교 & 코디 저장 (`/compare`)**: 같은 옷의 M/L 사이즈나 서로 다른 코디 2~3개를 나란히 비교하고, 마음에 드는 조합을 저장해 다시 불러오거나 피팅룸으로 바로 이동합니다.
+- **내 옷장 (`/closet`)**: 이미 가지고 있는 옷을 등록해 장바구니 상품과 함께 코디·비교합니다.
+- **내 정보 관리 (`/settings`)**: Google 로그인 기반으로 데이터를 관리하며, 저장된 내 데이터를 직접 삭제할 수 있습니다.
+
+## 기술 스택
+
+- **Web**: Next.js (App Router), React, TypeScript, Tailwind CSS, PWA
+- **Extension**: Chrome Extension (Manifest V3), TypeScript
+- **Backend / DB / Auth**: Next.js Route Handlers, Supabase (PostgreSQL, Google OAuth)
+- **Fitting / Size**: 자체 마네킹·실측표 정규화 모듈 (`fitting/`, `server/size/`)
+- **Deploy**: Vercel (`icn1` 서울 리전)
+
 ## 구성
 
 | 폴더 | 내용 | 담당 |
@@ -31,51 +48,16 @@
 
 > 각 폴더는 담당자가 직접 만들어 커밋합니다. 개인 평가에 GitHub 기여도가 반영되기 때문입니다.
 
-## 문서
-
-- [기능 명세서](docs/SPEC.md)
-- [역할과 일정](docs/PLAN.md)
-- [사람별 할 일](docs/roles/README.md)
-- [협업 규칙](CONTRIBUTING.md)
-- [그라운드 룰](docs/ground-rules.md)
-- [의사결정 기록](docs/decisions.md)
-- [회의록](docs/meetings/)
-- [데일리 스탠드업](docs/standup.md)
-- [주간 회고](docs/retro.md)
-- [도전과 해결 기록](docs/challenges.md)
-- [발표 준비 체크리스트](docs/presentation.md)
-
 ## 실행 방법
 
-> 개발이 진행되면서 채웁니다. 채점 기준이 "README만 보고 실행할 수 있는지"이므로 마감 전에 반드시 완성합니다. (README는 12/21 이후에도 수정 가능)
+### 사전 요구사항
 
-1. 웹사이트 실행 (Node.js 22.18 이상)
-   ```bash
-   npm ci
-   cp .env.example web/.env.local
-   npm run dev --workspace web
-   ```
-   `web/.env.local`에 환경 변수를 채운 뒤 실행하고 http://localhost:3000 을 엽니다.
-2. 확장 프로그램 설치 (스크린샷 추가 예정)
-   ```bash
-   cd extension
-   npm install
-   npm run build
-   ```
-   크롬 → `chrome://extensions` → 오른쪽 위 "개발자 모드" 켜기 → "압축해제된 확장 프로그램 로드" → `extension/` 폴더 선택. 무신사·29CM 상품 페이지 왼쪽 아래에 "피팅룸에 담기" 버튼이 생깁니다. 웹사이트(`http://localhost:3000`)에 로그인되어 있어야 내 장바구니에 담깁니다.
-3. 환경 변수: Supabase 프로젝트의 Settings → API에서 확인합니다.
-   - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`: 로그인과 DB 연결
-   - `SUPABASE_SERVICE_ROLE_KEY`: 서버 전용. 공개하면 안 됩니다.
-4. 배포: [배포하기](docs/deploy.md)
+- **Node.js 22.18 이상** 및 npm
+- **Supabase 프로젝트** (Google OAuth 로그인 및 DB 테이블 적용 필요)
 
-## 일정
+### 1. 저장소 클론 및 의존성 설치
 
-| 날짜 | 내용 |
-|---|---|
-| 12/20(일) 23:59 | 코드 제출 마감. 12/21 0시부터 기능 코드 커밋 금지 |
-| 12/21 ~ 12/22 | README, 발표 자료만 수정 |
-| 12/23(수) | 발표 |
-
-## 디자인 출처
-
-- UI 키트: Open Fashion - Free eCommerce UI Kit (Figma Community, https://www.figma.com/community/file/복사한주소)
+```bash
+git clone [https://github.com/jeong93920/ibeobom.git](https://github.com/jeong93920/ibeobom.git)
+cd ibeobom
+npm ci
