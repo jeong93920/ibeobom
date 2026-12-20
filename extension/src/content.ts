@@ -35,7 +35,7 @@ const STYLE = `
   .panel { position: absolute; left: 0; bottom: 56px; width: 260px; background: #fff;
     border-radius: 12px; padding: 16px; box-shadow: 0 8px 28px rgba(0,0,0,.18); }
   .title { font-weight: 700; margin-bottom: 8px; }
-  .sizes { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+  .sizes { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; max-height: 160px; overflow-y: auto; }
   .size { border: 1px solid #ddd; background: #fff; padding: 6px 10px; border-radius: 8px; }
   .size[aria-pressed="true"] { border-color: #111; background: #111; color: #fff; }
   .row { display: flex; gap: 8px; }
@@ -66,8 +66,10 @@ async function readPage(): Promise<{ page: PagePayload; preselected: string }> {
     return { page, preselected: readMusinsaSelectedSize(document, page.options) };
   }
   const page = read29cm(document, ref.productId);
-  // 화면에 실측표도 사이즈 목록도 없으면 29CM이 따로 불러오는 옵션 목록을 읽는다
-  if (page.options.length === 0) page.options = await read29cmOptions(ref.productId);
+  // 29CM이 따로 불러오는 옵션 목록에서 색상을 읽는다. 화면에 실측표도 사이즈 목록도 없으면 사이즈도 여기서 읽는다
+  const { sizes, colors } = await read29cmOptions(ref.productId);
+  if (page.options.length === 0) page.options = sizes;
+  page.colors = colors;
   return { page, preselected: '' };
 }
 
@@ -197,17 +199,26 @@ function mount() {
     const sizeButtons = page.options.map((size) =>
       el('button', { className: 'size', textContent: size }),
     );
+    // 색상은 안 골라도 담을 수 있다. 하나뿐이면 묻지 않는다
+    const colors = (page.colors ?? []).length > 1 ? page.colors! : [];
+    let color = '';
+    const colorButtons = colors.map((c) => el('button', { className: 'size', textContent: c }));
     const refresh = () => {
+      colorButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.textContent === color)));
       sizeButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.textContent === selected)));
       ok.disabled = page.options.length > 0 && !selected;
     };
     sizeButtons.forEach((b) => (b.onclick = () => ((selected = b.textContent ?? ''), refresh())));
-    ok.onclick = () => submit({ url, page, selectedSize: selected });
+    colorButtons.forEach((b) => (b.onclick = () => ((color = b.textContent === color ? '' : (b.textContent ?? '')), refresh())));
+    ok.onclick = () => submit({ url, page, selectedSize: selected, ...(color ? { selectedColor: color } : {}) });
     refresh();
 
     show(
       el('div', { className: 'title', textContent: page.options.length ? '사이즈를 골라주세요' : '피팅룸에 담을까요?' }),
       el('div', { className: 'sizes' }, ...sizeButtons),
+      ...(colors.length
+        ? [el('div', { className: 'msg', textContent: '색상을 고르면 AI 피팅이 그 색으로 입혀요.' }), el('div', { className: 'sizes' }, ...colorButtons)]
+        : []),
       ...(page.sizeTable ? [] : [el('div', { className: 'msg', textContent: '이 상품은 실측표를 찾지 못했어요. 그래도 담을 수 있어요.' })]),
       el('div', { className: 'row' }, ok),
     );

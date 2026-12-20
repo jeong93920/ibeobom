@@ -2,7 +2,7 @@
 // 화면 읽기는 musinsa-cart.ts, cm29-cart.ts가 하고, 여기는 화면 없이 테스트할 수 있는 것만 둔다.
 import type { ShopType } from '../../../shared/types.ts';
 import { sameSize } from '../../../shared/effective-item.ts';
-import { sizeOfCombined } from '../../../server/parser/page-read.ts';
+import { COLOR_NAME, colorOfCombined, sizeOfCombined } from '../../../server/parser/page-read.ts';
 
 // 장바구니 한 줄
 export interface CartRow {
@@ -40,6 +40,15 @@ export function optionCandidates(text: string): string[] {
     .filter((s) => s && !/^\d+\s*개$/.test(s))
     // 이름 없이 "블랙:M"만 있으면 뒤쪽 값도 후보로
     .flatMap((s) => (s.includes(':') ? [s, s.split(':').pop()!.trim()] : [s]));
+}
+
+// 옵션 글자에서 고른 색상. 상품의 색상 목록에 있는 값만 쓰고, 못 찾으면 ''
+export function pickColor(text: string, colors: string[]): string {
+  const labeled = [...text.matchAll(/\[([^\]]+)\]\s*([^[]*)/g)].map((m) => [m[1].trim(), m[2].trim()]);
+  const found = labeled.length
+    ? labeled.map(([label, value]) => colorOfCombined(label, value) ?? (COLOR_NAME.test(label) ? value : ''))
+    : text.split(/[/:]/).map((s) => s.trim());
+  return colors.find((c) => found.some((f) => f.toLowerCase() === c.toLowerCase())) ?? '';
 }
 
 // 후보 중 상품 페이지 사이즈 목록에 있는 값을 고른다. 못 고르면 '' (사이즈 없이 담고 "정보 채우기"로).
