@@ -73,9 +73,6 @@ export default function CartPage() {
   const [movedName, setMovedName] = useState('');
 
   const fetchCart = useCallback(async () => {
-    setStatus('loading');
-    setErrorMessage('');
-
     try {
       const res = await fetch('/api/cart', { cache: 'no-store' });
 
@@ -102,8 +99,17 @@ export default function CartPage() {
   }, []);
 
   useEffect(() => {
-    void fetchCart();
+    // 처음 상태가 이미 'loading'이라 여기서 다시 바꾸지 않는다
+    void (async () => {
+      await fetchCart();
+    })();
   }, [fetchCart]);
+
+  const retry = () => {
+    setStatus('loading');
+    setErrorMessage('');
+    void fetchCart();
+  };
 
   const categoryOf = useCallback(
     (item: CartItemWithProduct) =>
@@ -321,7 +327,7 @@ export default function CartPage() {
           title="장바구니를 불러오지 못했습니다"
           description={errorMessage}
           actionLabel="다시 시도"
-          onAction={() => void fetchCart()}
+          onAction={retry}
         />
       )}
 
