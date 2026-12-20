@@ -562,10 +562,10 @@ function Room({ onStale }: { onStale: () => void }) {
               onPick={setKind}
               statusOf={(i) => {
                 const job = jobs[layerKey(i.id, drawnSize(i, sizeOf(i)))];
-                return job ? (job.state === 'failed' ? '입히지 못했어요' : '입히는 중…') : null;
+                return job ? (job.state === 'failed' ? '실패' : '입히는 중') : null;
               }}
             />
-            <p className="mb-4 flex items-baseline justify-between gap-2 border-b border-[#E2E6EB] pb-3 text-xs text-[#5E6773]">
+            <p className="mb-5 flex items-baseline justify-between gap-2 py-3 text-xs text-[#5E6773]">
               <span>
                 입은 옷 {summary.buying + summary.owned}벌{summary.owned > 0 && ` · 가진 옷 ${summary.owned}벌`}
               </span>

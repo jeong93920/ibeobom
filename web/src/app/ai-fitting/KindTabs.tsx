@@ -1,3 +1,4 @@
+import { Icon } from '@/components/ui/Icon';
 import type { RoomItem } from '@/lib/fitting/room-items';
 
 export type Kind = NonNullable<RoomItem['category']>;
@@ -13,37 +14,42 @@ interface KindTabsProps {
   statusOf: (item: RoomItem) => string | null;
 }
 
-/** 종류 고르기. 칸마다 지금 입은 옷을 보여 줘서, 다른 종류를 보고 있어도 무엇을 입었는지 알 수 있다 */
+/** 종류 고르기. 탭마다 지금 입은 옷 사진을 보여 줘서, 다른 종류를 보고 있어도 무엇을 입었는지 알 수 있다 */
 export function KindTabs({ items, worn, active, onPick, statusOf }: KindTabsProps) {
   return (
-    <div role="group" aria-label="옷 종류" className="mb-4 grid grid-cols-3 gap-2">
+    <div role="group" aria-label="옷 종류" className="grid grid-cols-3 border-b border-[#E2E6EB]">
       {KINDS.map((kind) => {
         const list = items.filter((i) => i.category === kind);
         const wearing = list.find((i) => worn.includes(i.id));
         const img = wearing && (wearing.pickedImage ?? wearing.images[0]);
+        const status = wearing && statusOf(wearing);
         const on = kind === active;
         return (
           <button
             key={kind}
             type="button"
             aria-pressed={on}
+            aria-label={`${KIND_LABEL[kind]} ${list.length}벌, ${wearing ? `입은 옷 ${wearing.name}` : '안 입음'}${status ? `, ${status}` : ''}`}
             onClick={() => onPick(kind)}
-            className={`min-w-0 rounded-xl border p-2 text-left transition-colors ${
-              on ? 'border-[#0F1217] bg-[#0F1217] text-white' : 'border-[#E2E6EB] bg-white text-[#0F1217] hover:bg-[#F3F5F8]'
+            className={`-mb-px flex min-w-0 items-center gap-2.5 border-b-2 pb-3 pt-1 text-left transition-colors ${
+              on ? 'border-[#0F1217] text-[#0F1217]' : 'border-transparent text-[#5E6773] hover:text-[#0F1217]'
             }`}
           >
-            <span className="flex items-center justify-between gap-1 text-sm font-semibold">
-              {KIND_LABEL[kind]}
-              <span className={`text-xs font-normal ${on ? 'text-white/80' : 'text-[#5E6773]'}`}>{list.length}벌</span>
+            <span
+              className={`flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#F3F5F8] transition-opacity ${
+                on ? '' : 'opacity-60'
+              }`}
+            >
+              {img ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={img} alt="" className="h-full w-full object-cover" />
+              ) : (
+                <Icon name="hanger" size={20} />
+              )}
             </span>
-            <span className="mt-2 flex items-center gap-2">
-              <span className={`h-9 w-9 shrink-0 overflow-hidden rounded-md ${img ? 'bg-white' : `border border-dashed ${on ? 'border-white/50' : 'border-[#C7CDD4]'}`}`}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {img && <img src={img} alt="" className="h-full w-full object-cover" />}
-              </span>
-              <span className={`line-clamp-2 min-w-0 text-[11px] leading-4 ${on ? 'text-white/90' : 'text-[#5E6773]'}`}>
-                {wearing ? (statusOf(wearing) ?? wearing.name) : '안 입음'}
-              </span>
+            <span className="min-w-0">
+              <span className={`block text-sm ${on ? 'font-bold' : 'font-medium'}`}>{KIND_LABEL[kind]}</span>
+              <span className="block truncate text-xs text-[#5E6773]">{status ?? `${list.length}벌`}</span>
             </span>
           </button>
         );
