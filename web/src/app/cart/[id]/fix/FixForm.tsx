@@ -210,13 +210,17 @@ export default function FixForm({ cartItemId, back, product, initial }: FixFormP
         <Section title="입힐 이미지" missing={missing.has('image')}>
           {product.images.length ? (
             <>
-              <p className="text-xs text-slate-500">옷만 찍힌 사진을 고르면 더 자연스럽게 입혀져요.</p>
+              <p className="text-xs text-slate-500">입고 싶은 색의 사진을 고르면 그 색으로 입혀요. 옷만 찍힌 사진이 더 자연스러워요.</p>
               <div className="grid grid-cols-4 gap-2">
                 {product.images.map((src, i) => (
                   <button
                     key={src}
                     type="button"
-                    onClick={() => setImageUrl(src)}
+                    onClick={() => {
+                      // 다른 사진을 고르면 그 사진의 색으로 입힌다. 전에 고른 색이 남아 있으면 사진 색을 덮으므로 지운다
+                      if (src !== imageUrl) setColor('');
+                      setImageUrl(src);
+                    }}
                     aria-pressed={imageUrl === src}
                     aria-label={`이미지 ${i + 1}`}
                     className={`aspect-square overflow-hidden rounded border-2 ${
@@ -237,7 +241,7 @@ export default function FixForm({ cartItemId, back, product, initial }: FixFormP
 
         <Section title="색상">
           <p className="text-xs text-slate-500">
-            입고 싶은 색의 사진이 위에 있으면 그 사진을 고르는 게 가장 정확해요. 사진이 없으면 색을 알려 주세요. AI가 사진 속 옷을 그 색으로 바꿔 입혀요. 비워 두거나 색 이름이 코드(예: CNGR)면 사진 속 색으로 입혀요. 그린, 라임, 민트처럼 초록에 가까운 색은 아직 잘 안 입혀질 수 있어요.
+            위에 입고 싶은 색의 사진이 없을 때만 골라 주세요. AI가 사진 속 옷을 그 색으로 바꿔 입혀요. 비워 두거나 색 이름이 코드(예: CNGR)면 사진 속 색으로 입혀요. 그린, 라임, 민트처럼 초록에 가까운 색은 아직 잘 안 입혀질 수 있어요.
           </p>
           {o.colors?.length ? (
             <div className="flex flex-wrap gap-2">

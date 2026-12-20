@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { basicsFromLd, buildSizeTable, findProductLd, isSameProduct, parseCm, sizeOfCombined, sizesOrTable } from './page-read.ts';
-import { cm29Colors, cm29ColorsFromApi, cm29Options, cm29OptionsFromApi } from './cm29.ts';
+import { cm29Colors, cm29ColorsFromApi, cm29Images, cm29Options, cm29OptionsFromApi } from './cm29.ts';
 
 test('숫자 읽기', () => {
   assert.equal(parseCm(' 112 '), 112);
@@ -266,4 +266,15 @@ test('29CM 페이지 안 옵션에서 색상을 읽는다 (링크로 담을 때)
   assert.deepEqual(cm29Colors([[pair('컬러', '블랙'), pair('컬러', '네이비')].join()]), []);
   assert.deepEqual(cm29Colors([pair('사이즈', 'M')]), []);
   assert.deepEqual(cm29Colors([]), []);
+});
+
+test('29CM 사진: JSON-LD에 없는 색상 사진까지 모으고, 다른 상품 목록은 읽지 않는다', () => {
+  const item = (n: number) => `{\\"imageUrl\\":\\"/item/2026/${n}.jpg\\",\\"itemImageMapping\\":[{\\"imageUrl\\":\\"/item/2026/${n}.jpg\\"}]}`;
+  const list = (...ns: number[]) => `\\"itemImages\\":[${ns.map(item).join(',')}],\\"imageUrl\\":\\"/item/2026/99.jpg\\"`;
+  const url = (n: number) => `https://img.29cm.co.kr/item/2026/${n}.jpg`;
+  const known = [url(1), url(2)];
+  assert.deepEqual(cm29Images([list(7, 8), list(1, 2, 3, 4)], known), [1, 2, 3, 4].map(url));
+  assert.deepEqual(cm29Images([list(7, 8)], known), known);
+  assert.deepEqual(cm29Images(['\\"itemImages\\":[{\\"imageUrl'], known), known);
+  assert.deepEqual(cm29Images([], known), known);
 });

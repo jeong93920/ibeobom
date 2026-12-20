@@ -1,7 +1,7 @@
 // 29CM 상품 화면 읽기. 29CM 화면이 바뀌면 이 파일과 server/parser/cm29.ts를 고친다.
 // 옵션 읽기(cm29Options)는 서버와 같이 쓴다.
 import type { PagePayload } from '../../../server/parser/types.ts';
-import { cm29ColorsFromApi, cm29Options, cm29OptionsFromApi, cm29OptionsUrl } from '../../../server/parser/cm29.ts';
+import { cm29ColorsFromApi, cm29Images, cm29Options, cm29OptionsFromApi, cm29OptionsUrl } from '../../../server/parser/cm29.ts';
 import { basicsFromLd, buildSizeTable, findProductLd, isSameProduct, sizesOrTable } from '../../../server/parser/page-read.ts';
 
 function readSizeTable(doc: Document) {
@@ -61,16 +61,15 @@ export function read29cm(doc: Document, productId: string): PagePayload {
     throw new Error('다른 상품의 정보가 남아 있어요. 페이지를 새로고침한 뒤 다시 눌러주세요.');
   }
 
-  const scripts = [...doc.querySelectorAll('script:not([src])')]
-    .map((s) => s.textContent ?? '')
-    .filter((t) => t.includes('optionItemValue'));
+  const texts = [...doc.querySelectorAll('script:not([src])')].map((s) => s.textContent ?? '');
+  const scripts = texts.filter((t) => t.includes('optionItemValue'));
 
   const sizeTable = readSizeTable(doc);
   return {
     name: basics.name,
     brand: basics.brand,
     price: basics.price,
-    images: basics.images,
+    images: cm29Images(texts.filter((t) => t.includes('itemImages')), basics.images),
     categoryText: basics.categoryText,
     // 컬러+사이즈 상품은 옵션이 비어서, 실측표가 있으면 그 사이즈로 사이즈 고르기를 보여 준다
     options: sizesOrTable(cm29Options(scripts), sizeTable),

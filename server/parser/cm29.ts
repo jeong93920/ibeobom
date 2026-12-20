@@ -18,6 +18,33 @@ function optionPairs(scriptTexts: string[]): { name: string; value: string }[] {
   return scriptTexts.flatMap((text) => [...text.matchAll(re)].map((m) => ({ name: m[1], value: m[2] })));
 }
 
+/**
+ * 상품 사진을 모두 모은다. JSON-LD에는 앞의 3장만 있어서 색이 여러 개인 옷은 다른 색 사진이 빠진다.
+ * 화면 스크립트의 itemImages에는 다 들어 있다. 다른 상품의 목록을 잘못 읽지 않게, 이미 읽은 사진이 들어 있는 목록만 쓴다.
+ * 못 찾으면 이미 읽은 사진을 그대로 돌려준다.
+ */
+export function cm29Images(scriptTexts: string[], known: string[]): string[] {
+  const path = (src: string) => src.replace(/^https?:\/\/[^/]+/, '').split('?')[0];
+  const knownPaths = new Set(known.map(path));
+  for (const raw of scriptTexts) {
+    const text = raw.replaceAll('\\"', '"');
+    for (const { index } of text.matchAll(/"itemImages"\s*:\s*\[/g)) {
+      const start = text.indexOf('[', index);
+      let depth = 0;
+      let end = start;
+      for (; end < text.length; end++) {
+        if (text[end] === '[') depth++;
+        else if (text[end] === ']' && --depth === 0) break;
+      }
+      const paths = [...text.slice(start, end).matchAll(/"imageUrl"\s*:\s*"([^"]+)"/g)].map((m) => path(m[1])).filter((p) => p.startsWith('/item/'));
+      if (!paths.some((p) => knownPaths.has(p))) continue;
+      const more = [...new Set(paths)].filter((p) => !knownPaths.has(p)).map((p) => `https://img.29cm.co.kr${p}`);
+      return [...known, ...more];
+    }
+  }
+  return known;
+}
+
 /** 페이지 안 옵션에서 사이즈 */
 export function cm29Options(scriptTexts: string[]): string[] {
   const groups = new Map<string, string[]>();
@@ -110,7 +137,7 @@ export function parse29cmHtml(html: string, productId: string): PagePayload {
     name: basics.name,
     brand: basics.brand,
     price: basics.price,
-    images: basics.images,
+    images: cm29Images([html], basics.images),
     categoryText: basics.categoryText,
     options: cm29Options([html]),
     colors: cm29Colors([html]),
