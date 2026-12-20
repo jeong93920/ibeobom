@@ -51,6 +51,16 @@ test('상의는 위, 하의는 아래에 겹치지 않는 자리로 놓는다', 
   assert.deepEqual(autoSpots([item('a', 'top')]).a, { x: 50, y: 50 });
 });
 
+test('긴 코트도 위가 잘리지 않게 놓는다', () => {
+  const coat = item('b', 'outer', {
+    sizeTable: { sizes: { FREE: { length: 128 } } } as unknown as RoomItem['sizeTable'],
+  });
+  const spots = autoSpots([item('a', 'top'), coat, item('c', 'bottom')]);
+  const half = boardHeight(coat, 'FREE') / 2;
+  assert.ok(spots.b.y - half >= 0 && spots.b.y + half <= 100);
+  assert.equal(spots.a.y, 25);
+});
+
 test('보드 밖으로 끌어도 잡을 수 있는 자리에 남는다', () => {
   assert.deepEqual(moveSpot({ x: 50, y: 50 }, 500, -500), { x: 92, y: 8 });
 });
