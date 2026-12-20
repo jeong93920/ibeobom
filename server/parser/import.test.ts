@@ -197,3 +197,11 @@ test('29CM 링크: 페이지에 옵션이 없으면 옵션 목록에서 사이�
   assert.deepEqual(colors, ['블랙', '네이비']);
   assert.equal(selectedColor, undefined);
 });
+
+test('색상이 하나뿐인 옷은 고른 색을 저장하지 않는다', async () => {
+  const page = { name: '니트', brand: '', price: 1000, images: ['https://image.msscdn.net/a.jpg'], options: ['M'], sizeTable: null };
+  const url = 'https://www.29cm.co.kr/products/4383477';
+  const add = (colors: string[], selectedColor: string) => buildImport({ url, selectedSize: 'M', selectedColor, page: { ...page, colors } }, noNetwork);
+  assert.equal((await add(['블랙'], '블랙')).selectedColor, undefined);
+  assert.equal((await add(['블랙', '네이비'], '네이비')).selectedColor, '네이비');
+});

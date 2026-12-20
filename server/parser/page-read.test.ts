@@ -253,6 +253,9 @@ test('29CM 옵션 응답에서 색상 이름을 읽는다', () => {
   const joined = { data: { layout: ['COLOR:SIZE'], list: [option('블랙:M'), option('블랙:L'), option('브라운:M')] } };
   assert.deepEqual(cm29ColorsFromApi(joined), ['블랙', '브라운']);
   assert.deepEqual(cm29ColorsFromApi({ data: { layout: ['사이즈'], list: [option('M')] } }), []);
+  // 옵션이 하나뿐이면 사이즈 자리에 들어가므로 색상에 또 넣지 않는다
+  assert.deepEqual(cm29ColorsFromApi({ data: { layout: ['컬러'], list: [option('블랙'), option('네이비')] } }), []);
+  assert.deepEqual(cm29ColorsFromApi({ data: { layout: ['컬러/사이즈'], list: [option('블랙/M'), option('네이비/M')] } }), []);
   assert.deepEqual(cm29ColorsFromApi(null), []);
 });
 

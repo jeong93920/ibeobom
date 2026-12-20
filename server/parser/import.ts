@@ -195,7 +195,8 @@ export async function buildImport(body: unknown, fetchFn?: FetchLike): Promise<I
 
   if (req.page !== undefined) {
     const page = checkPagePayload(req.page);
-    const selectedColor = cleanColor(req.selectedColor);
+    // 색상이 하나뿐인 옷은 고를 색이 없다. 저장하면 다시 담을 때 색이 바뀐 것으로 보고 입힌 그림을 지운다
+    const selectedColor = page.colors ? cleanColor(req.selectedColor) : '';
     return {
       product: readyProduct(ref, page),
       selectedSize,

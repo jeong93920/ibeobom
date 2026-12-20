@@ -71,6 +71,8 @@ export function cm29ColorsFromApi(json: unknown): string[] {
   const layout = Array.isArray(data?.layout) ? data.layout.map(String) : [];
   const depth = layout.findIndex((name) => COLOR_NAME.test(name));
   if (depth < 0) return [];
+  // 옵션이 색상 하나뿐이면 cm29OptionsFromApi가 이미 사이즈 자리에 넣는다 (cm29Colors와 같은 규칙)
+  if (layout.length === 1 && !layout[0].includes(':')) return [];
   return uniqueOptions(titlesAt(data?.list, depth).map((t) => colorOfCombined(layout[depth], t) ?? t));
 }
 

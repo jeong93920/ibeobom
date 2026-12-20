@@ -403,7 +403,7 @@ export default function CartPage() {
                     <ProductCard
                       key={item.id}
                       mall={item.product.shop}
-                      brand={effective.brand}
+                      brand={[effective.brand, item.overrides.color].filter(Boolean).join(' · ')}
                       name={effective.name}
                       price={item.product.price}
                       imageUrl={displayImage}

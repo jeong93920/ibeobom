@@ -97,7 +97,9 @@ export default function FixForm({ cartItemId, back, product, initial }: FixFormP
     // 쇼핑몰 실측표에 이 사이즈가 있고 아무것도 입력하지 않았으면 쇼핑몰 값을 그대로 쓴다
     const anyInput = Object.values(values).some((v) => v.trim());
     let measurements: CartItemOverrides['measurements'] = [];
-    if (anyInput || !hasShopTable) {
+    // 색상만 바꿀 때는 실측을 몰라도 저장할 수 있다 (AI 피팅은 실측이 없으면 보통 치수로 입힌다)
+    const colorChanged = color.trim() !== (o.color ?? '');
+    if (anyInput || (!hasShopTable && !colorChanged)) {
       const r = fromFieldValues(category, values);
       setFieldErrors(r.errors);
       if (Object.keys(r.errors).length) {
@@ -108,6 +110,7 @@ export default function FixForm({ cartItemId, back, product, initial }: FixFormP
       measurements = [...r.measurements, ...others.filter((m) => !names.has(m.name))];
     } else {
       setFieldErrors({});
+      if (!hasShopTable) measurements = others;
     }
 
     setSaving(true);
@@ -234,7 +237,7 @@ export default function FixForm({ cartItemId, back, product, initial }: FixFormP
 
         <Section title="색상">
           <p className="text-xs text-slate-500">
-            색상이 여러 개인 옷은 입고 싶은 색을 알려 주세요. AI 피팅에서 그 색으로 다시 입혀요. 비워 두면 사진 속 색으로 입혀요.
+            색상이 여러 개인 옷은 입고 싶은 색을 알려 주세요. AI 피팅에서 그 색으로 다시 입혀요. 비워 두면 사진 속 색으로 입혀요. 그린, 라임, 민트처럼 초록에 가까운 색은 아직 잘 안 입혀질 수 있어요.
           </p>
           {o.colors?.length ? (
             <div className="flex flex-wrap gap-2">
