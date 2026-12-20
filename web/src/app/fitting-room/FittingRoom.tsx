@@ -304,13 +304,12 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
   }
 
   async function pickPhoto(item: RoomItem, src: string) {
-    if (!item.category) return;
     const before = photoOf(item);
     setNotice('');
     setPhotos((prev) => ({ ...prev, [item.id]: LOADING }));
     let photo: PhotoState;
     try {
-      photo = { status: 'ready', photo: await cutPhoto(src, item.category) };
+      photo = { status: 'ready', photo: await cutPhoto(src) };
     } catch (e) {
       setPhotos((prev) => ({ ...prev, [item.id]: before }));
       setNotice(e instanceof Error ? e.message : '사진을 준비하지 못했어요.');
