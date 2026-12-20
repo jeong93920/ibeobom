@@ -41,6 +41,25 @@ async function run(work: () => Promise<object>) {
   }
 }
 
+const itemsLink = (page: string, items: Garment[]) =>
+  `${page}?items=${items.map((g) => encodeURIComponent(g.id)).join(',')}`;
+
+/** 내 마네킹에 AI로 입혀 볼 링크 (#124). AI 피팅은 상의·하의·아우터만 입힐 수 있다 */
+function tryOn(items: Garment[], siteUrl: string) {
+  const wearable = items.filter((g) => g.category !== 'other');
+  const skipped = items.filter((g) => g.category === 'other');
+  return {
+    ...(wearable.length ? { try_on_url: itemsLink(`${siteUrl}/ai-fitting`, wearable) } : {}),
+    ...(skipped.length ? { not_in_try_on: skipped.map((g) => g.name) } : {}),
+    ...(wearable.some((g) => g.uploaded)
+      ? {
+          try_on_note:
+            '직접 올린 옷은 AI 피팅 화면에서 사용자가 그 옷을 누르고 동의해야 입혀져요. 동의하면 배경을 지운 사진이 구글 AI로 가요.',
+        }
+      : {}),
+  };
+}
+
 export function createServer(store: Store, siteUrl: string): McpServer {
   const server = new McpServer({ name: 'ibeobom', version: '1.0.0' });
 
@@ -96,7 +115,8 @@ export function createServer(store: Store, siteUrl: string): McpServer {
     {
       title: '코디 만들기',
       description:
-        '고른 옷들을 하나의 코디로 묶어 사용자의 입어봄 계정에 저장하고, 바로 열어 볼 링크를 준다. ' +
+        '고른 옷들을 하나의 코디로 묶어 사용자의 입어봄 계정에 저장하고 링크를 준다. ' +
+        'open_url은 코디 보드, try_on_url은 사용자의 마네킹에 AI로 입혀 보는 화면이다. ' +
         '먼저 list_cart와 list_closet으로 옷을 확인하고, 사용자가 원하는 상황에 맞는 item_id를 고른다.',
       inputSchema: {
         name: z.string().min(1).max(LOOK_NAME_MAX_LENGTH).describe('코디 이름. 예: 출근룩'),
@@ -133,7 +153,8 @@ export function createServer(store: Store, siteUrl: string): McpServer {
             from: g.source === 'cart' ? '장바구니' : '내 옷장',
           })),
           price_to_buy: buying.reduce((sum, g) => sum + (g.price ?? 0), 0),
-          open_url: `${siteUrl}/fitting-room?items=${items.map((g) => encodeURIComponent(g.id)).join(',')}`,
+          open_url: itemsLink(`${siteUrl}/fitting-room`, items),
+          ...tryOn(items, siteUrl),
         };
       }),
   );
