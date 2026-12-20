@@ -488,7 +488,15 @@ export default function MyFitting() {
                       {measureText(i.sizeTable, size) ?? '실측이 없어요'}
                       {fitLabels[i.id]?.[size] && <span className="font-semibold text-[#0F1217]"> · 내 몸에 {fitLabels[i.id][size]}</span>}
                     </p>
-                    {bases[i.id] && <p className="text-xs leading-5 text-[#5E6773]">AI는 내 몸에 맞는 {bases[i.id]}만 입히고, 다른 사이즈는 실측 비율대로 늘이거나 줄여서 보여 줘요.</p>}
+                    {bases[i.id] && (
+                      <div className="text-xs leading-5 text-[#5E6773]">
+                        {/* 코디 보드의 추천은 내 기준 옷과 비교한 것이라 여기와 다를 수 있다 */}
+                        <p>
+                          <span className="font-semibold text-[#0F1217]">추천 사이즈 {bases[i.id]} · 내 몸 기준</span> (코디 보드는 내 기준 옷과 비교해서 다를 수 있어요)
+                        </p>
+                        <p>AI는 {bases[i.id]}만 입히고, 다른 사이즈는 실측 비율대로 늘이거나 줄여서 보여 줘요.</p>
+                      </div>
+                    )}
                   </div>
                 )}
               </li>
