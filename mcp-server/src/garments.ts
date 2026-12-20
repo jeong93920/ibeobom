@@ -13,6 +13,8 @@ export type Measurements = Record<string, number>;
 export interface Garment {
   id: string;
   source: 'cart' | 'closet';
+  /** 사용자가 사진을 직접 올린 옷. AI 피팅에서는 본인이 눌러 동의해야 입힌다 */
+  uploaded: boolean;
   name: string;
   brand: string | null;
   category: Category;
@@ -109,6 +111,7 @@ export function fromCartRow(row: CartRow, source: Garment['source']): Garment | 
   return {
     id: row.id,
     source,
+    uploaded: false,
     name: effective.name,
     brand: effective.brand || null,
     category: effective.category,
@@ -127,6 +130,7 @@ export function fromUploadedRow(row: UploadedRow): Garment {
   return {
     id: row.id,
     source: 'closet',
+    uploaded: true,
     name: UPLOADED_NAME[category],
     brand: null,
     category,

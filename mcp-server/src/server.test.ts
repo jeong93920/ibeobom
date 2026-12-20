@@ -116,6 +116,29 @@ test('코디를 저장하고 새로 살 옷 금액만 더한다', async () => {
   ]);
 });
 
+test('코디를 내 마네킹에 입혀 볼 링크도 준다', async () => {
+  const call = await connect();
+  const { data } = await call('make_outfit', { name: '출근룩', item_ids: ['knit', 'old'] });
+  assert.equal(data.try_on_url, 'https://site/ai-fitting?items=knit,old');
+  assert.equal('try_on_note' in data, false);
+  assert.equal('not_in_try_on' in data, false);
+  const mine = await call('make_outfit', { name: '출근룩', item_ids: ['knit', 'photo'] });
+  assert.match(mine.data.try_on_note, /동의해야/);
+});
+
+test('종류를 모르는 옷은 입혀 볼 링크에서 뺀다', async () => {
+  const call = await connect({
+    cart: async () =>
+      [row('knit'), row('bag', { category: 'other' })].flatMap((r) => fromCartRow(r, 'cart') ?? []),
+  });
+  const { data } = await call('make_outfit', { name: '출근룩', item_ids: ['bag', 'knit'] });
+  assert.equal(data.open_url, 'https://site/fitting-room?items=bag,knit');
+  assert.equal(data.try_on_url, 'https://site/ai-fitting?items=knit');
+  assert.deepEqual(data.not_in_try_on, ['니트 bag']);
+  const bag = await call('make_outfit', { name: '가방', item_ids: ['bag'] });
+  assert.equal('try_on_url' in bag.data, false);
+});
+
 test('내 것이 아닌 옷이 섞이면 저장하지 않는다', async () => {
   const before = saved.length;
   const { failed, text } = await (
