@@ -100,6 +100,7 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
   const [notice, setNotice] = useState('');
   const [lookName, setLookName] = useState('');
   const [savingLook, setSavingLook] = useState(false);
+  const [deletingLookId, setDeletingLookId] = useState<string | null>(null);
 
   useEffect(() => {
     let stopped = false;
@@ -256,6 +257,24 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
     }
   }
 
+  async function deleteLook(look: SavedLook) {
+    if (!window.confirm(`"${look.name}" 코디를 지울까요?`)) return;
+    setDeletingLookId(look.id);
+    setNotice('');
+    try {
+      const res = await fetch(`/api/looks/${look.id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(await errorFrom(res, '코디를 지우지 못했어요.'));
+      setRoom((prev) =>
+        typeof prev === 'string' ? prev : { ...prev, looks: prev.looks.filter((l) => l.id !== look.id) },
+      );
+      setNotice(`"${look.name}" 코디를 지웠어요.`);
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : '코디를 지우지 못했어요.');
+    } finally {
+      setDeletingLookId(null);
+    }
+  }
+
   const updateItem = (id: string, change: Partial<RoomItem>) =>
     setRoom((prev) =>
       typeof prev === 'string'
@@ -394,14 +413,20 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
         {room.looks.length > 0 && (
           <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="저장한 코디">
             {room.looks.map((look) => (
-              <button
-                key={look.id}
-                type="button"
-                onClick={() => openLook(look)}
-                className="h-8 shrink-0 bg-[#EFF2F5] px-3 text-xs text-[#0F1217] hover:bg-[#E2E6EB]"
-              >
-                {look.name}
-              </button>
+              <span key={look.id} className="flex shrink-0 bg-[#EFF2F5] text-xs text-[#0F1217]">
+                <button type="button" onClick={() => openLook(look)} className="h-8 pl-3 pr-1.5 hover:bg-[#E2E6EB]">
+                  {look.name}
+                </button>
+                <button
+                  type="button"
+                  aria-label={`${look.name} 코디 지우기`}
+                  disabled={deletingLookId === look.id}
+                  onClick={() => void deleteLook(look)}
+                  className="h-8 w-8 text-[#6E7783] hover:bg-[#E2E6EB] hover:text-[#0F1217] disabled:opacity-40"
+                >
+                  ×
+                </button>
+              </span>
             ))}
           </div>
         )}
