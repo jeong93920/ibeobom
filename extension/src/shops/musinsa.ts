@@ -26,6 +26,15 @@ export function musinsaOptions(nextData: unknown): string[] {
   return size ? uniqueOptions(size.values) : [];
 }
 
+// 화면에 보이는 할인가. JSON-LD의 가격은 할인 전 원가일 때가 있어서 __NEXT_DATA__의 meta.data에서 먼저 읽는다 (#3 조사).
+// 다른 상품의 데이터가 남아 있거나 값이 없으면 null
+export function musinsaFinalPrice(pageProps: unknown, productId: string): number | null {
+  const data = (pageProps as { meta?: { data?: Json } } | null | undefined)?.meta?.data;
+  if (!data || (data.goodsNo !== undefined && String(data.goodsNo) !== productId)) return null;
+  const price = (data.goodsPrice as Json | null | undefined)?.finalPrice;
+  return typeof price === 'number' && Number.isFinite(price) && price > 0 ? price : null;
+}
+
 function readNextData(doc: Document): unknown {
   const text = doc.getElementById('__NEXT_DATA__')?.textContent;
   if (!text) return null;
@@ -78,7 +87,7 @@ export function readMusinsa(doc: Document, productId: string): PagePayload {
   return {
     name: basics.name,
     brand: basics.brand,
-    price: basics.price,
+    price: musinsaFinalPrice(pageProps, productId) ?? basics.price,
     images: basics.images,
     categoryText: basics.categoryText,
     options: musinsaOptions(pageProps?.dehydratedState),
