@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { outlineMeasures } from './measures.ts';
+import { hasMeasures, outlineMeasures, wearMeasures } from './measures.ts';
 
 const top = { category: 'top' as const, unit: 'cm' as const, sizes: { M: { length: 70, chest: 54 }, L: { chest: 56 } as never } };
 
@@ -20,4 +20,17 @@ test('하의는 밴딩 여부를 이름으로 본다', () => {
   const m = outlineMeasures('bottom', t, 'L', '스웨트 팬츠');
   assert.equal(m?.band, true);
   assert.equal(m?.hip, 49);
+});
+
+test('실측표가 없는 옷은 보통 치수로 입힌다', () => {
+  assert.equal(hasMeasures('bottom', null, '데님'), false);
+  assert.equal(wearMeasures('bottom', null, 'M', '데님')?.length, 103);
+  assert.equal(wearMeasures('bottom', null, 'M', '나일론 쇼츠')?.length, 50);
+  assert.equal(wearMeasures('bottom', null, 'M', '와이드 데님')?.hem, 28);
+  assert.equal(wearMeasures('outer', null, '95', '다운 자켓')?.chest, 60);
+});
+
+test('실측이 있는 옷은 실측만 쓴다', () => {
+  assert.equal(wearMeasures('top', top, 'M', '티')?.length, 70);
+  assert.equal(wearMeasures('top', top, 'L', '티'), null);
 });

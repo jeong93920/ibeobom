@@ -12,17 +12,17 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANT_STYLES: Record<ButtonVariant, string> = {
-  primary: 'bg-[#111111] text-white hover:bg-[#2B2B2B] active:bg-black',
-  secondary: 'bg-[#F5F5F5] text-[#111111] hover:bg-[#E5E5E5]',
-  outline: 'border border-[#E5E5E5] bg-white text-[#111111] hover:bg-[#F5F5F5]',
-  ghost: 'bg-transparent text-[#666666] hover:bg-[#F5F5F5] hover:text-[#111111]',
+  primary: 'bg-[#0F1217] text-white hover:bg-[#2D333C] active:bg-black',
+  secondary: 'bg-[#EFF2F5] text-[#0F1217] hover:bg-[#E6EAEE]',
+  outline: 'border border-[#E2E6EB] bg-white text-[#0F1217] hover:bg-[#F3F5F8]',
+  ghost: 'bg-transparent text-[#5E6773] hover:bg-[#F3F5F8] hover:text-[#0F1217]',
   danger: 'bg-[#DC2626] text-white hover:bg-[#B91C1C]',
 };
 
 const SIZE_STYLES: Record<ButtonSize, string> = {
-  sm: 'h-8 px-3 text-xs rounded-lg',
-  md: 'h-10 px-4 text-sm rounded-lg',
-  lg: 'h-12 px-5 text-base rounded-lg',
+  sm: 'h-8 px-3.5 text-xs',
+  md: 'h-10 px-5 text-sm',
+  lg: 'h-12 px-6 text-base',
 };
 
 export function Button({

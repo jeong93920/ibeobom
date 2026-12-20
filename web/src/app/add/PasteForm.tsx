@@ -81,18 +81,25 @@ export default function PasteForm({ initialText }: { initialText: string }) {
   }
 
   return (
-    <main className="mx-auto flex min-h-[calc(100svh-var(--site-nav-height))] w-full max-w-lg flex-col gap-5 p-6">
-      <header className="flex flex-col gap-1">
-        <div className="flex items-center justify-between">
-          <h1 className="text-xl font-bold">링크로 옷 담기</h1>
-          <Link href="/cart" className="text-sm text-gray-500 underline">
+    <main className="mx-auto flex min-h-[calc(100svh-var(--site-nav-height))] w-full max-w-lg flex-col gap-5 px-6 pb-10 pt-8">
+      <header className="flex flex-col gap-1 border-b border-[#0F1217] pb-5">
+        <p className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.32em] text-[#0F1217]">
+          <span className="block h-px w-8 bg-[#0F1217]" />
+          Paste a link
+        </p>
+        <p aria-hidden="true" className="mt-3 font-[family-name:var(--font-logo)] text-5xl font-black uppercase leading-[0.9] tracking-[-0.05em] text-[#0F1217]">
+          Add
+        </p>
+        <div className="mt-2 flex items-center justify-between">
+          <h1 className="text-sm font-semibold text-[#0F1217]">링크로 옷 담기</h1>
+          <Link href="/cart" className="border-b border-[#0F1217] pb-0.5 text-xs font-semibold text-[#0F1217]">
             장바구니 보기
           </Link>
         </div>
-        <p className="text-sm text-gray-500">
-          무신사·29CM 앱에서 상품을 열고 <b>공유하기 → 링크 복사</b>를 한 뒤 붙여넣어 주세요.
+        <p className="text-sm text-slate-500">
+          무신사·29CM에서 복사한 상품 링크를 붙여넣어 주세요.
         </p>
-        <details className="text-sm text-gray-500">
+        <details className="text-sm text-slate-500">
           <summary className="cursor-pointer">안드로이드에서 공유하기로 바로 담기</summary>
           <p className="mt-1">
             크롬에서 이 사이트를 열고 <b>메뉴(⋮) → 홈 화면에 추가 → 설치</b>를 하면, 쇼핑몰 앱에서 공유할 때
@@ -105,9 +112,9 @@ export default function PasteForm({ initialText }: { initialText: string }) {
         <button
           type="button"
           onClick={pasteFromClipboard}
-          className="rounded-xl border border-gray-300 py-3 text-sm font-semibold"
+          className="rounded-xl border border-slate-300 py-3 text-sm font-semibold"
         >
-          📋 복사한 링크 붙여넣기
+          복사한 링크 붙여넣기
         </button>
 
         <label className="flex flex-col gap-1 text-sm">
@@ -120,14 +127,14 @@ export default function PasteForm({ initialText }: { initialText: string }) {
             }}
             rows={3}
             placeholder="https://www.musinsa.com/products/… 또는 앱 공유 문구 전체"
-            className="resize-none rounded-xl border border-gray-300 p-3 text-sm"
+            className="resize-none rounded-xl border border-slate-300 p-3 text-sm"
           />
         </label>
 
         {text.trim() !== '' && (
-          <p className={`text-sm ${check.ok ? 'text-gray-600' : 'text-red-600'}`}>
+          <p className={`text-sm ${check.ok ? 'text-slate-600' : 'text-red-600'}`}>
             {check.ok
-              ? `${SHOP_LABELS[check.shop]} ${check.productId ? `상품 ${check.productId}` : '공유 링크'}를 담아요.`
+              ? `${SHOP_LABELS[check.shop]} 상품`
               : check.message}
           </p>
         )}
@@ -137,26 +144,26 @@ export default function PasteForm({ initialText }: { initialText: string }) {
         <button
           type="submit"
           disabled={!check.ok || busy}
-          className="rounded-xl bg-black py-3 text-sm font-semibold text-white disabled:bg-gray-300"
+          className="rounded-xl bg-black py-3 text-sm font-semibold text-white disabled:bg-slate-300"
         >
           {busy ? '담는 중…' : '장바구니에 담기'}
         </button>
       </form>
 
       {added && (
-        <section className="flex gap-3 rounded-xl border border-gray-200 p-4">
+        <section className="flex gap-3 rounded-xl border border-slate-200 p-4">
           {added.image ? (
             // 쇼핑몰 이미지 주소라 next/image 설정 없이 그대로 보여 준다
             // eslint-disable-next-line @next/next/no-img-element
             <img src={added.image} alt="" className="h-20 w-20 rounded-lg object-cover" />
           ) : (
-            <div className="flex h-20 w-20 items-center justify-center rounded-lg bg-gray-100 text-xs text-gray-400">
+            <div className="flex h-20 w-20 items-center justify-center rounded-lg bg-slate-100 text-xs text-slate-400">
               사진 없음
             </div>
           )}
           <div className="flex flex-1 flex-col gap-1 text-sm">
             <p className="font-semibold">{added.again ? '이미 담겨 있어요' : '담았어요!'}</p>
-            <p className="text-gray-600">
+            <p className="text-slate-600">
               {SHOP_LABELS[added.shop]}
               {added.brand && ` · ${added.brand}`} · {added.name}
             </p>
@@ -172,8 +179,7 @@ export default function PasteForm({ initialText }: { initialText: string }) {
               </>
             ) : (
               <>
-                <p className="text-gray-500">다른 옷도 링크를 붙여넣어 담을 수 있어요.</p>
-                <Link href="/cart" className="mt-1 rounded-lg border border-gray-300 py-2 text-center font-semibold">
+                <Link href="/cart" className="mt-1 rounded-lg border border-slate-300 py-2 text-center font-semibold">
                   장바구니에서 보기
                 </Link>
               </>

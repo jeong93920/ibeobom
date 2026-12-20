@@ -1,15 +1,12 @@
-// 상품 사진에서 입힐 옷 이미지를 만든다 (#19). 배경 지우기와 단독컷 판별은 fitting/(B)의 함수가 한다.
+// 상품 사진에서 코디 보드에 놓을 이미지를 만든다 (#19). 옷뿐 아니라 가방·신발처럼 종류가 없는 상품도 같은 방법으로 한다. 배경 지우기와 단독컷 판별은 fitting/(B)의 함수가 한다.
 // 쇼핑몰과 Supabase의 이미지 서버가 다른 사이트에서 읽는 것을 허용해서 브라우저에서 바로 처리한다.
 import {
   checkFlatLay,
   contentBox,
   cropTo,
-  measureGarmentImage,
   removeSolidBackground,
-  type GarmentImageMeasure,
   type RgbaImage,
 } from '@ibeobom/fitting';
-import type { GarmentCategory } from '../../../../shared/size-types.ts';
 import type { RoomItem } from './room-items';
 
 const MAX_SIDE = 600;
@@ -18,7 +15,6 @@ export interface GarmentPhoto {
   src: string;
   width: number;
   height: number;
-  measure: GarmentImageMeasure;
   /** 쓴 사진의 주소 */
   from: string;
   /** 옷만 찍힌 사진이 아니라서 사람이나 배경이 같이 보일 수 있음 */
@@ -60,41 +56,40 @@ async function readPixels(src: string): Promise<RgbaImage> {
   return ctx.getImageData(0, 0, canvas.width, canvas.height);
 }
 
-function toPhoto(garment: RgbaImage, category: GarmentCategory, from: string, rough: boolean): GarmentPhoto {
+function toPhoto(garment: RgbaImage, from: string, rough: boolean): GarmentPhoto {
   const { canvas, ctx } = canvasOf(garment.width, garment.height);
   ctx.putImageData(new ImageData(new Uint8ClampedArray(garment.data), garment.width, garment.height), 0, 0);
   return {
     src: canvas.toDataURL('image/png'),
     width: garment.width,
     height: garment.height,
-    measure: measureGarmentImage(garment, category),
     from,
     rough,
   };
 }
 
 /** 사용자가 고른 사진 한 장으로 옷 이미지를 만든다 */
-export async function cutPhoto(src: string, category: GarmentCategory): Promise<GarmentPhoto> {
+export async function cutPhoto(src: string): Promise<GarmentPhoto> {
   const pixels = await readPixels(src);
   const { flatLay } = checkFlatLay(pixels);
   const { image, box } = removeSolidBackground(pixels);
   if (!box) throw new Error('배경을 지우니 남는 부분이 없어요. 다른 사진을 골라 주세요.');
-  return toPhoto(cropTo(image, box), category, src, !flatLay);
+  return toPhoto(cropTo(image, box), src, !flatLay);
 }
 
 /** 옷만 찍힌 사진을 앞에서부터 찾아 배경을 지운다. 찾으면 나머지 사진은 받지 않는다 */
 export async function preparePhoto(item: RoomItem): Promise<PhotoState> {
-  const { category, images, pickedImage } = item;
-  if (!category || images.length === 0) return { status: 'error', message: '입힐 사진이 없어요.' };
+  const { images, pickedImage } = item;
+  if (images.length === 0) return { status: 'error', message: '입힐 사진이 없어요.' };
 
   try {
     if (item.isCutout) {
       const pixels = await readPixels(images[0]);
       const box = contentBox(pixels);
       if (!box) return { status: 'error', message: '사진에서 옷을 찾지 못했어요.' };
-      return { status: 'ready', photo: toPhoto(cropTo(pixels, box), category, images[0], false) };
+      return { status: 'ready', photo: toPhoto(cropTo(pixels, box), images[0], false) };
     }
-    if (pickedImage) return { status: 'ready', photo: await cutPhoto(pickedImage, category) };
+    if (pickedImage) return { status: 'ready', photo: await cutPhoto(pickedImage) };
   } catch (e) {
     return { status: 'error', message: e instanceof Error ? e.message : '사진을 준비하지 못했어요.' };
   }
@@ -106,7 +101,7 @@ export async function preparePhoto(item: RoomItem): Promise<PhotoState> {
       loaded += 1;
       const { flatLay, cutout } = checkFlatLay(pixels);
       if (flatLay && cutout.box) {
-        return { status: 'ready', photo: toPhoto(cropTo(cutout.image, cutout.box), category, src, false) };
+        return { status: 'ready', photo: toPhoto(cropTo(cutout.image, cutout.box), src, false) };
       }
     } catch {
       // 한 장을 못 받아도 다음 사진을 본다

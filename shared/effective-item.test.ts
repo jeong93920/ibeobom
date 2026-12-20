@@ -112,6 +112,15 @@ test('사이즈 이름은 대소문자와 앞뒤 공백을 무시하고 비교�
   assert.deepEqual(e.needsFix, []);
 });
 
+// 29CM 4044692: 옵션은 "2_Size", 실측표는 "2"
+test('옵션 이름에 붙은 "Size"는 빼고 비교한다', () => {
+  assert.equal(sameSize('2_Size', '2'), true);
+  assert.equal(sameSize('SIZE 2', '2 사이즈'), true);
+  assert.equal(sameSize('1_Size', '2'), false);
+  assert.equal(sameSize('Size', 'M'), false);
+  assert.equal(sameSize('1 SIZE (women)', '2 SIZE (men)'), false);
+});
+
 test('종류를 못 정한 상품은 사용자가 종류를 골라야 한다', () => {
   const e = effectiveItem({ selected_size: 'M', overrides: {} }, { ...ready, category: 'other' });
   assert.deepEqual(e.needsFix, ['category']);

@@ -958,10 +958,16 @@ let started = false; new ResizeObserver(() => { resize(); if (started) redraw();
 
 // 키 범위는 성별마다, 몸무게는 그 키에서 BMI 16~35인 범위만 고를 수 있다 (말이 안 되는 조합은 몸도 사진도 어색해진다)
 const HR = { m: [150, 200], f: [140, 190] }, BMI_R = [16, 35];
+// 지금 성별과 키에서 고를 수 있는 범위. 화면(min/max)은 다음에 그릴 때 바뀌므로, 입력값은 늘 여기서 바로 계산한 범위로 본다
+const rangeOf = (key) => {
+  if (key === 'cm') return HR[state.sex];
+  const m2 = (state.cm / 100) ** 2;
+  return [Math.max(35, Math.ceil(BMI_R[0] * m2)), Math.min(140, Math.floor(BMI_R[1] * m2))];
+};
 function limits() {
-  const hr = document.getElementById('hr'), wr = document.getElementById('wr'), [h0, h1] = HR[state.sex];
+  const hr = document.getElementById('hr'), wr = document.getElementById('wr'), [h0, h1] = rangeOf('cm');
   hr.min = h0; hr.max = h1; if (state.cm < h0 || state.cm > h1) setCm(Math.min(h1, Math.max(h0, state.cm)));
-  const m2 = (state.cm / 100) ** 2, k0 = Math.max(35, Math.ceil(BMI_R[0] * m2)), k1 = Math.min(140, Math.floor(BMI_R[1] * m2));
+  const [k0, k1] = rangeOf('kg');
   wr.min = k0; wr.max = k1; if (state.kg < k0 || state.kg > k1) setKg(Math.min(k1, Math.max(k0, state.kg))); else wr.value = state.kg;
   document.getElementById('hn').min = h0; document.getElementById('hn').max = h1; document.getElementById('wn').min = k0; document.getElementById('wn').max = k1;
 }
@@ -1039,7 +1045,10 @@ let pending = false; const redraw = () => { if (!pending) { pending = true; requ
 const link = (r, n, key) => {
   const R = document.getElementById(r), N = document.getElementById(n);
   R.oninput = () => { N.value = R.value; state[key] = Number(R.value); redraw(); };
-  N.oninput = () => { const v = Number(N.value); if (!v) return; R.value = v; state[key] = Math.min(Number(R.max), Math.max(Number(R.min), v)); redraw(); };
+  // 치는 도중의 값은 범위 안일 때만 쓴다 (키 182를 치려고 "1"을 누른 순간 키가 150이 되면서 몸무게까지 깎였다)
+  N.oninput = () => { const v = Number(N.value), [lo, hi] = rangeOf(key); if (!v || v < lo || v > hi) return; R.min = lo; R.max = hi; R.value = v; state[key] = v; redraw(); };
+  // 다 치고 나가면 범위에 맞추고, 칸에도 실제로 쓰는 값을 보여 준다 (칸은 95인데 몸은 89로 만들어진 적이 있다)
+  N.onchange = () => { const [lo, hi] = rangeOf(key), v = Number(N.value) || state[key]; R.min = lo; R.max = hi; R.value = N.value = state[key] = Math.min(hi, Math.max(lo, v)); redraw(); };
   return (v) => { R.value = N.value = v; state[key] = v; };
 };
 const setCm = link('hr', 'hn', 'cm'), setKg = link('wr', 'wn', 'kg');
@@ -1140,19 +1149,110 @@ function dilate(m, rx, ry) { // 가로 rx, 세로 ry만큼 키우기 (상자 모
   for (let x = 0; x < AW; x++) { let run = -1e9; for (let y = 0; y < AH; y++) { if (t[y * AW + x]) run = y; if (y - run <= ry) o[y * AW + x] = 1; } run = 1e9; for (let y = AH - 1; y >= 0; y--) { if (t[y * AW + x]) run = y; if (run - y <= ry) o[y * AW + x] = 1; } }
   return o;
 }
-function fitPrep(kind, m) {
-  const B = geomNow(true), o = (kind === 'bottom' ? bottomOutline : topOutline)(B, m);
-  const zk = Math.min(1, 1.9 / (state.cm / 100)), PXk = APX * zk, ppc = PXk / 100, X = (x) => AW / 2 + x * PXk, Y = (y) => 1290 - y * PXk;
-  // 옷 자리: 윤곽 다각형을 캔버스에 칠한다 (가장자리는 캔버스가 부드럽게)
+// 옷 자리: 윤곽 다각형을 캔버스에 칠한 값 0~1 (가장자리는 캔버스가 부드럽게)
+function fitArea(o, X, Y) {
   const mc = document.createElement('canvas'); mc.width = AW; mc.height = AH; const mx = mc.getContext('2d');
   mx.fillStyle = '#fff';
   for (const poly of o.polys) { mx.beginPath(); poly.pts.forEach(([x, y], i) => (i ? mx.lineTo(X(x), Y(y)) : mx.moveTo(X(x), Y(y)))); mx.closePath(); mx.fill(); }
   const md = mx.getImageData(0, 0, AW, AH).data, fit = new Float32Array(AW * AH);
   for (let i = 0; i < AW * AH; i++) fit[i] = md[i * 4 + 3] / 255;
+  return fit;
+}
+// 상의 윤곽의 옆목점 두 곳 (그림 좌표). 이 사이는 목둘레라 천으로 덮지 않는다
+const neckOf = (o, X) => { const b = o.polys[0], A = b.anchors, a = X(b.pts[A[0]][0]), c = X(b.pts[A[7]][0]); return [Math.min(a, c), Math.max(a, c)]; };
+const GRAY = 140;
+// 상의 그림이 옷 자리보다 안쪽에 그려져 어깨나 팔의 살이 보이면, 가까운 천을 옷 자리 끝까지 늘여 덮는다.
+// AI는 어깨를 실제보다 좁게 그리는 일이 잦고, 큰 몸에서 심하다 (182cm 95kg 몸에서 후드·패딩 어깨가 드러났다).
+// 세로(어깨선) → 가로(팔 바깥선) 순서로 한 줄씩 본다. 끝에서 안쪽 조금만 늘이므로 가슴 무늬나 단추는 그대로다. 한 번에 9cm까지만
+function coverBody(D, fit, neck, ppc) {
+  const max = Math.round(9 * ppc), line = new Uint8ClampedArray(4 * Math.max(AW, AH));
+  // n줄, 줄마다 점 번호 idx(줄, 칸). dir: 1이면 앞쪽 끝, -1이면 뒤쪽 끝부터 본다
+  const pass = (n, len, idx, skip, dir, ends = false) => {
+    const gap = new Float32Array(n), G = new Int32Array(n).fill(-1);
+    for (let k = 0; k < n; k++) {
+      if (skip(k)) continue;
+      let t = -1, g = -1;
+      for (let j = 0; j < len && (t < 0 || g < 0); j++) { const i = idx(k, dir > 0 ? j : len - 1 - j); if (t < 0 && fit[i] > 0.5) t = j; if (g < 0 && D[i * 4 + 3] > 200) g = j; }
+      if (t < 0 || g <= t || g - t > max) continue;
+      // 옷 자리가 끊긴 곳은 건너뛰지 않는다 (소매가 끝난 줄에서 몸판 천을 소매 자리까지 끌고 나간 적이 있다)
+      let ok = true; for (let j = t; j < g && ok; j++) ok = fit[idx(k, dir > 0 ? j : len - 1 - j)] > 0.3;
+      if (ok) { G[k] = g; gap[k] = g - t; }
+    }
+    // 줄마다 늘이는 길이가 튀지 않게: 옆 줄의 큰 값으로 넓힌 뒤 고르게 한다 (옷 자리 밖에는 쓰지 않으니 남아도 괜찮다)
+    const wide = gap.map((_, k) => { let m = 0; for (let d = -4; d <= 4; d++) m = Math.max(m, gap[k + d] || 0); return m; });
+    const D1 = wide.map((_, k) => { let a = 0, c = 0; for (let d = -4; d <= 4; d++) if (k + d >= 0 && k + d < n) { a += wide[k + d]; c++; } return a / c; });
+    // 소매 끝·밑단에 가까운 줄은 늘이는 길이를 서서히 0으로 (딱 끊으면 소매 끝에 턱이 생긴다)
+    const fade = new Float32Array(n).fill(1);
+    if (ends) for (let k = 0; k < n; k++) if (gap[k]) { let i = idx(k, dir > 0 ? G[k] + 3 : len - 4 - G[k]), e = 0; while (e < 44 && i < AW * AH && D[i * 4 + 3] > 200) { e++; i += AW; } fade[k] = Math.max(0, (e - 4) / 40); }
+    for (let k = 0; k < n; k++) {
+      const d = Math.min(Math.max(D1[k], gap[k]), gap[k] * 1.5 + 2) * fade[k]; if (!gap[k] || d < 1) continue;
+      const at = (j) => idx(k, dir > 0 ? j : len - 1 - j);
+      let g = G[k] + 2, K = 0; const want = Math.max(24, d * 3); // 끝 2px은 초록이 섞인 자리라 건너뛴다
+      while (K < want && g + K < len - 1 && D[at(g + K) * 4 + 3] > 200) K++;
+      if (K < 4) continue;
+      for (let j = 0; j < K; j++) for (let c = 0; c < 4; c++) line[j * 4 + c] = D[at(g + j) * 4 + c];
+      const from = Math.max(0, Math.floor(g - d - 2)), span = g + K - from;
+      for (let j = from; j < g + K; j++) {
+        const i = at(j), a = j < g ? fit[i] : 1; if (a <= 0.02) continue;
+        const u = Math.min(K - 1, (j - from) * (K - 1) / Math.max(1, span - 1)), u0 = u | 0, u1 = Math.min(K - 1, u0 + 1), f = u - u0;
+        for (let c = 0; c < 3; c++) D[i * 4 + c] = line[u0 * 4 + c] * (1 - f) + line[u1 * 4 + c] * f;
+        D[i * 4 + 3] = Math.max(D[i * 4 + 3], Math.round(a * 255));
+      }
+    }
+  };
+  pass(AW, AH, (k, j) => j * AW + k, (k) => k > neck[0] && k < neck[1], 1);
+  for (const dir of [1, -1]) pass(AH, AW, (k, j) => k * AW + j, () => false, dir, true);
+}
+// 마무리: 천 사이에 낀 폭 4px 이하 틈은 옆 색으로 메우고, 밖으로 삐져나온 폭 2px 이하 실은 지운다
+function tidy(D, fit) {
+  const on = new Uint8Array(AW * AH); for (let i = 0; i < AW * AH; i++) on[i] = D[i * 4 + 3] > 128 ? 1 : 0;
+  for (let y = 0; y < AH; y++) for (let x = 0; x < AW;) {
+    const i = y * AW + x, v = on[i]; let e = x; while (e < AW && on[y * AW + e] === v) e++;
+    if (!v && x > 0 && e < AW && e - x <= 4 && fit[i] > 0.5 && fit[y * AW + e - 1] > 0.5) for (let k = x; k < e; k++) { const j = (k - x < e - k ? y * AW + x - 1 : y * AW + e) * 4, q = (y * AW + k) * 4; for (let c = 0; c < 3; c++) D[q + c] = D[j + c]; D[q + 3] = 255; }
+    else if (v && e - x <= 2) for (let k = x; k < e; k++) D[(y * AW + k) * 4 + 3] = 0;
+    x = e;
+  }
+}
+// AI가 상의를 실측보다 길게 그렸으면, 몸판 아래쪽을 세로로 눌러 밑단(hemY)에 맞춘다. 잘라 내니 밑단이 사라지고 옆구리만 계단처럼 남았다
+function fitHem(D, fit, hemY, ppc) {
+  const max = Math.round(25 * ppc), cloth = (i) => D[i * 4 + 1] - Math.max(D[i * 4], D[i * 4 + 2]) < 20, line = new Float32Array(3 * AH);
+  for (let x = 0; x < AW; x++) {
+    let t = Math.min(AH - 1, Math.round(hemY) + 2); while (t > hemY - 6 && fit[t * AW + x] <= 0.5) t--; if (t <= hemY - 6 || fit[Math.min(AH - 1, t + 8) * AW + x] > 0.5) continue; // 몸판이 끝나는 세로 줄만 (더 내려가는 건 소매)
+    let g = t; while (g + 1 < AH && cloth((g + 1) * AW + x)) g++;
+    if (g > t + 2) g -= 2; // 맨 끝 2px은 초록이 섞여 있다
+    const d = g - t; if (d < 2 || d > max || !cloth(t * AW + x)) continue;
+    let K = d; while (K < d * 4 && t - (K - d) > 0 && cloth((g - K) * AW + x)) K++;
+    const y0 = g - K + 1, n = t - y0 + 1; if (n < 4) continue;
+    for (let j = 0; j < K; j++) for (let c = 0; c < 3; c++) line[j * 3 + c] = D[((y0 + j) * AW + x) * 4 + c];
+    for (let j = 0; j < n; j++) { const u = j * (K - 1) / (n - 1), a = u | 0, b = Math.min(K - 1, a + 1); for (let c = 0; c < 3; c++) D[((y0 + j) * AW + x) * 4 + c] = line[a * 3 + c] * (1 - u + a) + line[b * 3 + c] * (u - a); }
+    for (let y = t + 1; y <= g + 2 && y < AH; y++) for (let c = 0; c < 3; c++) D[(y * AW + x) * 4 + c] = GREEN[c];
+  }
+}
+// AI가 목 안쪽에 남겨 둔 옷 자리 회색(단색) 지우기. 목 근처에 따로 떨어진 무늬 없는 작은 덩어리만 지운다.
+// 옷 자체가 회색 계열이면 구분할 수 없으니 하지 않는다 (회색 코트의 깃이 지워졌다)
+function dropPlaceholder(D, neck, top, ppc) {
+  const n = AW * AH, flat = new Uint8Array(n), seen = new Uint8Array(n), y1 = Math.min(AH, Math.round(top + 45 * ppc));
+  let cloth = 0, near = 0;
+  for (let i = 0; i < n; i++) if (D[i * 4 + 3] > 128) { cloth++; if (Math.max(Math.abs(D[i * 4] - GRAY), Math.abs(D[i * 4 + 1] - GRAY), Math.abs(D[i * 4 + 2] - GRAY)) < 40) near++; if (i / AW < y1 && Math.abs(D[i * 4] - GRAY) < 16 && Math.abs(D[i * 4 + 1] - GRAY) < 16 && Math.abs(D[i * 4 + 2] - GRAY) < 16) flat[i] = 1; }
+  if (near > cloth * 0.3) return;
+  for (let y = Math.max(0, Math.round(top)); y < y1; y++) for (let x = Math.ceil(neck[0]); x < neck[1]; x++) {
+    const s = y * AW + x; if (!flat[s] || seen[s]) continue;
+    const q = [s]; seen[s] = 1; let sum = 0, sq = 0;
+    for (let h = 0; h < q.length; h++) { const i = q[h], g = D[i * 4 + 1]; sum += g; sq += g * g; for (const j of [i - 1, i + 1, i - AW, i + AW]) if (j >= 0 && j < n && flat[j] && !seen[j]) { seen[j] = 1; q.push(j); } }
+    const sd = Math.sqrt(Math.max(0, sq / q.length - (sum / q.length) ** 2));
+    if (q.length < 60 || q.length > cloth * 0.12 || sd > 5) continue;
+    // 덩어리 테두리 2px(회색과 천이 섞인 자리)도 같이 지운다
+    for (const i of q) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const j = i + dy * AW + dx; if (j >= 0 && j < n) D[j * 4 + 3] = 0; }
+  }
+}
+function fitPrep(kind, m) {
+  const B = geomNow(true), o = (kind === 'bottom' ? bottomOutline : topOutline)(B, m);
+  const zk = Math.min(1, 1.9 / (state.cm / 100)), PXk = APX * zk, ppc = PXk / 100, X = (x) => AW / 2 + x * PXk, Y = (y) => 1290 - y * PXk;
+  const fit = fitArea(o, X, Y);
   // 초록 마네킹: 몸은 사진 밝기(음영)만 살리고 초록으로, 배경도 초록 (초록이 아닌 곳이 곧 옷이 되게)
   const src = aiCanvas.getContext('2d').getImageData(0, 0, AW, AH), S = src.data, body = bodyMask();
   let sum = 0, n = 0; for (let i = 0; i < AW * AH; i += 7) if (body[i]) { sum += 0.299 * S[i * 4] + 0.587 * S[i * 4 + 1] + 0.114 * S[i * 4 + 2]; n++; }
-  const ref = n ? sum / n : 128, GRAY = 140;
+  const ref = n ? sum / n : 128;
   const out = new ImageData(AW, AH), D = out.data;
   let top = AH, bot = -1, bodyBot = -1;
   for (let i = 0; i < AW * AH; i++) {
@@ -1168,7 +1268,7 @@ function fitPrep(kind, m) {
   // 높이(바닥에서 cm): 바지는 허리선·밑단, 상의는 몸판 밑단
   const H = (r) => (1290 - r) / ppc;
   const heights = kind === 'bottom' ? { waist: H(top), hem: H(bot) } : { hem: H(bodyBot >= 0 ? bodyBot : bot) };
-  return { fill: oc.toDataURL('image/png'), fit: fitB, ppc, heights, cm: state.cm, fitNote: o.fit };
+  return { fill: oc.toDataURL('image/png'), fit: fitB, area: fit, neck: kind === 'bottom' ? null : neckOf(o, X), hemY: bodyBot, ppc, heights, cm: state.cm, fitNote: o.fit };
 }
 async function fitCut(id, raw) {
   const P = prepMemo.get(id); if (!P) throw new Error('준비한 옷이 없어요');
@@ -1177,22 +1277,36 @@ async function fitCut(id, raw) {
   // 크기가 다르게 오면 가로 768에 맞추고 위에서부터 1344줄만 쓴다
   x.drawImage(im, 0, 0, AW, Math.round(im.height * AW / im.width));
   const img = x.getImageData(0, 0, AW, AH), D = img.data;
+  if (P.neck) fitHem(D, P.fit, P.hemY, P.ppc);
   const R = Math.round(6 * P.ppc), allowed = dilate(P.fit, R, Math.round(4 * P.ppc)), near = dilate(P.fit, Math.round(3 * P.ppc), Math.round(3 * P.ppc));
   // 옷 자리 위쪽 20%(상의는 어깨, 바지는 허리)를 따로 센다. 전체로는 합격인데 어깨 위가 비어 살이 보인 적이 있다
   let top = AH, bot = 0; for (let i = 0; i < AW * AH; i++) if (P.fit[i]) { const y = (i / AW) | 0; if (y < top) top = y; if (y > bot) bot = y; }
   const topEnd = top + (bot - top) * 0.2;
+  // 후드·깃은 옷 자리(둥근 목둘레)보다 위로 올라온다. 목 근처는 위로 10cm까지 더 봐 준다 (4cm에서 자르니 후드 윗부분과 패딩 목깃이 잘렸다)
+  if (P.neck) { const up = dilate(P.fit, 0, Math.round(10 * P.ppc)); for (let i = 0, n = Math.round(top + 12 * P.ppc) * AW; i < n; i++) if (up[i]) allowed[i] = near[i] = 1;
+    // 몸판 밑단보다 아래는 소매 자리 바로 옆만 (길게 그린 옷의 옆구리가 조금 남는다)
+    const low = dilate(P.fit, Math.round(1 * P.ppc), Math.round(1 * P.ppc)); for (let i = (Math.round(P.hemY) + 2) * AW; i < AW * AH; i++) if (!low[i]) allowed[i] = 0; }
   let fitN = 0, cover = 0, spill = 0, topN = 0, topC = 0;
+  const tint = new Float32Array(AW * AH); // 초록이 다른 색의 몇 배인지
   for (let i = 0; i < AW * AH; i++) {
     const r = D[i * 4], g = D[i * 4 + 1], b = D[i * 4 + 2], ex = g - Math.max(r, b);
+    tint[i] = ex > 12 ? g / Math.max(1, r, b) : 1;
     let a = allowed[i] ? Math.min(1, Math.max(0, (45 - ex) / 25)) : 0; // 확실한 초록(G가 R·B보다 45 넘게 큼)은 0, 20 아래는 옷
     if (a > 0 && ex > 0) D[i * 4 + 1] = Math.max(r, b); // 가장자리에 비친 초록 빼기
     D[i * 4 + 3] = Math.round(a * 255);
     if (P.fit[i]) { fitN++; if (a > 0.5) cover++; if (i / AW < topEnd) { topN++; if (a > 0.5) topC++; } } else if (a > 0.5 && !near[i]) spill++;
   }
+  // 초록이 비친 가장자리: 어두운 옷에서는 초록도 어두워서 위 기준(45)에 안 걸린다. 바깥에서 4px 안쪽까지는 비율로 한 번 더 본다.
+  // 안쪽까지 초록빛이면 옷이 초록 계열인 것이니 하지 않는다 (짙은 초록 옷은 가장자리가 뜯겼다)
+  const hole = new Uint8Array(AW * AH); for (let i = 0; i < AW * AH; i++) if (D[i * 4 + 3] < 128) hole[i] = 1;
+  const rim = dilate(hole, 4, 4);
+  let inN = 0, inG = 0; for (let i = 0; i < AW * AH; i++) if (!rim[i]) { inN++; if (tint[i] > 1.2) inG++; }
+  if (P.neck && inG < inN * 0.1) for (let i = 0; i < AW * AH; i++) if (rim[i] && D[i * 4 + 3] && tint[i] > 1.2) D[i * 4 + 3] = Math.round(D[i * 4 + 3] * Math.max(0, 1 - (tint[i] - 1.2) / 0.3));
+  if (P.neck) { dropPlaceholder(D, P.neck, top, P.ppc); coverBody(D, P.area, P.neck, P.ppc); tidy(D, P.area); }
   x.putImageData(img, 0, 0);
   const coverR = fitN ? cover / fitN : 0, spillR = fitN ? spill / fitN : 1;
   const coverTop = topN ? topC / topN : 0;
-  return { layer: c.toDataURL('image/png'), cover: coverR, coverTop, spill: spillR, pass: coverR >= 0.88 && coverTop >= 0.9 && spillR <= 0.3 };
+  return { layer: c.toDataURL('image/png'), cover: coverR, coverTop, spill: spillR, pass: coverR >= 0.88 && coverTop >= (P.neck ? 0.8 : 0.9) && spillR <= 0.3 }; // 상의 어깨는 coverBody가 덮어 주니 조금 좁아도 다시 그리지 않는다
 }
 // ibeobom-pick {kind, list:[{size, m}]}: 지금 몸에 가장 잘 맞는 사이즈 하나(AI는 이 사이즈만 그린다)와 사이즈별 핏 단계
 // 상의는 가슴 여유가 12cm에 가까운 것, 하의는 허리 여유가 3cm에 가까운 것. 끼는 사이즈는 고르지 않고, 다 끼면 가장 큰 것
@@ -1202,7 +1316,9 @@ function fitPick(kind, list) {
   for (const { size, m } of list) {
     const o = (kind === 'bottom' ? bottomOutline : topOutline)(B, m), f = kind === 'bottom' ? o.fit.waist : o.fit.chest;
     if (!f) continue;
-    last = size; labels[size] = `${kind === 'bottom' ? '허리' : '가슴'} ${f.label}`;
+    // 단계 이름만 쓰면 품이 큰 옷은 모든 사이즈가 "오버"로 똑같이 보여서, 둘레 여유를 cm로 같이 적는다
+    const cm = Math.round(Math.abs(f.ease));
+    last = size; labels[size] = `${kind === 'bottom' ? '허리' : '가슴'} ${f.label} (둘레 ${cm === 0 ? '여유 없음' : `${cm}cm ${f.ease < 0 ? '작음' : '여유'}`})`;
     if (f.ease >= min && (!best || Math.abs(f.ease - want) < best.d)) best = { size, d: Math.abs(f.ease - want) };
   }
   return { size: best ? best.size : last, labels };
@@ -1213,7 +1329,7 @@ async function fitScale(kind, mBase, m, layer) {
   const B = geomNow(true), outline = kind === 'bottom' ? bottomOutline : topOutline;
   const zk = Math.min(1, 1.9 / (state.cm / 100)), PXk = APX * zk, X = (x) => AW / 2 + x * PXk, Y = (y) => 1290 - y * PXk;
   const pin = (o) => { const b = o.polys[0], A = b.anchors, i = kind === 'bottom' ? [0, 10] : [0, 7]; const p = b.pts[A[i[0]]], q = b.pts[A[i[1]]]; return [X((p[0] + q[0]) / 2), Y((p[1] + q[1]) / 2)]; };
-  const [cx, cy] = pin(outline(B, mBase)), [tx, ty] = pin(outline(B, m));
+  const o = outline(B, m), [cx, cy] = pin(outline(B, mBase)), [tx, ty] = pin(o);
   const r = (a, b) => (a && b ? a / b : 1);
   const sx = kind === 'bottom' ? r(m.hip, mBase.hip) : r(m.chest, mBase.chest), sy = r(m.length, mBase.length);
   const im = new Image(); im.src = layer; await im.decode();
@@ -1222,6 +1338,8 @@ async function fitScale(kind, mBase, m, layer) {
   if (kind === 'bottom') { x.beginPath(); x.rect(0, 0, AW, 1292); x.clip(); }   // 바닥 아래로 나간 밑단은 자른다
   x.translate(tx, ty); x.scale(sx, sy); x.translate(-cx, -cy);
   x.drawImage(im, 0, 0, AW, AH);
+  // 작은 사이즈로 줄이면 어깨가 옷보다 넓어진다. 입으면 천이 늘어나 덮으니 옷 자리까지 덮는다
+  if (kind !== 'bottom') { const img = x.getImageData(0, 0, AW, AH), fit = fitArea(o, X, Y); coverBody(img.data, fit, neckOf(o, X), PXk / 100); tidy(img.data, fit); x.putImageData(img, 0, 0); }
   return { layer: c.toDataURL('image/png'), sx, sy };
 }
 addEventListener('message', async (e) => {

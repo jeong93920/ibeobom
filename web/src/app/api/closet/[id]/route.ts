@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { CLOSET_BUCKET, isOwnPhoto } from '@/lib/closet/closet';
+import { removeItemLayers } from '@/lib/fitting-render/store';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 
@@ -33,6 +34,9 @@ export async function DELETE(
       .maybeSingle();
     if (findError) throw findError;
     if (!item) return errorResponse(notFound, 404);
+
+    // AI 피팅에서 이 옷을 입힌 그림도 같이 지운다
+    await removeItemLayers(user.id, id);
 
     // 기록이 먼저 사라지면 사진이 남아 있어도 알 수 없으므로 사진부터 지운다
     if (isOwnPhoto(user.id, item.cutout_image_path)) {

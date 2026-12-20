@@ -36,12 +36,12 @@ export function MannequinPreview({
   const halfGuideWidth = body.heightCm * 0.3;
 
   return (
-    <div className="flex flex-col items-center rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4">
+    <div className="flex flex-col items-center rounded-xl border border-[#E2E6EB] bg-[#F7F9FB] p-4">
       <div className="mb-2 flex w-full items-center justify-between">
-        <span className="text-xs font-semibold text-[#111111]">
+        <span className="text-xs font-semibold text-[#0F1217]">
           마네킹 미리보기
         </span>
-        <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#666666] ring-1 ring-[#E5E5E5]">
+        <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#5E6773] ring-1 ring-[#E2E6EB]">
           {input.heightCm}cm · {input.weightKg}kg ·{' '}
           {BODY_TYPE_LABEL[input.bodyType ?? 'normal']}
         </span>
@@ -103,12 +103,12 @@ export function MannequinPreview({
         </svg>
       </div>
 
-      <div className="mt-2 flex flex-wrap justify-center gap-1.5 text-[11px] text-[#666666]">
-        <span className="rounded bg-white px-2 py-0.5 ring-1 ring-[#E5E5E5]">
+      <div className="mt-2 flex flex-wrap justify-center gap-1.5 text-[11px] text-[#5E6773]">
+        <span className="rounded bg-white px-2 py-0.5 ring-1 ring-[#E2E6EB]">
           어깨 {Math.round(body.shoulderWidth)}cm
           {input.shoulderCm ? ' (입력)' : ' (추정)'}
         </span>
-        <span className="rounded bg-white px-2 py-0.5 ring-1 ring-[#E5E5E5]">
+        <span className="rounded bg-white px-2 py-0.5 ring-1 ring-[#E2E6EB]">
           허리 {input.waistCircumferenceCm ? `${input.waistCircumferenceCm}cm (입력)` : '추정'}
         </span>
       </div>

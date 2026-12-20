@@ -114,6 +114,10 @@ test('카테고리 추정', () => {
   assert.equal(guessCategory(undefined, '플리스 집업'), 'outer');
   assert.equal(guessCategory(undefined, '데님 재킷'), 'outer');
   assert.equal(guessCategory(undefined, '스니커즈'), 'other');
+  // 이름에 옷 이름이 섞여도 소품은 쇼핑몰 카테고리를 따른다
+  assert.equal(guessCategory('모자 > 비니', '케이블 니트 비니'), 'other');
+  assert.equal(guessCategory('신발 > 스니커즈', '하이탑 스니커즈'), 'other');
+  assert.equal(guessCategory('소품 > 양말/레그웨어', '니트 삭스'), 'other');
 });
 
 // 2026-12-13에 서버에서 받은 29CM 상품 페이지 모양을 줄여서 만든 HTML

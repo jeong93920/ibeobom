@@ -17,6 +17,10 @@ export function basisOf(name: string): MeasurementBasis | undefined {
   return undefined;
 }
 
+// 옷을 잰 항목 이름인지. 실측표를 소재 안내 같은 다른 표와 구별하고, 표의 방향을 알아낼 때 쓴다
+const MEASURE_NAME =
+  /총장|총길이|기장|어깨|가슴|소매|화장|허리|엉덩이|힙|허벅지|밑위|밑단|length|shoulder|chest|sleeve|waist|hip|thigh|rise|hem/i;
+
 // 측정하지 않은 칸 ("-", 빈칸)
 function isBlankCell(text: string): boolean {
   return /^[\s\-–—]*$/.test(text);
@@ -29,7 +33,8 @@ function cleanHeader(text: string): string {
 
 // 화면의 실측표를 원본 형식으로 바꾼다.
 // - 무신사: 숫자만 있는 줄 + 표 위에 따로 있는 사이즈 이름(sizes)
-// - 일반 표: 첫 칸이 사이즈 이름인 줄 ("S | 70 | 52")
+// - 일반 표: 첫 칸이 사이즈 이름인 줄 ("S | 70 | 52"). 바지는 사이즈 이름이 숫자일 때가 많다 ("28 | 103 | 37")
+// - 뒤집힌 표: 머리 줄이 사이즈, 첫 칸이 항목 이름 ("총길이 | 107 | 108"). 12/20 29CM 바지에서 확인
 // 읽을 수 있는 줄이 하나도 없으면 null
 export function buildSizeTable(headers: string[], rows: string[][], sizes: string[] = []): RawSizeTable | null {
   const names = headers.map(cleanHeader);
@@ -47,15 +52,24 @@ export function buildSizeTable(headers: string[], rows: string[][], sizes: strin
   const numericRows = rows.filter((r) => r.length === names.length && readable(r));
   if (numericRows.length > 0 && numericRows.length === sizes.length) {
     numericRows.forEach((r, i) => out.push({ size: sizes[i], measurements: measurementsOf(r, names) }));
-  } else {
-    // 첫 칸이 사이즈 이름인 표. 머리 첫 칸("사이즈", "cm" 등)은 항목 이름이 아님
+  } else if (names.slice(1).some((n) => MEASURE_NAME.test(n))) {
+    // 첫 칸이 사이즈 이름인 표. 머리 첫 칸("사이즈", "cm" 등)은 항목 이름이 아님.
+    // 머리 첫 칸도 항목 이름이면 사이즈 칸이 없는 표라서, 숫자로 시작하는 줄은 사이즈를 알 수 없다
+    const noSizeColumn = MEASURE_NAME.test(names[0]);
     const itemNames = names.slice(1);
     for (const r of rows) {
       if (r.length !== names.length) continue;
       const [size, ...cells] = r;
-      if (!size.trim() || parseCm(size) !== null || !readable(cells)) continue;
+      if (!size.trim() || (noSizeColumn && parseCm(size) !== null) || !readable(cells)) continue;
       out.push({ size: size.trim(), measurements: measurementsOf(cells, itemNames) });
     }
+  } else if (!MEASURE_NAME.test(names[0] ?? '')) {
+    const items = rows.filter((r) => r.length === names.length && MEASURE_NAME.test(r[0]) && readable(r.slice(1)));
+    const itemNames = items.map((r) => cleanHeader(r[0]));
+    names.slice(1).forEach((size, i) => {
+      const measurements = measurementsOf(items.map((r) => r[i + 1]), itemNames);
+      if (size && measurements.length > 0) out.push({ size, measurements });
+    });
   }
 
   for (const row of out) {

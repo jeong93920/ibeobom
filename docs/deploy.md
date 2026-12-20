@@ -17,6 +17,14 @@
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | 없으면 빌드가 실패합니다 |
 | `SUPABASE_SERVICE_ROLE_KEY` | 모든 데이터를 볼 수 있는 키입니다. **Production에만** 넣고 채팅이나 문서에 붙여넣지 않습니다 |
 
+   AI 피팅과 사이즈 설명까지 켜려면 아래도 넣습니다. 없어도 나머지 기능은 그대로 됩니다.
+
+| 이름 | 설명 |
+|---|---|
+| `GEMINI_API_KEY` | AI 피팅용 Google AI Studio 키. 가장 간단한 방법입니다 |
+| `GCP_PROJECT`, `GCP_PROJECT_NUMBER`, `GCP_SA_EMAIL` | 키 대신 구글 클라우드(Vertex AI)로 AI 피팅을 부를 때. Vercel OIDC로 로그인해서 키 파일이 필요 없습니다. 지금 배포된 사이트가 이 방법입니다 |
+| `ANTHROPIC_API_KEY` | 사이즈 설명을 AI 문장으로 만들 때. 없으면 정해 둔 문장으로 설명합니다 |
+
 5. Deploy를 누르고, 나온 주소를 단톡에 공유합니다.
 
 그 뒤로는 main에 머지될 때마다 자동으로 다시 배포됩니다. 사이즈 설명 AI(#16)가 들어오면 `ANTHROPIC_API_KEY`도 추가합니다.
@@ -32,10 +40,12 @@
 
 ## 3. 확장 프로그램 주소 바꾸기 (hyeeun)
 
-주소가 정해지면 두 곳을 같이 바꾸고 `npm run build`를 다시 합니다.
+확장 프로그램은 배포 주소 `https://ibeobom.vercel.app`으로 담습니다. 주소를 바꿀 때는 두 곳을 같이 바꾸고 `npm run build`를 다시 합니다. 둘이 어긋나면 `npm test`가 실패합니다.
 
 - `extension/src/config.ts`의 `SERVER_URL`
 - `extension/manifest.json`의 `host_permissions` (빠지면 로그인 쿠키가 가지 않습니다)
+
+내 컴퓨터에서 켠 서버(`http://localhost:3000`)로 시험할 때는 `SERVER_URL`만 `http://localhost:3000`으로 바꿔 빌드합니다. `host_permissions`에는 두 주소가 다 들어 있습니다. 시험이 끝나면 커밋하지 말고 되돌립니다.
 
 ## 4. 배포한 뒤 확인
 

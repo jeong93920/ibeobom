@@ -84,6 +84,51 @@ test('일반 실측표: "-" 칸은 빼고, 숫자가 하나도 없는 줄은 버
   assert.deepEqual(t, { unit: 'cm', rows: [{ size: 'S', measurements: [{ name: '총장', value: 70 }] }] });
 });
 
+// 2026-12-20 29CM 4044692 (바지): 머리 줄이 사이즈, 첫 칸이 항목 이름
+test('뒤집힌 실측표: 숫자 사이즈도 사이즈별로 읽는다', () => {
+  const t = buildSizeTable(
+    ['', '1', '2'],
+    [
+      ['총길이', '107.0', '108.0'],
+      ['허리 너비', '37.5', '-'],
+      ['밑위 너비', '33.5', '34.0'],
+    ],
+  );
+  assert.deepEqual(t, {
+    unit: 'cm',
+    rows: [
+      { size: '1', measurements: [{ name: '총길이', value: 107 }, { name: '허리 너비', value: 37.5 }, { name: '밑위 너비', value: 33.5 }] },
+      { size: '2', measurements: [{ name: '총길이', value: 108 }, { name: '밑위 너비', value: 34 }] },
+    ],
+  });
+});
+
+test('일반 실측표: 사이즈 이름이 숫자여도 읽는다', () => {
+  const t = buildSizeTable(
+    ['사이즈명 (cm)', '총길이', '허리 너비'],
+    [
+      ['28', '103', '37'],
+      ['30', '104', '39'],
+    ],
+  );
+  assert.deepEqual(t?.rows.map((r) => [r.size, r.measurements[0].value, r.measurements[1].value]), [
+    ['28', 103, 37],
+    ['30', 104, 39],
+  ]);
+});
+
+test('사이즈 칸이 없는 표는 첫 번째 실측을 사이즈로 읽지 않는다', () => {
+  assert.equal(buildSizeTable(['총장', '허리단면'], [['103', '37']]), null);
+});
+
+test('소재 안내 표는 실측표로 읽지 않는다', () => {
+  const rows = [
+    ['치수', '상세 페이지 참고'],
+    ['제조연월', '202610'],
+  ];
+  assert.equal(buildSizeTable(['제품 소재', '상세 페이지 참고'], rows), null);
+});
+
 test('읽을 줄이 없으면 null', () => {
   assert.equal(buildSizeTable(['', '', ''], [['', '', '']]), null);
 });

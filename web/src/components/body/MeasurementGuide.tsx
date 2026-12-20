@@ -1,14 +1,14 @@
 export function MeasurementGuide() {
   return (
-    <div className="rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3">
-      <p className="mb-2 text-xs font-semibold text-[#111111]">
+    <div className="rounded-lg border border-[#E2E6EB] bg-[#F7F9FB] p-3">
+      <p className="mb-2 text-xs font-semibold text-[#0F1217]">
         세부 치수 재는 위치 안내
       </p>
 
       <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start">
         <svg
           viewBox="0 0 140 160"
-          className="h-36 w-32 shrink-0 rounded-md bg-white p-1 ring-1 ring-[#E5E5E5]"
+          className="h-36 w-32 shrink-0 rounded-md bg-white p-1 ring-1 ring-[#E2E6EB]"
           role="img"
           aria-label="어깨너비와 허리둘레 측정 위치 안내 그림"
         >
@@ -18,14 +18,14 @@ export function MeasurementGuide() {
             cy="22"
             rx="12"
             ry="14"
-            fill="#F5F5F5"
+            fill="#F3F5F8"
             stroke="#A3A3A3"
             strokeWidth="1.5"
           />
           {/* 목·상체 윤곽 */}
           <path
             d="M63,36 L63,43 L34,50 L24,96 L35,99 L43,66 L47,104 L42,148 L98,148 L93,104 L97,66 L105,99 L116,96 L106,50 L77,43 L77,36 Z"
-            fill="#F5F5F5"
+            fill="#F3F5F8"
             stroke="#A3A3A3"
             strokeWidth="1.5"
             strokeLinejoin="round"
@@ -37,19 +37,19 @@ export function MeasurementGuide() {
             y1="50"
             x2="106"
             y2="50"
-            stroke="#111111"
+            stroke="#0F1217"
             strokeWidth="2"
             strokeDasharray="3 2"
           />
-          <circle cx="34" cy="50" r="2.8" fill="#111111" />
-          <circle cx="106" cy="50" r="2.8" fill="#111111" />
+          <circle cx="34" cy="50" r="2.8" fill="#0F1217" />
+          <circle cx="106" cy="50" r="2.8" fill="#0F1217" />
           <text
             x="70"
             y="45"
             textAnchor="middle"
             fontSize="8.5"
             fontWeight="700"
-            fill="#111111"
+            fill="#0F1217"
           >
             ① 어깨너비
           </text>
@@ -80,9 +80,9 @@ export function MeasurementGuide() {
           </text>
         </svg>
 
-        <ul className="flex flex-col gap-2 text-xs leading-relaxed text-[#666666]">
+        <ul className="flex flex-col gap-2 text-xs leading-relaxed text-[#5E6773]">
           <li>
-            <strong className="text-[#111111]">① 어깨너비 (30~60cm)</strong>
+            <strong className="text-[#0F1217]">① 어깨너비 (30~60cm)</strong>
             <br />
             양쪽 어깨 끝 뼈 사이의 직선 거리를 측정합니다. 평소 잘 맞는 티셔츠의
             어깨 봉제선 간격을 재어 넣어도 됩니다.

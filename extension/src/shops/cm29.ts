@@ -5,12 +5,16 @@ import { cm29Options, cm29OptionsFromApi, cm29OptionsUrl } from '../../../server
 import { basicsFromLd, buildSizeTable, findProductLd, isSameProduct, sizesOrTable } from '../../../server/parser/page-read.ts';
 
 function readSizeTable(doc: Document) {
-  // 29CM 실측표는 대부분 상세 이미지라 글자 표가 있을 때만 읽는다
-  const table = [...doc.querySelectorAll('table')].find((t) => /총장|어깨|가슴|허리/.test(t.innerText));
-  if (!table || table.rows.length < 2) return null;
+  // 29CM 실측표는 대부분 상세 이미지라 글자 표가 있을 때만 읽는다.
+  // 소재·제조연월 안내도 표라서, 실측표로 읽히는 첫 번째 표를 쓴다
   const cells = (r: HTMLTableRowElement) => [...r.cells].map((c) => c.innerText);
-  const [head, ...body] = [...table.rows];
-  return buildSizeTable(cells(head), body.map(cells));
+  for (const table of doc.querySelectorAll('table')) {
+    if (table.rows.length < 2) continue;
+    const [head, ...body] = [...table.rows];
+    const read = buildSizeTable(cells(head), body.map(cells));
+    if (read) return read;
+  }
+  return null;
 }
 
 const OPTIONS_TIMEOUT_MS = 5000;

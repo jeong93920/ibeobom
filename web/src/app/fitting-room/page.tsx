@@ -1,14 +1,15 @@
+import { PageHeader } from '@/components/ui/PageHeader';
 import { Suspense } from 'react';
 import { StateView } from '@/components/ui/StateView';
 import FittingRoom from './FittingRoom';
 
 // /fitting-room?items=장바구니 항목 id,… (#19)
-// 장바구니에서 고른 옷을 입은 채로 연다.
+// 장바구니에서 고른 옷을 보드에 놓은 채로 연다.
 export default function FittingRoomPage(props: PageProps<'/fitting-room'>) {
   return (
-    <main className="mx-auto min-h-[calc(100svh-var(--site-nav-height,0px))] w-full max-w-4xl px-4 py-5">
-      <h1 className="mb-3 text-xl font-bold text-[#111111]">피팅룸</h1>
-      <Suspense fallback={<StateView type="loading" title="피팅룸을 준비하고 있어요" />}>
+    <main className="mx-auto min-h-[calc(100svh-var(--site-nav-height,0px))] w-full max-w-6xl px-4 pb-10 pt-8 sm:px-8">
+      <PageHeader label="Mix and match" word="Outfit board" title="코디 보드" />
+      <Suspense fallback={<StateView type="loading" title="코디 보드를 준비하고 있어요" />}>
         <RoomContent {...props} />
       </Suspense>
     </main>
