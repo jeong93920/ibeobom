@@ -467,7 +467,8 @@ function Room({ onStale }: { onStale: () => void }) {
   const wearable = items.filter((i) => i.category);
   const shown = wearable.filter((i) => i.category === kind);
   const summary = boardSummary(wearable.filter((i) => worn.includes(i.id)));
-  const noPrice = items.some((i) => worn.includes(i.id) && i.category && i.source === 'cart' && i.price === null);
+  // 링크로만 담아서 아직 가격을 모르는 옷은 0원으로 저장돼 있다
+  const noPrice = items.some((i) => worn.includes(i.id) && i.category && i.source === 'cart' && !i.price);
   const notReady = items.filter((i) => !i.category);
   const running = Object.entries(jobs).some(([key, j]) => j.state !== 'failed' && items.some((i) => key.startsWith(i.id)));
 
