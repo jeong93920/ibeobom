@@ -11,6 +11,16 @@ import { afterLoginCookie } from '@/lib/auth/after-login';
 import { createClient } from '@/lib/supabase/client';
 
 
+/** 예시 코디를 입은 마네킹 그림 */
+function Look({ src, className = '' }: { src: string; className?: string }) {
+  return (
+    <div className={`relative aspect-[600/1324] h-full ${className}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt="" className="absolute inset-0 h-full w-full" />
+    </div>
+  );
+}
+
 const STEPS = [
   { no: '01', title: '담기', text: '무신사 · 29CM', href: '/add', img: '/ai-fitting/thumb-sweat.webp' },
   { no: '02', title: '입어보기', text: 'AI 피팅', href: '/ai-fitting', img: '/ai-fitting/thumb-tee.webp' },
@@ -176,10 +186,8 @@ export default function HomePage() {
           </Link>
         </div>
         <div className="flex h-[420px] items-end justify-center sm:h-full">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/home/look-f.webp" alt="" className="-mr-[8%] h-full aspect-[600/1324]" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/home/look-m.webp" alt="" className="h-full aspect-[600/1324]" />
+          <Look src="/home/look-f.webp" className="-mr-[8%]" />
+          <Look src="/home/look-m.webp" />
         </div>
       </section>
 
