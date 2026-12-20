@@ -344,7 +344,7 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
   const back = `/fitting-room${placedIds.length ? `?items=${placedIds.join(',')}` : ''}`;
   const tabs: { key: Source; label: string }[] = [
     { key: 'cart', label: `장바구니 ${items.filter((i) => i.source === 'cart').length}` },
-    { key: 'closet', label: `내 옷장 ${items.filter((i) => i.source === 'closet').length}` },
+    { key: 'closet', label: `옷장 ${items.filter((i) => i.source === 'closet').length}` },
   ];
 
   return (
@@ -444,8 +444,7 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
 
       <section>
         <div className="mb-4 flex items-baseline gap-2 text-[#0F1217]">
-          <h2 className="text-lg font-semibold">내 옷</h2>
-          <span className="text-sm text-[#5E6773]">누르면 보드에 올라가요</span>
+          <h2 className="text-lg font-semibold">옷 고르기</h2>
         </div>
 
         <div role="group" aria-label="옷 목록 고르기" className="mb-4 flex gap-1.5">
@@ -493,7 +492,7 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
         ) : room.closet === 'ready' ? (
           <StateView type="empty" title="옷장이 비어 있어요" description="가진 옷을 올리면 새 옷과 같이 코디해 볼 수 있어요." />
         ) : room.closet === 'notYet' ? (
-          <StateView type="empty" title="내 옷장은 준비 중이에요" />
+          <StateView type="empty" title="옷장은 준비 중이에요" />
         ) : (
           <StateView
             type="error"

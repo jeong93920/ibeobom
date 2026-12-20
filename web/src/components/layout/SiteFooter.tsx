@@ -15,7 +15,7 @@ const COLUMNS = [
   {
     title: '내 정보',
     links: [
-      { href: '/closet', label: '내 옷장' },
+      { href: '/closet', label: '옷장' },
       { href: '/body-profile', label: '마네킹 설정' },
       { href: '/add', label: '링크로 담기' },
     ],

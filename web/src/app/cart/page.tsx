@@ -284,7 +284,7 @@ export default function CartPage() {
             href="/closet"
             className="inline-flex h-10 items-center gap-1.5 border border-[#E2E6EB] px-4 text-sm font-medium text-[#0F1217] hover:bg-[#F3F5F8]"
           >
-            <Icon name="hanger" size={16} /> 내 옷장
+            <Icon name="hanger" size={16} /> 옷장
           </Link>
           </>
         }
@@ -295,7 +295,7 @@ export default function CartPage() {
           <p className="mb-6 bg-[#EFF2F5] px-5 py-3 text-sm text-[#0F1217]">
             옷장으로 옮겼어요: {movedName}{' '}
             <Link href="/closet" className="font-semibold underline underline-offset-2">
-              내 옷장 보기
+              옷장 보기
             </Link>
           </p>
         )}
@@ -478,7 +478,7 @@ export default function CartPage() {
                             onClick={() => void handleBought(item.id, effective.name)}
                             className="h-9 flex-1 border border-[#E2E6EB] text-xs font-semibold text-[#0F1217] hover:bg-[#F3F5F8] disabled:opacity-50"
                           >
-                            샀어요
+                            옷장에 넣기
                           </button>
                           <Link
                             href={`/fitting-room?items=${encodeURIComponent(item.id)}`}

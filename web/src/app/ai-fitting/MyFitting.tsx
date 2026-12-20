@@ -517,13 +517,13 @@ function Room({ onStale }: { onStale: () => void }) {
 
         {missing > 0 && (
           <p role="status" className="mb-2 text-xs text-[#666666]">
-            고른 옷 중 {missing}벌은 장바구니와 내 옷장에 없어서 입히지 못했어요.
+            고른 옷 중 {missing}벌은 장바구니와 옷장에 없어서 입히지 못했어요.
           </p>
         )}
 
         {closetFailed && (
           <p role="status" className="mb-2 text-xs text-[#666666]">
-            내 옷장을 불러오지 못해서 장바구니 옷만 보여요.
+            옷장을 불러오지 못해서 장바구니 옷만 보여요.
           </p>
         )}
 
@@ -569,8 +569,8 @@ function Room({ onStale }: { onStale: () => void }) {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-xs text-[#5E6773]">
-                        {i.source === 'closet' && <span className="font-semibold text-[#0F1217]">내 옷장 · </span>}
-                        {KIND_LABEL[i.category!]} · {i.isCutout ? '직접 올린 옷' : `${i.brand} · ${i.source === 'closet' ? '산' : '담은'} 사이즈 ${i.savedSize}`}
+                        {i.source === 'closet' && <span className="font-semibold text-[#0F1217]">옷장 · </span>}
+                        {KIND_LABEL[i.category!]} · {i.isCutout ? '직접 올린 옷' : `${i.brand} · ${i.savedSize}`}
                       </span>
                       <span className="block truncate text-sm font-semibold text-[#0F1217]">{i.name}</span>
                       <span className={`block text-xs ${on ? 'font-semibold text-[#0F1217]' : 'text-[#5E6773]'}`}>

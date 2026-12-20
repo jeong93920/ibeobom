@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: '/',
     name: '입어봄',
     short_name: '입어봄',
-    description: '장바구니 옷과 내 옷장 옷을 실제 치수대로 입혀보고 사이즈를 확인하세요.',
+    description: '장바구니 옷과 옷장 옷을 실제 치수대로 입혀보고 사이즈를 확인하세요.',
     lang: 'ko',
     start_url: '/cart',
     scope: '/',

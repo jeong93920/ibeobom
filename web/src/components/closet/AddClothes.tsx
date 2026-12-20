@@ -126,7 +126,7 @@ export function AddClothes({
       className="mb-6 flex flex-col gap-5 rounded-xl border border-[#E2E6EB] bg-white p-4 sm:p-5"
     >
       <div>
-        <h2 className="text-sm font-semibold text-[#0F1217]">내 옷 사진 등록</h2>
+        <h2 className="text-sm font-semibold text-[#0F1217]">옷 등록</h2>
         <p className="mt-1 text-xs text-[#5E6773]">
           옷과 색이 다른 단색 바닥이나 벽에 펼쳐 놓고, 옷 전체가 나오게 찍으면 배경이
           잘 지워집니다. 사람이 나오지 않게 옷만 찍어 주세요.
