@@ -958,10 +958,16 @@ let started = false; new ResizeObserver(() => { resize(); if (started) redraw();
 
 // 키 범위는 성별마다, 몸무게는 그 키에서 BMI 16~35인 범위만 고를 수 있다 (말이 안 되는 조합은 몸도 사진도 어색해진다)
 const HR = { m: [150, 200], f: [140, 190] }, BMI_R = [16, 35];
+// 지금 성별과 키에서 고를 수 있는 범위. 화면(min/max)은 다음에 그릴 때 바뀌므로, 입력값은 늘 여기서 바로 계산한 범위로 본다
+const rangeOf = (key) => {
+  if (key === 'cm') return HR[state.sex];
+  const m2 = (state.cm / 100) ** 2;
+  return [Math.max(35, Math.ceil(BMI_R[0] * m2)), Math.min(140, Math.floor(BMI_R[1] * m2))];
+};
 function limits() {
-  const hr = document.getElementById('hr'), wr = document.getElementById('wr'), [h0, h1] = HR[state.sex];
+  const hr = document.getElementById('hr'), wr = document.getElementById('wr'), [h0, h1] = rangeOf('cm');
   hr.min = h0; hr.max = h1; if (state.cm < h0 || state.cm > h1) setCm(Math.min(h1, Math.max(h0, state.cm)));
-  const m2 = (state.cm / 100) ** 2, k0 = Math.max(35, Math.ceil(BMI_R[0] * m2)), k1 = Math.min(140, Math.floor(BMI_R[1] * m2));
+  const [k0, k1] = rangeOf('kg');
   wr.min = k0; wr.max = k1; if (state.kg < k0 || state.kg > k1) setKg(Math.min(k1, Math.max(k0, state.kg))); else wr.value = state.kg;
   document.getElementById('hn').min = h0; document.getElementById('hn').max = h1; document.getElementById('wn').min = k0; document.getElementById('wn').max = k1;
 }
@@ -1039,7 +1045,10 @@ let pending = false; const redraw = () => { if (!pending) { pending = true; requ
 const link = (r, n, key) => {
   const R = document.getElementById(r), N = document.getElementById(n);
   R.oninput = () => { N.value = R.value; state[key] = Number(R.value); redraw(); };
-  N.oninput = () => { const v = Number(N.value); if (!v) return; R.value = v; state[key] = Math.min(Number(R.max), Math.max(Number(R.min), v)); redraw(); };
+  // 치는 도중의 값은 범위 안일 때만 쓴다 (키 182를 치려고 "1"을 누른 순간 키가 150이 되면서 몸무게까지 깎였다)
+  N.oninput = () => { const v = Number(N.value), [lo, hi] = rangeOf(key); if (!v || v < lo || v > hi) return; R.min = lo; R.max = hi; R.value = v; state[key] = v; redraw(); };
+  // 다 치고 나가면 범위에 맞추고, 칸에도 실제로 쓰는 값을 보여 준다 (칸은 95인데 몸은 89로 만들어진 적이 있다)
+  N.onchange = () => { const [lo, hi] = rangeOf(key), v = Number(N.value) || state[key]; R.min = lo; R.max = hi; R.value = N.value = state[key] = Math.min(hi, Math.max(lo, v)); redraw(); };
   return (v) => { R.value = N.value = v; state[key] = v; };
 };
 const setCm = link('hr', 'hn', 'cm'), setKg = link('wr', 'wn', 'kg');
