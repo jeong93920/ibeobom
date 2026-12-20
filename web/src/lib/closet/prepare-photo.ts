@@ -1,11 +1,11 @@
 // 옷 사진을 올리기 전에 브라우저에서 줄이고 배경을 지운다 (#23).
 // 캔버스로 새로 그린 PNG만 올려서, 원본에 든 촬영 위치 같은 정보는 서버로 가지 않는다.
-import { cropTo, removeSolidBackground, type RgbaImage } from '@ibeobom/fitting';
+import { cropTo, cutFromFloor, type RgbaImage } from '@ibeobom/fitting';
 import { MAX_PHOTO_BYTES } from './closet';
 
 const MAX_SIDE = 1000;
 
-// removeSolidBackground의 tolerance. null이면 배경을 지우지 않는다
+// cutFromFloor의 tolerance. null이면 배경을 지우지 않는다
 export type Strength = 'weak' | 'normal' | 'strong' | 'keep';
 const TOLERANCE: Record<Strength, number | null> = {
   weak: 20,
@@ -54,7 +54,7 @@ export async function makeCutout(
   const tolerance = TOLERANCE[strength];
   let result = photo;
   if (tolerance !== null) {
-    const { image, box } = removeSolidBackground(photo, { tolerance });
+    const { image, box } = cutFromFloor(photo, { tolerance });
     if (!box) {
       throw new Error('옷까지 모두 지워졌습니다. 더 약하게 지워 보세요.');
     }

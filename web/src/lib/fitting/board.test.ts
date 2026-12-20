@@ -33,12 +33,32 @@ test('큰 사이즈는 보드에서도 크게 보인다', () => {
   assert.ok(boardHeight({ ...top, sizeTable: null }, 'M') > 0);
 });
 
+test('가방은 옷보다 작게, 모자·신발은 가방보다 작게 놓는다', () => {
+  const bag = item('스몰 숄더백_A1', 'other');
+  const shoes = item('스니커즈', 'other');
+  assert.equal(bag.category, null);
+  assert.ok(boardHeight(shoes, '250') < boardHeight(bag, 'FREE'));
+  // 옆으로 긴 사진은 가로가 긴 쪽이라 높이가 더 작다
+  assert.equal(boardHeight(shoes, '250', 2), boardHeight(shoes, '250') / 2);
+  assert.ok(boardHeight(bag, 'FREE') < boardHeight({ ...item('a', 'top'), sizeTable: null }, 'M'));
+});
+
 test('상의는 위, 하의는 아래에 겹치지 않는 자리로 놓는다', () => {
   const spots = autoSpots([item('a', 'top'), item('b', 'outer'), item('c', 'bottom')]);
   assert.ok(spots.a.y < spots.c.y);
   assert.equal(spots.a.y, spots.b.y);
   assert.ok(spots.a.x < spots.b.x);
   assert.deepEqual(autoSpots([item('a', 'top')]).a, { x: 50, y: 50 });
+});
+
+test('긴 코트도 위가 잘리지 않게 놓는다', () => {
+  const coat = item('b', 'outer', {
+    sizeTable: { sizes: { FREE: { length: 128 } } } as unknown as RoomItem['sizeTable'],
+  });
+  const spots = autoSpots([item('a', 'top'), coat, item('c', 'bottom')]);
+  const half = boardHeight(coat, 'FREE') / 2;
+  assert.ok(spots.b.y - half >= 0 && spots.b.y + half <= 100);
+  assert.equal(spots.a.y, 25);
 });
 
 test('보드 밖으로 끌어도 잡을 수 있는 자리에 남는다', () => {

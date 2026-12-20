@@ -72,6 +72,8 @@ function checkSizeTable(table: unknown): RawSizeTable | null {
 
 // 화면의 카테고리 경로("상의 > 반소매 티셔츠")로 대략적인 종류를 정한다.
 export function guessCategory(categoryText: string | undefined, name: string): ProductCategory {
+  // "니트 비니", "하이탑 스니커즈"처럼 이름에 옷 이름이 섞인 소품은 쇼핑몰 카테고리를 먼저 믿는다
+  if (/가방|모자|신발|양말|소품|액세서리|주얼리/.test(categoryText ?? '')) return 'other';
   const text = `${categoryText ?? ''} ${name}`;
   if (/아우터|코트|자켓|재킷|점퍼|블루종|가디건|카디건/.test(text)) return 'outer';
   if (/바지|팬츠|하의|슬랙스|데님|스커트|쇼츠|레깅스/.test(text)) return 'bottom';

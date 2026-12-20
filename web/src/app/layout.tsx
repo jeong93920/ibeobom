@@ -20,7 +20,7 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: '입어봄 | 온라인 가상 피팅룸',
-  description: '장바구니 옷과 내 옷장 옷을 실제 치수대로 입혀보고 사이즈를 확인하세요.',
+  description: '장바구니 옷과 옷장 옷을 실제 치수대로 입혀보고 사이즈를 확인하세요.',
 };
 
 export default function RootLayout({

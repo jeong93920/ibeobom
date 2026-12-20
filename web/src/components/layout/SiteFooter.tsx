@@ -10,13 +10,12 @@ const COLUMNS = [
       { href: '/cart', label: '장바구니' },
       { href: '/ai-fitting', label: 'AI 피팅' },
       { href: '/fitting-room', label: '코디 보드' },
-      { href: '/compare', label: '코디 비교' },
     ],
   },
   {
     title: '내 정보',
     links: [
-      { href: '/closet', label: '내 옷장' },
+      { href: '/closet', label: '옷장' },
       { href: '/body-profile', label: '마네킹 설정' },
       { href: '/add', label: '링크로 담기' },
     ],
@@ -30,7 +29,7 @@ export default function SiteFooter() {
         <div className="max-w-xs">
           <Logo variant="ruler" className="text-[30px] text-[#0F1217]" />
           <p className="mt-2 text-sm leading-6 text-[#6E7783]">
-            사기 전에, 장바구니 옷을 내 체형 마네킹에 실제 치수대로 입혀 보는 피팅룸.
+            사기 전에 입어보는 온라인 피팅룸
           </p>
         </div>
         <div className="flex gap-14">

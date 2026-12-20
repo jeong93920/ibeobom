@@ -100,6 +100,7 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
   const [notice, setNotice] = useState('');
   const [lookName, setLookName] = useState('');
   const [savingLook, setSavingLook] = useState(false);
+  const [deletingLookId, setDeletingLookId] = useState<string | null>(null);
 
   useEffect(() => {
     let stopped = false;
@@ -195,7 +196,7 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
         src: cut?.src ?? item.pickedImage ?? item.images[0],
         isCard: !cut,
         ratio: cut ? cut.width / cut.height : CARD.ratio,
-        height: cut ? boardHeight(item, size) : CARD.height,
+        height: cut ? boardHeight(item, size, cut.width / cut.height) : CARD.height,
         spot: spots[item.id] ?? { x: 50, y: 50 },
       },
     ];
@@ -256,6 +257,24 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
     }
   }
 
+  async function deleteLook(look: SavedLook) {
+    if (!window.confirm(`"${look.name}" 코디를 지울까요?`)) return;
+    setDeletingLookId(look.id);
+    setNotice('');
+    try {
+      const res = await fetch(`/api/looks/${look.id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(await errorFrom(res, '코디를 지우지 못했어요.'));
+      setRoom((prev) =>
+        typeof prev === 'string' ? prev : { ...prev, looks: prev.looks.filter((l) => l.id !== look.id) },
+      );
+      setNotice(`"${look.name}" 코디를 지웠어요.`);
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : '코디를 지우지 못했어요.');
+    } finally {
+      setDeletingLookId(null);
+    }
+  }
+
   const updateItem = (id: string, change: Partial<RoomItem>) =>
     setRoom((prev) =>
       typeof prev === 'string'
@@ -285,13 +304,12 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
   }
 
   async function pickPhoto(item: RoomItem, src: string) {
-    if (!item.category) return;
     const before = photoOf(item);
     setNotice('');
     setPhotos((prev) => ({ ...prev, [item.id]: LOADING }));
     let photo: PhotoState;
     try {
-      photo = { status: 'ready', photo: await cutPhoto(src, item.category) };
+      photo = { status: 'ready', photo: await cutPhoto(src) };
     } catch (e) {
       setPhotos((prev) => ({ ...prev, [item.id]: before }));
       setNotice(e instanceof Error ? e.message : '사진을 준비하지 못했어요.');
@@ -326,7 +344,7 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
   const back = `/fitting-room${placedIds.length ? `?items=${placedIds.join(',')}` : ''}`;
   const tabs: { key: Source; label: string }[] = [
     { key: 'cart', label: `장바구니 ${items.filter((i) => i.source === 'cart').length}` },
-    { key: 'closet', label: `내 옷장 ${items.filter((i) => i.source === 'closet').length}` },
+    { key: 'closet', label: `옷장 ${items.filter((i) => i.source === 'closet').length}` },
   ];
 
   return (
@@ -394,14 +412,20 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
         {room.looks.length > 0 && (
           <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="저장한 코디">
             {room.looks.map((look) => (
-              <button
-                key={look.id}
-                type="button"
-                onClick={() => openLook(look)}
-                className="h-8 shrink-0 bg-[#EFF2F5] px-3 text-xs text-[#0F1217] hover:bg-[#E2E6EB]"
-              >
-                {look.name}
-              </button>
+              <span key={look.id} className="flex shrink-0 bg-[#EFF2F5] text-xs text-[#0F1217]">
+                <button type="button" onClick={() => openLook(look)} className="h-8 pl-3 pr-1.5 hover:bg-[#E2E6EB]">
+                  {look.name}
+                </button>
+                <button
+                  type="button"
+                  aria-label={`${look.name} 코디 지우기`}
+                  disabled={deletingLookId === look.id}
+                  onClick={() => void deleteLook(look)}
+                  className="h-8 w-8 text-[#6E7783] hover:bg-[#E2E6EB] hover:text-[#0F1217] disabled:opacity-40"
+                >
+                  ×
+                </button>
+              </span>
             ))}
           </div>
         )}
@@ -410,18 +434,14 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
           href={placedIds.length ? `/ai-fitting?items=${encodeURIComponent(placedIds.join(','))}` : '/ai-fitting'}
           className="mt-4 flex items-center justify-between gap-3 bg-[#0F1217] px-5 py-4 text-white hover:bg-[#262C35]"
         >
-          <span>
-            <span className="block text-sm font-semibold">AI 피팅에서 입어 보기</span>
-            <span className="block text-xs text-[#A6ADB7]">장바구니 옷을 내 마네킹에 AI가 입혀 줘요</span>
-          </span>
+          <span className="text-sm font-semibold">AI 피팅에서 입어 보기</span>
           <Icon name="arrowRight" size={18} />
         </Link>
       </section>
 
       <section>
         <div className="mb-4 flex items-baseline gap-2 text-[#0F1217]">
-          <h2 className="text-lg font-semibold">내 옷</h2>
-          <span className="text-sm text-[#5E6773]">누르면 보드에 올라가요</span>
+          <h2 className="text-lg font-semibold">옷 고르기</h2>
         </div>
 
         <div role="group" aria-label="옷 목록 고르기" className="mb-4 flex gap-1.5">
@@ -464,12 +484,12 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
           <StateView
             type="empty"
             title="아직 담은 옷이 없어요"
-            description="무신사나 29CM에서 옷을 담으면 여기서 코디해 볼 수 있어요."
+            description="무신사나 29CM 옷을 먼저 담아 주세요."
           />
         ) : room.closet === 'ready' ? (
-          <StateView type="empty" title="옷장이 비어 있어요" description="가진 옷을 올리면 새 옷과 같이 코디해 볼 수 있어요." />
+          <StateView type="empty" title="옷장이 비어 있어요" />
         ) : room.closet === 'notYet' ? (
-          <StateView type="empty" title="내 옷장은 준비 중이에요" />
+          <StateView type="empty" title="옷장은 준비 중이에요" />
         ) : (
           <StateView
             type="error"

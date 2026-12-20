@@ -13,24 +13,40 @@ export interface Spot {
 export const BOARD_CM = 190;
 /** 총장 실측이 없을 때 쓰는 길이 */
 const DEFAULT_LENGTH: Record<GarmentCategory, number> = { top: 68, outer: 72, bottom: 102 };
+/** 종류가 없는 상품은 실측이 없어서 긴 쪽을 이 길이로 놓는다. 가방은 끈까지 나와서 모자·양말·신발보다 크다 */
+const OTHER_LENGTH = { bag: 52, small: 34 };
+const BAG = /가방|백팩|[가-힣]백(?![가-힣])|bag/i;
 /** 옷이 보드 밖으로 나가서 못 잡게 되지 않도록 가운데 점이 머무는 범위 */
 const EDGE = 8;
 
 const clamp = (v: number) => Math.min(100 - EDGE, Math.max(EDGE, v));
 
-/** 옷 사진의 높이(보드 높이의 %) */
-export function boardHeight(item: Pick<RoomItem, 'category' | 'sizeTable'>, size: string): number {
+/** 옷 사진의 높이(보드 높이의 %). ratio는 사진의 가로/세로 */
+export function boardHeight(item: Pick<RoomItem, 'category' | 'sizeTable' | 'name'>, size: string, ratio = 1): number {
+  if (!item.category) {
+    const long = BAG.test(item.name) ? OTHER_LENGTH.bag : OTHER_LENGTH.small;
+    return (long / Math.max(1, ratio) / BOARD_CM) * 100;
+  }
   const row = item.sizeTable?.sizes[size] as Record<string, number | undefined> | undefined;
-  const cm = row?.length || DEFAULT_LENGTH[item.category ?? 'top'];
+  const cm = row?.length || DEFAULT_LENGTH[item.category];
   return (cm / BOARD_CM) * 100;
 }
 
+type Laid = Pick<RoomItem, 'id' | 'category' | 'sizeTable' | 'name'>;
+
+/** 긴 코트처럼 큰 옷도 위아래가 잘리지 않는 세로 자리. 사이즈를 바꿔도 괜찮도록 가장 긴 사이즈로 본다 */
+function insideY(item: Laid, y: number): number {
+  const sizes = Object.keys(item.sizeTable?.sizes ?? {});
+  const half = Math.max(...[...sizes, ''].map((size) => boardHeight(item, size))) / 2 + 1;
+  return half >= 50 ? 50 : Math.min(100 - half, Math.max(half, y));
+}
+
 /** 처음 놓는 자리: 상의와 아우터는 윗줄, 하의는 아랫줄에 고르게 나눈다 */
-export function autoSpots(items: Pick<RoomItem, 'id' | 'category'>[]): Record<string, Spot> {
+export function autoSpots(items: Laid[]): Record<string, Spot> {
   const spots: Record<string, Spot> = {};
-  const lay = (row: Pick<RoomItem, 'id' | 'category'>[], y: number) =>
+  const lay = (row: Laid[], y: number) =>
     row.forEach((item, i) => {
-      spots[item.id] = { x: ((i + 0.5) / row.length) * 100, y };
+      spots[item.id] = { x: ((i + 0.5) / row.length) * 100, y: insideY(item, y) };
     });
   const bottoms = items.filter((i) => i.category === 'bottom');
   const uppers = items.filter((i) => i.category !== 'bottom');
@@ -55,7 +71,7 @@ export function boardSummary(items: Pick<RoomItem, 'source' | 'price'>[]) {
   };
 }
 
-/** 저장할 코디 (POST /api/looks). 코디 비교 화면과 같은 모양이라 양쪽에서 같이 쓴다 */
+/** 저장할 코디 (POST /api/looks) */
 export function toLookItems(items: RoomItem[], sizeOf: (item: RoomItem) => string): LookItem[] {
   return items.map((item, layer) => {
     const size = sizeOf(item);

@@ -4,7 +4,8 @@ import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { User } from '@supabase/supabase-js';
-import { Icon, type IconName } from '@/components/ui/Icon';
+import { SampleTryOn } from '@/components/home/SampleTryOn';
+import { Icon } from '@/components/ui/Icon';
 import { MALL_LABEL } from '@/components/ui/ProductCard';
 import { afterLoginCookie } from '@/lib/auth/after-login';
 import { createClient } from '@/lib/supabase/client';
@@ -32,24 +33,9 @@ function Look({ body, layers, className }: { body: string; layers: string[]; cla
 }
 
 const STEPS = [
-  { no: '01', title: '담기', text: '무신사·29CM에서 버튼 한 번', href: '/add', img: '/ai-fitting/thumb-sweat.webp' },
-  { no: '02', title: '입어보기', text: 'AI가 내 마네킹에 입혀 줘요', href: '/ai-fitting', img: '/ai-fitting/thumb-tee.webp' },
-  { no: '03', title: '비교', text: '사이즈·코디를 나란히', href: '/compare', img: '/ai-fitting/thumb-jean.webp' },
-];
-
-const FEATURES: { icon: IconName; title: string; text: string }[] = [
-  { icon: 'tag', title: '실측 비교', text: '쇼핑몰 실측표 그대로' },
-  { icon: 'user', title: '내 체형 마네킹', text: '키·몸무게·체형 반영' },
-  { icon: 'bag', title: '두 쇼핑몰 한곳에', text: '무신사 · 29CM' },
-  { icon: 'extension', title: '바로 담기', text: '크롬 확장 프로그램' },
-];
-
-// 로그인 전에는 AI 피팅에서 입혀 볼 수 있는 옷을 보여 준다
-const SAMPLES = [
-  { img: '/ai-fitting/thumb-sweat.webp', name: '스웨트셔츠', meta: 'S ~ 3XL' },
-  { img: '/ai-fitting/thumb-tee.webp', name: '반팔 티셔츠', meta: 'S ~ XL' },
-  { img: '/ai-fitting/thumb-jean.webp', name: '데님 팬츠', meta: '26 ~ 40' },
-  { img: '/ai-fitting/thumb-sweatp.webp', name: '스웨트 팬츠', meta: 'S ~ XL' },
+  { no: '01', title: '담기', text: '무신사 · 29CM', href: '/add', img: '/ai-fitting/thumb-sweat.webp' },
+  { no: '02', title: '입어보기', text: 'AI 피팅', href: '/ai-fitting', img: '/ai-fitting/thumb-tee.webp' },
+  { no: '03', title: '맞춰보기', text: '코디 보드', href: '/fitting-room', img: '/ai-fitting/thumb-jean.webp' },
 ];
 
 interface CartPick {
@@ -205,7 +191,7 @@ export default function HomePage() {
             <br />
             My size
           </h2>
-          <p className="mt-6 max-w-xs text-sm leading-6">마네킹 설정에서 확정한 내 마네킹에 장바구니 옷을 AI가 입혀 줘요.</p>
+          <p className="mt-6 max-w-xs text-sm leading-6">장바구니 옷을 내 체형에 입혀 보세요.</p>
           <Link href="/ai-fitting" className="mt-8 flex h-11 w-fit items-center bg-[#0F1217] px-6 text-xs font-semibold tracking-[0.1em] text-white hover:bg-[#2D333C]">
             AI 피팅 해보기
           </Link>
@@ -216,33 +202,19 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 장점 4개 */}
-      <section className="border-b border-black/5 bg-[#E8ECF0] px-6 py-10 sm:px-14">
-        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-8 md:grid-cols-4">
-          {FEATURES.map((f) => (
-            <div key={f.title} className="flex items-center gap-4">
-              <Icon name={f.icon} size={28} strokeWidth={1.4} />
-              <div>
-                <p className="text-xs font-semibold tracking-[0.04em]">{f.title}</p>
-                <p className="mt-0.5 text-xs text-[#5E6773]">{f.text}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* 내 장바구니 (로그인 전에는 입혀 볼 수 있는 옷) */}
+      {/* 내 장바구니 (비어 있으면 예시 옷 입혀 보기) */}
       <section className="px-6 py-14 sm:px-14">
         <div className="mx-auto max-w-6xl">
           <div className="mb-8 flex items-end justify-between">
-            <h2 className="text-2xl font-black tracking-[-0.02em]">{picks.length > 0 ? '내 장바구니' : '이런 옷을 입혀 봐요'}</h2>
+            <h2 className="text-2xl font-black tracking-[-0.02em]">{picks.length > 0 ? '내 장바구니' : '예시로 입어보기'}</h2>
             <Link href={picks.length > 0 ? '/cart' : '/ai-fitting'} className="border-b border-[#0F1217] pb-0.5 text-[11px] font-semibold tracking-[0.1em]">
-              전체 보기
+              {picks.length > 0 ? '전체 보기' : '내 마네킹에 입혀 보기'}
             </Link>
           </div>
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-            {picks.length > 0
-              ? picks.map((p) => (
+          {picks.length === 0 && <SampleTryOn />}
+          {picks.length > 0 && (
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+              {picks.map((p) => (
                   <Link key={p.id} href={`/fitting-room?items=${encodeURIComponent(p.id)}`} className="group block">
                     <div className="relative aspect-[4/5] overflow-hidden bg-[#E3E7EC]">
                       {(p.product.cutout_image_path ?? p.product.images[0]) && (
@@ -263,21 +235,9 @@ export default function HomePage() {
                       {p.product.brand} · {MALL_LABEL[p.product.shop]} · {p.selected_size}
                     </p>
                   </Link>
-                ))
-              : SAMPLES.map((p) => (
-                  <Link key={p.name} href="/ai-fitting" className="group block">
-                    <div className="relative aspect-[4/5] bg-[#E3E7EC]">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={p.img} alt="" className="h-full w-full object-contain p-8 mix-blend-multiply transition-transform duration-300 group-hover:scale-[1.03]" />
-                      <span className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white">
-                        <Icon name="hanger" size={15} />
-                      </span>
-                    </div>
-                    <p className="mt-3 text-sm font-medium">{p.name}</p>
-                    <p className="mt-0.5 text-xs text-[#6E7783]">{p.meta}</p>
-                  </Link>
-                ))}
-          </div>
+              ))}
+            </div>
+          )}
 
           {user && (
             <p className="mt-12 text-center text-xs text-[#939BA6]">

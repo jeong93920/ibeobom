@@ -126,10 +126,14 @@ export function AddClothes({
       className="mb-6 flex flex-col gap-5 rounded-xl border border-[#E2E6EB] bg-white p-4 sm:p-5"
     >
       <div>
-        <h2 className="text-sm font-semibold text-[#0F1217]">내 옷 사진 등록</h2>
+        <h2 className="text-sm font-semibold text-[#0F1217]">옷 등록</h2>
         <p className="mt-1 text-xs text-[#5E6773]">
           옷과 색이 다른 단색 바닥이나 벽에 펼쳐 놓고, 옷 전체가 나오게 찍으면 배경이
-          잘 지워집니다. 사진은 나만 볼 수 있습니다.
+          잘 지워집니다. 사람이 나오지 않게 옷만 찍어 주세요.
+        </p>
+        <p className="mt-1 text-xs text-[#5E6773]">
+          사진은 다른 사용자에게 보이지 않습니다. AI 피팅에서 이 옷을 눌러 입힐 때만
+          배경을 지운 사진을 구글 AI(Gemini)로 보냅니다.
         </p>
       </div>
 
