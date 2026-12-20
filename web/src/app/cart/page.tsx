@@ -1,7 +1,7 @@
 'use client';
 
 import { PageHeader } from '@/components/ui/PageHeader';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Icon } from '@/components/ui/Icon';
 import { ProductCard } from '@/components/ui/ProductCard';
@@ -71,6 +71,7 @@ export default function CartPage() {
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [movedName, setMovedName] = useState('');
+  const known = useRef<Set<string> | null>(null);
 
   const fetchCart = useCallback(async () => {
     try {
@@ -88,7 +89,11 @@ export default function CartPage() {
 
       const data = (await res.json()) as CartResponse;
       setItems(data.items);
-      setSelectedIds(data.items.map((item) => item.id));
+      // 처음에는 모두 고르고, 다른 메뉴에 다녀왔을 때는 고른 것을 그대로 둔다 (새로 담은 옷은 고른다)
+      const before = known.current;
+      const ids = data.items.map((item) => item.id);
+      setSelectedIds((prev) => (before ? ids.filter((id) => prev.includes(id) || !before.has(id)) : ids));
+      known.current = new Set(ids);
       setStatus('ready');
     } catch (err) {
       setErrorMessage(
@@ -502,7 +507,10 @@ export default function CartPage() {
         <div className="sticky bottom-0 z-30 -mx-1 mt-10 pb-3 sm:mx-0">
           <div className="mx-auto flex w-full max-w-3xl items-center gap-4 rounded-2xl bg-[#151A21] py-3 pl-5 pr-3 text-white shadow-[0_8px_30px_rgba(0,0,0,0.18)]">
             <div className="min-w-0 flex-1">
-              <p className="text-xs text-[#A6ADB7]">고른 {selectedItems.length}벌 코디 총액</p>
+              <p className="text-xs text-[#A6ADB7]">
+                고른 {selectedItems.length}벌 코디 총액
+                {selectedItems.some((i) => !i.product.price) && ' (가격을 모르는 옷 제외)'}
+              </p>
               <p className="text-lg font-bold">{selectedTotalPrice.toLocaleString('ko-KR')}원</p>
             </div>
             <Link

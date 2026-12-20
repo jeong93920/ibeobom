@@ -53,5 +53,6 @@ async function AddContent({ searchParams }: PageProps<'/add'>) {
     );
   }
 
-  return <PasteForm initialText={initialText} />;
+  // 다른 링크로 다시 들어오면 앞에서 담은 화면이 남지 않게 새로 만든다
+  return <PasteForm key={initialText} initialText={initialText} />;
 }

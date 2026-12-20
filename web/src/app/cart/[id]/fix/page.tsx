@@ -43,7 +43,7 @@ async function FixContent({ params, searchParams }: PageProps<'/cart/[id]/fix'>)
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return <Message title="로그인이 필요해요" href="/" label="로그인하러 가기" />;
+  if (!user) return <Message title="로그인이 필요해요" href="/?next=%2Fcart" label="로그인하러 가기" />;
 
   if (!UUID.test(id)) return <Message title="장바구니에서 이 옷을 찾을 수 없어요" />;
 
@@ -62,7 +62,9 @@ async function FixContent({ params, searchParams }: PageProps<'/cart/[id]/fix'>)
   const effective = effectiveItem({ selected_size: item.selected_size, overrides }, product);
 
   return (
+    // 사이즈나 직접 고친 값이 달라졌으면 예전 입력칸이 남지 않게 새로 만든다
     <FixForm
+      key={`${item.id}-${item.selected_size}-${JSON.stringify(overrides)}`}
       cartItemId={item.id}
       back={back}
       product={{
