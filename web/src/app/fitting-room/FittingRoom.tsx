@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { KINDS, KindTabs, type BoardKind } from '@/app/ai-fitting/KindTabs';
 import { CodiBoard, type BoardPiece } from '@/components/fitting/CodiBoard';
 import { GarmentCard } from '@/components/fitting/GarmentCard';
 import { Button } from '@/components/ui/Button';
@@ -85,6 +86,7 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
   const [room, setRoom] = useState<Room | 'loading' | 'unauthorized' | 'error'>('loading');
   const [attempt, setAttempt] = useState(0);
   const [tab, setTab] = useState<Source>('cart');
+  const [kind, setKind] = useState<BoardKind>('top');
   // 보드에 놓은 옷. 뒤에 있을수록 위에 겹쳐 보인다
   const [placedIds, setPlacedIds] = useState<string[]>([]);
   const [spots, setSpots] = useState<Record<string, Spot>>({});
@@ -335,7 +337,11 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
     setPhotos((prev) => ({ ...prev, [item.id]: photo }));
   }
 
-  const shown = items.filter((i) => i.source === tab);
+  const listed = items.filter((i) => i.source === tab);
+  // 가방·신발은 있을 때만 '기타' 칸을 보여 준다
+  const kinds: BoardKind[] = listed.some((i) => !i.category) ? [...KINDS, 'etc'] : KINDS;
+  const activeKind = kinds.includes(kind) ? kind : 'top';
+  const shown = listed.filter((i) => (i.category ?? 'etc') === activeKind);
   const back = `/fitting-room${placedIds.length ? `?items=${placedIds.join(',')}` : ''}`;
   const tabs: { key: Source; label: string }[] = [
     { key: 'cart', label: `장바구니 ${items.filter((i) => i.source === 'cart').length}` },
@@ -444,6 +450,12 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
           ))}
         </div>
 
+        {listed.length > 0 && (
+          <div className="mb-4">
+            <KindTabs kinds={kinds} items={listed} worn={placedIds} active={activeKind} onPick={setKind} wornLabel="올린 옷" />
+          </div>
+        )}
+
         {shown.length > 0 ? (
           <ul className="flex flex-col gap-2.5">
             {shown.map((item) => (
@@ -464,6 +476,8 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
               />
             ))}
           </ul>
+        ) : listed.length > 0 ? (
+          <p className="py-10 text-center text-sm text-[#5E6773]">이 종류의 옷이 아직 없어요.</p>
         ) : tab === 'cart' ? (
           <StateView
             type="empty"

@@ -545,6 +545,7 @@ function Room({ onStale }: { onStale: () => void }) {
         {wearable.length > 0 && (
           <>
             <KindTabs
+            kinds={KINDS}
               items={wearable}
               worn={worn}
               active={kind}
