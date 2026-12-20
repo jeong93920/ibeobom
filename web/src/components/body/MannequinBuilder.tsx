@@ -35,6 +35,7 @@ export function MannequinBuilder({
   const frame = useRef<HTMLIFrameElement>(null);
   const [body, setBody] = useState<BuilderBody | null>(null);
   const [ready, setReady] = useState(false);
+  const readyRef = useRef(false);
   // 안쪽 화면 높이에 맞춰 늘려서 iframe 안에 스크롤이 생기지 않게 한다
   const [height, setHeight] = useState<number | null>(null);
   const shot = useRef<((png: string | null) => void) | null>(null);
@@ -47,6 +48,7 @@ export function MannequinBuilder({
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== window.location.origin || e.source !== frame.current?.contentWindow) return;
       if (e.data?.type === 'ibeobom-ready') {
+        readyRef.current = true;
         setReady(true);
         if (initialRef.current) {
           frame.current?.contentWindow?.postMessage(
@@ -65,6 +67,9 @@ export function MannequinBuilder({
       }
     };
     window.addEventListener('message', onMessage);
+    // 준비되기 전에 다른 메뉴에 다녀오면 그사이 온 '준비됐다'는 답을 놓친다. 그래서 준비됐는지 다시 묻는다
+    // (준비된 뒤에 또 물으면 조절하던 몸이 저장된 몸으로 돌아가므로 묻지 않는다)
+    if (!readyRef.current) frame.current?.contentWindow?.postMessage({ type: 'ibeobom-hello' }, window.location.origin);
     return () => window.removeEventListener('message', onMessage);
   }, []);
 

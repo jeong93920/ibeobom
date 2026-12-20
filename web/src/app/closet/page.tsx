@@ -149,7 +149,7 @@ export default function ClosetPage() {
           description="로그인하면 가진 옷을 모아 둘 수 있어요."
           extra={
             <Link
-              href="/"
+              href="/?next=%2Fcloset"
               className="inline-flex h-9 items-center justify-center rounded-lg bg-[#0F1217] px-4 text-xs font-semibold text-white hover:bg-[#262C35]"
             >
               로그인하러 가기

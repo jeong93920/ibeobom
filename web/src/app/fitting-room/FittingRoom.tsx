@@ -88,6 +88,8 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
   const [tab, setTab] = useState<Source>('cart');
   const [kind, setKind] = useState<BoardKind>('top');
   const boardTop = useRef<HTMLDivElement>(null);
+  // 옷을 놓을 때의 주소. 같은 주소로 돌아온 것이면 다른 메뉴에 다녀온 것으로 본다
+  const openedWith = useRef<string | null>(null);
   // 보드에 놓은 옷. 뒤에 있을수록 위에 겹쳐 보인다
   const [placedIds, setPlacedIds] = useState<string[]>([]);
   const [spots, setSpots] = useState<Record<string, Spot>>({});
@@ -118,8 +120,14 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
       // 장바구니·옷장에서 골라 온 옷은 모두 놓고, 그냥 열면 종류마다 한 벌씩 놓는다
       const asked = initialIds.split(',').filter((id) => items.some((i) => i.id === id && i.images.length > 0));
       const placed = asked.length ? [...new Set(asked)] : initialWorn(items, items.filter((i) => i.images.length > 0).map((i) => i.id));
-      setPlacedIds(placed);
-      setSpots(autoSpots(items.filter((i) => placed.includes(i.id))));
+      const again = openedWith.current === initialIds;
+      if (placed.length > 0) openedWith.current = initialIds;
+      // 다른 메뉴에 다녀온 것이면 놓아둔 옷과 자리를 지키고, 장바구니에서 골라 온 옷 중 내린 것만 다시 놓는다
+      setPlacedIds((prev) => {
+        const kept = again ? prev.filter((id) => items.some((i) => i.id === id)) : [];
+        return kept.length > 0 ? [...kept, ...placed.filter((id) => asked.includes(id) && !kept.includes(id))] : placed;
+      });
+      setSpots((prev) => ({ ...autoSpots(items.filter((i) => placed.includes(i.id))), ...(again ? prev : {}) }));
       // 보드에 놓은 옷부터 준비한다
       const queue = [...items].sort((a, b) => Number(placed.includes(b.id)) - Number(placed.includes(a.id)));
       const work = async () => {
@@ -374,7 +382,12 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
             <p className="text-xs text-[#5E6773]">
               새로 살 옷 {summary.buying}벌 · 가진 옷 {summary.owned}벌
             </p>
-            <p className="text-lg font-bold text-[#0F1217]">{summary.total.toLocaleString('ko-KR')}원</p>
+            <p className="text-lg font-bold text-[#0F1217]">
+              {summary.total.toLocaleString('ko-KR')}원
+              {placed.some((i) => i.source === 'cart' && !i.price) && (
+                <span className="ml-1.5 text-xs font-normal text-[#5E6773]">(가격을 모르는 옷 제외)</span>
+              )}
+            </p>
           </div>
           <div className="flex gap-1.5">
             <Button size="sm" variant="outline" disabled={!placed.length} onClick={() => setSpots(autoSpots(placed))}>
@@ -418,6 +431,9 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
           <span className="text-sm font-semibold">AI 피팅에서 입어 보기</span>
           <Icon name="arrowRight" size={18} />
         </Link>
+        {placed.some((i) => i.source === 'cart' && sizeOf(i) !== i.savedSize) && (
+          <p className="mt-2 text-xs text-[#5E6773]">AI 피팅은 장바구니에 담은 사이즈로 입혀요. 사이즈를 바꿨다면 ‘장바구니도 이 사이즈로’를 먼저 눌러 주세요.</p>
+        )}
 
         {/* 휴대폰에서는 보드 다음에 바로 옷을 고르게 저장한 코디를 맨 아래로 보낸다 */}
         {room.looks.length > 0 && (

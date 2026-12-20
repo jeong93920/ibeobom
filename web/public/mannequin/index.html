@@ -1132,6 +1132,10 @@ addEventListener('message', async (e) => {
 draw(); started = true;
 loadAI(state.sex === 'm' ? 'f' : 'm').then(() => redraw()); // 다른 성별 사진은 뒤에서
 if (parent !== window) parent.postMessage({ type: 'ibeobom-ready' }, location.origin);
+// 부모 화면이 다른 메뉴에 다녀오느라 위의 답을 놓쳤으면 다시 물어본다
+addEventListener('message', (e) => {
+  if (e.origin === location.origin && e.source === parent && e.data?.type === 'ibeobom-hello') parent.postMessage({ type: 'ibeobom-ready' }, location.origin);
+});
 // ---- 피팅룸 자동 렌더용 (부모 화면이 숨긴 이 화면에 메시지로 시킨다) ----
 // ibeobom-snapshot: 지금 AI 마네킹 그림(PNG)
 // ibeobom-prep {id, kind, m}: 옷 실측으로 윤곽을 계산해 Gemini에 보낼 그림(초록 마네킹 + 회색 옷 자리)과 높이(cm)를 만든다

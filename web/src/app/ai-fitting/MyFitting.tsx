@@ -140,7 +140,9 @@ function Room({ onStale }: { onStale: () => void }) {
     });
 
   /** 숨긴 마네킹 화면에 일을 시키고 답을 기다린다 */
-  const ask = useCallback((type: string, payload: Record<string, unknown>, timeout = 30000) => {
+  const ask = useCallback(async (type: string, payload: Record<string, unknown>, timeout = 30000) => {
+    // 다른 메뉴에 가 있으면 마네킹 화면과 말할 수 없다. 받은 그림을 버리지 않게 돌아올 때까지(최대 10분) 기다린다
+    for (let i = 0; !gen.current && i < 2000; i++) await new Promise((r) => setTimeout(r, 300));
     const id = `${type}-${Math.random().toString(36).slice(2)}`;
     return new Promise<Record<string, unknown>>((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -210,7 +212,7 @@ function Room({ onStale }: { onStale: () => void }) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ cartItemId: item.id, fill: prep.fill, heights: prep.heights, cm: prep.cm, sendPhoto: agreed.current.has(item.id) }),
           });
-          if (res.status !== 429 || (await res.clone().text()).includes('다 썼어요')) break;
+          if (wait === 3 || res.status !== 429 || (await res.clone().text()).includes('다 썼어요')) break;
           setJob(key, { state: 'running', text: '입히려는 옷이 많아서 잠깐 기다리는 중…' });
           await new Promise((r) => setTimeout(r, 20000 * (wait + 1)));
           setJob(key, { state: 'running', text: 'AI가 옷을 입히는 중… (보통 15~30초)' });
@@ -319,7 +321,9 @@ function Room({ onStale }: { onStale: () => void }) {
             setGenReady(true);
             void pump();
           })
-          .catch(() => setPhase('error'));
+          .catch(() => {
+            if (!genReadyRef.current) setPhase('error');
+          });
       }
       if (typeof d.id === 'string' && typeof d.type === 'string' && d.type.endsWith('-done')) {
         const w = waiters.current.get(d.id);
@@ -328,6 +332,8 @@ function Room({ onStale }: { onStale: () => void }) {
       }
     };
     window.addEventListener('message', onMessage);
+    // 준비되기 전에 다른 메뉴에 다녀오면 그사이 온 '준비됐다'는 답을 놓친다. 그래서 준비됐는지 다시 묻는다
+    if (!genReadyRef.current) gen.current?.contentWindow?.postMessage({ type: 'ibeobom-hello' }, window.location.origin);
     return () => window.removeEventListener('message', onMessage);
   }, [ask, pump]);
 
@@ -427,7 +433,7 @@ function Room({ onStale }: { onStale: () => void }) {
         title="로그인이 필요해요"
         description="로그인하고 내 마네킹을 확정하면 장바구니 옷을 입혀 볼 수 있어요."
         extra={
-          <Link href="/" className="inline-flex h-9 items-center rounded-lg bg-[#0F1217] px-4 text-xs font-semibold text-white">
+          <Link href="/?next=%2Fai-fitting" className="inline-flex h-9 items-center rounded-lg bg-[#0F1217] px-4 text-xs font-semibold text-white">
             로그인하러 가기
           </Link>
         }

@@ -72,7 +72,7 @@ export function ProductCard({
 
       <div className="mt-3 flex flex-col gap-0.5 lg:flex-row lg:items-start lg:justify-between lg:gap-2">
         <h3 className="line-clamp-2 min-w-0 text-sm font-medium leading-5 text-[#0F1217] sm:text-[15px]">{name}</h3>
-        <span className="shrink-0 text-sm font-semibold text-[#0F1217] sm:text-[15px]">{price.toLocaleString('ko-KR')}원</span>
+        <span className="shrink-0 text-sm font-semibold text-[#0F1217] sm:text-[15px]">{price > 0 ? `${price.toLocaleString('ko-KR')}원` : '가격 모름'}</span>
       </div>
       <p className="mt-1 truncate text-xs text-[#808994]">
         {[brand, MALL_LABEL[mall]].filter(Boolean).join(' · ')}

@@ -39,10 +39,13 @@ export default function HomePage() {
   const [user, setUser] = useState<User | null>(null);
   const [link, setLink] = useState('');
   const [picks, setPicks] = useState<CartPick[]>([]);
+  const [loginFailed, setLoginFailed] = useState(false);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
       setUser(data.user);
+      // 로그인을 취소했거나 실패하면 /auth/callback이 이 주소로 보낸다
+      setLoginFailed(!data.user && new URLSearchParams(window.location.search).get('error') === 'auth_failed');
       if (!data.user) return;
       // 로그인했으면 장바구니 앞쪽 옷 4벌을 보여 준다
       fetch('/api/cart', { cache: 'no-store' })
@@ -105,6 +108,11 @@ export default function HomePage() {
           </span>
         </p>
 
+        {loginFailed && (
+          <p role="alert" className="absolute bottom-24 left-6 z-20 text-sm font-semibold text-[#DC2626] sm:left-14">
+            로그인하지 못했어요. 다시 시도해 주세요.
+          </p>
+        )}
         <div className="absolute bottom-10 left-6 z-20 flex items-center gap-6 sm:left-14">
           {user ? (
             <Link href="/ai-fitting" className="flex h-11 items-center bg-[#0F1217] px-6 text-xs font-semibold tracking-[0.1em] text-white hover:bg-[#2D333C]">
