@@ -33,9 +33,15 @@ export interface EffectiveItem {
 type ItemInput = Pick<CartItem, 'selected_size' | 'overrides'>;
 type ProductInput = Pick<Product, 'name' | 'brand' | 'category' | 'images' | 'size_table' | 'info_status'>;
 
-/** 사이즈 이름 비교용. "m", " M " 같은 차이는 같은 사이즈로 본다 */
+// "2_Size", "SIZE 2", "2 사이즈" → "2". 남는 글자가 없으면 그대로 둔다
+function sizeKey(size: string): string {
+  const name = size.trim().toUpperCase();
+  return name.replace(/^(SIZE|사이즈)[\s_-]*|[\s_-]*(SIZE|사이즈)$/g, '') || name;
+}
+
+/** 사이즈 이름 비교용. "m"과 " M ", 옵션 이름 "2_Size"와 실측표의 "2"는 같은 사이즈로 본다 */
 export function sameSize(a: string, b: string): boolean {
-  return a.trim().toUpperCase() === b.trim().toUpperCase();
+  return sizeKey(a) === sizeKey(b);
 }
 
 export function effectiveItem(item: ItemInput, product: ProductInput): EffectiveItem {
