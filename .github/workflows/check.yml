@@ -1,0 +1,75 @@
+# PR을 올리거나 main에 머지할 때 린트, 타입 검사, 테스트, 빌드를 자동으로 돌린다
+name: 검사
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: 웹·피팅·사이즈
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # 빌드에만 쓰는 가짜 값. 실제 키는 저장소에 두지 않는다
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: not-a-real-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint --workspace web
+      - run: npm run test:web
+      - run: npm run test:shared
+      - run: npm run test:parser
+      - run: npm run test:cart
+      - run: npm run test:size
+      - run: npm test
+        working-directory: fitting
+      - run: npm run build --workspace web
+
+  extension:
+    name: 확장 프로그램
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+        working-directory: extension
+      - run: npm test
+        working-directory: extension
+      - run: npm run typecheck
+        working-directory: extension
+      - run: npm run build
+        working-directory: extension
+
+  mcp:
+    name: MCP 서버
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm ci
+        working-directory: mcp-server
+      - run: npm test
+        working-directory: mcp-server
+      - run: npm run typecheck
+        working-directory: mcp-server
