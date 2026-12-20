@@ -75,7 +75,7 @@ export function ProductCard({
         <span className="shrink-0 text-sm font-semibold text-[#0F1217] sm:text-[15px]">{price.toLocaleString('ko-KR')}원</span>
       </div>
       <p className="mt-1 truncate text-xs text-[#808994]">
-        {brand} · {MALL_LABEL[mall]}
+        {[brand, MALL_LABEL[mall]].filter(Boolean).join(' · ')}
       </p>
 
       {meta && <div className="mt-2">{meta}</div>}
