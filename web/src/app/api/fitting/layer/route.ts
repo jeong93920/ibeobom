@@ -6,7 +6,7 @@ import { bucket, fromDataUrl, isVersion, layerName, signed } from '@/lib/fitting
 export async function PUT(request: NextRequest) {
   try {
     const s = await session();
-    if (!s) return json({ error: '로그인이 필요합니다.' }, 401);
+    if (!s) return json({ error: '로그인이 필요해요.' }, 401);
     const body = await request.json().catch(() => null);
     // 렌더하는 사이 마네킹을 다시 확정했으면 예전 몸에 맞춘 그림이라 버린다
     if (!s.version || !isVersion(body?.version) || body.version !== s.version) return json({ error: '마네킹이 바뀌었어요. 다시 입혀 주세요.' }, 409);

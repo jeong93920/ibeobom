@@ -63,11 +63,11 @@ export async function removeFolder(folder: PhotoFolder): Promise<void> {
     const entries = await folder.list();
     if (entries.length === 0) return;
     if (entries.some((entry) => entry.isFolder)) {
-      throw new Error('사진 폴더 안에 하위 폴더가 있어 모두 지울 수 없습니다.');
+      throw new Error('사진 폴더 안에 하위 폴더가 있어 모두 지울 수 없어요.');
     }
     const names = entries.map((entry) => entry.name);
     const current = names.join('\n');
-    if (current === previous) throw new Error('사진이 지워지지 않았습니다.');
+    if (current === previous) throw new Error('사진이 지워지지 않았어요.');
     previous = current;
     await folder.remove(names);
   }

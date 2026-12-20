@@ -54,7 +54,7 @@ export default function BodyProfilePage() {
       }
       if (!res.ok) {
         const err = (await res.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(err?.error ?? '체형 정보를 불러오지 못했습니다.');
+        throw new Error(err?.error ?? '체형 정보를 불러오지 못했어요.');
       }
       const data = (await res.json()) as BodyProfileResponse;
       if (isCancelled?.()) return;
@@ -75,7 +75,7 @@ export default function BodyProfilePage() {
       setStatus('ready');
     } catch (err) {
       if (isCancelled?.()) return;
-      setLoadError(err instanceof Error ? err.message : '알 수 없는 오류가 발생했습니다.');
+      setLoadError(err instanceof Error ? err.message : '알 수 없는 오류가 발생했어요.');
       setStatus('error');
     }
   }, []);
@@ -86,7 +86,7 @@ export default function BodyProfilePage() {
         .then((res) => apply(res, isCancelled))
         .catch(() => {
           if (isCancelled?.()) return;
-          setLoadError('체형 정보를 불러오지 못했습니다.');
+          setLoadError('체형 정보를 불러오지 못했어요.');
           setStatus('error');
         }),
     [apply],
@@ -120,7 +120,7 @@ export default function BodyProfilePage() {
       });
       if (!res.ok) {
         const err = (await res.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(err?.error ?? '저장에 실패했습니다.');
+        throw new Error(err?.error ?? '저장에 실패했어요.');
       }
       // 체형을 저장하면 예전 확정이 풀린다. 지금 그림으로 다시 확정한다
       setConfirmed(false);
@@ -137,7 +137,7 @@ export default function BodyProfilePage() {
       setInitial({ sex: body.sex, cm: body.cm, kg: body.kg, u: body.u, bodyType: body.bodyType });
       setMessage({ type: 'success', text: '마네킹을 확정했어요.' });
     } catch (err) {
-      setMessage({ type: 'error', text: err instanceof Error ? err.message : '저장에 실패했습니다.' });
+      setMessage({ type: 'error', text: err instanceof Error ? err.message : '저장에 실패했어요.' });
     } finally {
       setSaving(false);
     }
@@ -160,14 +160,14 @@ export default function BodyProfilePage() {
       />
 
       {status === 'loading' && (
-        <StateView type="loading" title="체형 정보를 불러오는 중입니다" />
+        <StateView type="loading" title="체형 정보를 불러오는 중이에요" />
       )}
 
       {status === 'unauthorized' && (
         <StateView
           type="empty"
-          title="로그인이 필요합니다"
-          description="로그인하면 내 키와 체형에 맞춘 마네킹을 저장할 수 있습니다."
+          title="로그인이 필요해요"
+          description="로그인하면 내 키와 체형에 맞춘 마네킹을 저장할 수 있어요."
           extra={
             <Link
               href="/"
@@ -182,7 +182,7 @@ export default function BodyProfilePage() {
       {status === 'error' && (
         <StateView
           type="error"
-          title="체형 정보를 불러오지 못했습니다"
+          title="체형 정보를 불러오지 못했어요"
           description={loadError}
           actionLabel="다시 시도"
           onAction={() => {
@@ -207,7 +207,7 @@ export default function BodyProfilePage() {
             <div>
               <h2 className="text-sm font-semibold text-[#0F1217]">내 기준 옷</h2>
               <p className="mt-1 text-xs text-[#5E6773]">
-                잘 맞는 옷의 치수를 넣으면 새 옷 사이즈와 비교할 수 있습니다.
+                잘 맞는 옷의 치수를 넣으면 새 옷 사이즈와 비교할 수 있어요.
               </p>
             </div>
             <Link

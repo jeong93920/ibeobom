@@ -12,7 +12,7 @@ export async function PATCH(
     const { id } = await context.params;
     if (!id) {
       return NextResponse.json(
-        { error: '잘못된 장바구니 항목 ID입니다.' },
+        { error: '잘못된 장바구니 항목 ID예요.' },
         { status: 400 }
       );
     }
@@ -25,7 +25,7 @@ export async function PATCH(
 
     if (authError || !user) {
       return NextResponse.json(
-        { error: '로그인이 필요합니다.' },
+        { error: '로그인이 필요해요.' },
         { status: 401 }
       );
     }
@@ -33,7 +33,7 @@ export async function PATCH(
     const body: unknown = await request.json().catch(() => null);
     if (!body || typeof body !== 'object') {
       return NextResponse.json(
-        { error: '요청 형식이 올바르지 않습니다.' },
+        { error: '요청 형식이 올바르지 않아요.' },
         { status: 400 }
       );
     }
@@ -46,7 +46,7 @@ export async function PATCH(
     // id 모양이 아니면 DB가 오류를 내므로 먼저 거른다
     if (!UUID.test(id)) {
       return NextResponse.json(
-        { error: '해당 장바구니 항목을 찾을 수 없습니다.' },
+        { error: '해당 장바구니 항목을 찾을 수 없어요.' },
         { status: 404 }
       );
     }
@@ -66,7 +66,7 @@ export async function PATCH(
     if (status !== undefined) {
       if (typeof status !== 'string' || !ALLOWED_STATUSES.has(status)) {
         return NextResponse.json(
-          { error: '허용되지 않은 상태 값입니다.' },
+          { error: '허용되지 않은 상태 값이에요.' },
           { status: 400 }
         );
       }
@@ -75,7 +75,7 @@ export async function PATCH(
 
     if (Object.keys(updates).length === 0) {
       return NextResponse.json(
-        { error: '변경할 항목(selected_size 또는 status)이 없습니다.' },
+        { error: '변경할 항목(selected_size 또는 status)이 없어요.' },
         { status: 400 }
       );
     }
@@ -90,14 +90,14 @@ export async function PATCH(
 
     if (error) {
       return NextResponse.json(
-        { error: '장바구니 항목 수정에 실패했습니다.' },
+        { error: '장바구니 항목 수정에 실패했어요.' },
         { status: 500 }
       );
     }
 
     if (!data) {
       return NextResponse.json(
-        { error: '해당 장바구니 항목을 찾을 수 없습니다.' },
+        { error: '해당 장바구니 항목을 찾을 수 없어요.' },
         { status: 404 }
       );
     }
@@ -105,7 +105,7 @@ export async function PATCH(
     return NextResponse.json({ item: data });
   } catch {
     return NextResponse.json(
-      { error: '서버 오류가 발생했습니다.' },
+      { error: '서버 오류가 발생했어요.' },
       { status: 500 }
     );
   }

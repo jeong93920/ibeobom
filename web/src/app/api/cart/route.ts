@@ -42,7 +42,7 @@ export async function GET() {
 
     if (authError || !user) {
       return NextResponse.json(
-        { error: '로그인이 필요합니다.' },
+        { error: '로그인이 필요해요.' },
         { status: 401 }
       );
     }
@@ -80,7 +80,7 @@ export async function GET() {
 
     if (error) {
       return NextResponse.json(
-        { error: '장바구니를 불러오지 못했습니다.' },
+        { error: '장바구니를 불러오지 못했어요.' },
         { status: 500 }
       );
     }
@@ -129,7 +129,7 @@ export async function GET() {
     return NextResponse.json({ items, total_price });
   } catch {
     return NextResponse.json(
-      { error: '서버 오류가 발생했습니다.' },
+      { error: '서버 오류가 발생했어요.' },
       { status: 500 }
     );
   }

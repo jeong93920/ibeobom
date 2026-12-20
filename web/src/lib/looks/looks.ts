@@ -30,14 +30,14 @@ export function parseLookItems(
   }
   if (raw.length > LOOK_ITEMS_MAX_COUNT) {
     return {
-      error: `코디에는 최대 ${LOOK_ITEMS_MAX_COUNT}개의 옷만 담을 수 있습니다.`,
+      error: `코디에는 최대 ${LOOK_ITEMS_MAX_COUNT}개의 옷만 담을 수 있어요.`,
     };
   }
 
   const items: LookItem[] = [];
   for (const entry of raw) {
     if (!entry || typeof entry !== 'object') {
-      return { error: '올바르지 않은 옷 항목 형식입니다.' };
+      return { error: '올바르지 않은 옷 항목 형식이에요.' };
     }
     const record = entry as Record<string, unknown>;
     const itemId =
@@ -46,21 +46,21 @@ export function parseLookItems(
       typeof record.category === 'string' ? record.category.trim() : '';
 
     if (!itemId || !category) {
-      return { error: '옷 항목에 item_id와 category가 필요합니다.' };
+      return { error: '옷 항목에 item_id와 category가 필요해요.' };
     }
 
     const item: LookItem = { item_id: itemId, category };
 
     if (record.layer !== undefined) {
       if (typeof record.layer !== 'number' || !Number.isFinite(record.layer)) {
-        return { error: 'layer 값은 숫자여야 합니다.' };
+        return { error: 'layer 값은 숫자여야 해요.' };
       }
       item.layer = record.layer;
     }
 
     if (record.source !== undefined) {
       if (record.source !== 'cart' && record.source !== 'closet') {
-        return { error: 'source 값은 cart 또는 closet이어야 합니다.' };
+        return { error: 'source 값은 cart 또는 closet이어야 해요.' };
       }
       item.source = record.source;
     }
@@ -70,7 +70,7 @@ export function parseLookItems(
         typeof record.selected_size !== 'string' ||
         !record.selected_size.trim()
       ) {
-        return { error: 'selected_size 값은 비어 있을 수 없습니다.' };
+        return { error: 'selected_size 값은 비어 있을 수 없어요.' };
       }
       item.selected_size = record.selected_size.trim();
     }
@@ -103,7 +103,7 @@ export function validateLookInput(
   body: unknown,
 ): { data: LookInput } | { error: string } {
   if (!body || typeof body !== 'object') {
-    return { error: '요청 본문이 올바르지 않습니다.' };
+    return { error: '요청 본문이 올바르지 않아요.' };
   }
   const record = body as Record<string, unknown>;
 

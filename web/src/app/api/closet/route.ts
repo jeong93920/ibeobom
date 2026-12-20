@@ -73,7 +73,7 @@ export async function GET() {
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) return errorResponse('로그인이 필요합니다.', 401);
+    if (!user) return errorResponse('로그인이 필요해요.', 401);
 
     const [purchased, uploaded] = await Promise.all([
       supabase
@@ -140,7 +140,7 @@ export async function GET() {
     return NextResponse.json({ items });
   } catch (error) {
     console.error('[closet] 조회 실패', error);
-    return errorResponse('옷장을 불러오지 못했습니다.', 500);
+    return errorResponse('옷장을 불러오지 못했어요.', 500);
   }
 }
 
@@ -150,9 +150,9 @@ export async function POST(request: Request) {
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) return errorResponse('로그인이 필요합니다.', 401);
+    if (!user) return errorResponse('로그인이 필요해요.', 401);
 
-    const tooBig = '사진이 너무 큽니다. 4MB까지 올릴 수 있습니다.';
+    const tooBig = '사진이 너무 커요. 4MB까지 올릴 수 있어요.';
     if (
       Number(request.headers.get('content-length')) >
       MAX_PHOTO_BYTES + FORM_OVERHEAD_BYTES
@@ -169,7 +169,7 @@ export async function POST(request: Request) {
 
     const clothes = parseClothes(form.get('category'), form.get('measurements'));
     const bytes = new Uint8Array(await photo.arrayBuffer());
-    if (!isPng(bytes)) return errorResponse('PNG 사진만 저장할 수 있습니다.', 400);
+    if (!isPng(bytes)) return errorResponse('PNG 사진만 저장할 수 있어요.', 400);
 
     const id = crypto.randomUUID();
     const path = photoPath(user.id, id);
@@ -199,6 +199,6 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof ClosetError) return errorResponse(error.message, 400);
     console.error('[closet] 등록 실패', error);
-    return errorResponse('옷을 저장하지 못했습니다. 다시 시도해 주세요.', 500);
+    return errorResponse('옷을 저장하지 못했어요. 다시 시도해 주세요.', 500);
   }
 }

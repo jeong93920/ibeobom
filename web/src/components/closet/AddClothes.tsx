@@ -67,7 +67,7 @@ export function AddClothes({
       showCutout(await work());
     } catch (err) {
       showCutout(null);
-      setError(err instanceof Error ? err.message : '사진을 처리하지 못했습니다.');
+      setError(err instanceof Error ? err.message : '사진을 처리하지 못했어요.');
     } finally {
       setBusy(null);
     }
@@ -111,11 +111,11 @@ export function AddClothes({
         const data = (await res.json().catch(() => null)) as {
           error?: string;
         } | null;
-        throw new Error(data?.error ?? '옷을 저장하지 못했습니다.');
+        throw new Error(data?.error ?? '옷을 저장하지 못했어요.');
       }
       onAdded();
     } catch (err) {
-      setError(err instanceof Error ? err.message : '옷을 저장하지 못했습니다.');
+      setError(err instanceof Error ? err.message : '옷을 저장하지 못했어요.');
       setBusy(null);
     }
   };
@@ -129,11 +129,11 @@ export function AddClothes({
         <h2 className="text-sm font-semibold text-[#0F1217]">옷 등록</h2>
         <p className="mt-1 text-xs text-[#5E6773]">
           옷과 색이 다른 단색 바닥이나 벽에 펼쳐 놓고, 옷 전체가 나오게 찍으면 배경이
-          잘 지워집니다. 사람이 나오지 않게 옷만 찍어 주세요.
+          잘 지워져요. 사람이 나오지 않게 옷만 찍어 주세요.
         </p>
         <p className="mt-1 text-xs text-[#5E6773]">
-          사진은 다른 사용자에게 보이지 않습니다. AI 피팅에서 이 옷을 눌러 입힐 때만
-          배경을 지운 사진을 구글 AI(Gemini)로 보냅니다.
+          사진은 다른 사용자에게 보이지 않아요. AI 피팅에서 이 옷을 눌러 입힐 때만
+          배경을 지운 사진을 구글 AI(Gemini)로 보내요.
         </p>
       </div>
 
@@ -213,8 +213,8 @@ export function AddClothes({
             실측 (cm, 선택)
           </legend>
           <p className="mb-3 mt-1 text-xs text-[#5E6773]">
-            비워 두면 옷 종류별 기본 크기로 입혀집니다. 단면은 옷을 펼쳐 놓고 잰
-            너비입니다.
+            비워 두면 옷 종류별 기본 크기로 입혀져요. 단면은 옷을 펼쳐 놓고 잰
+            너비예요.
           </p>
           <div className="grid grid-cols-2 gap-3">
             {MEASUREMENT_FIELDS[category].map(({ key, label }) => (

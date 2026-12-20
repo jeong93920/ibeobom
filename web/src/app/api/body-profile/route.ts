@@ -116,7 +116,7 @@ export async function GET() {
 
     if (authError || !user) {
       return NextResponse.json(
-        { error: '로그인이 필요합니다.' },
+        { error: '로그인이 필요해요.' },
         { status: 401 }
       );
     }
@@ -129,7 +129,7 @@ export async function GET() {
 
     if (error) {
       return NextResponse.json(
-        { error: '체형 정보를 불러오지 못했습니다.' },
+        { error: '체형 정보를 불러오지 못했어요.' },
         { status: 500 }
       );
     }
@@ -139,7 +139,7 @@ export async function GET() {
     });
   } catch {
     return NextResponse.json(
-      { error: '서버 오류가 발생했습니다.' },
+      { error: '서버 오류가 발생했어요.' },
       { status: 500 }
     );
   }
@@ -155,7 +155,7 @@ export async function PUT(request: NextRequest) {
 
     if (authError || !user) {
       return NextResponse.json(
-        { error: '로그인이 필요합니다.' },
+        { error: '로그인이 필요해요.' },
         { status: 401 }
       );
     }
@@ -167,7 +167,7 @@ export async function PUT(request: NextRequest) {
 
     if (!body || typeof body !== 'object') {
       return NextResponse.json(
-        { error: '잘못된 요청 형식입니다.' },
+        { error: '잘못된 요청 형식이에요.' },
         { status: 400 }
       );
     }
@@ -255,7 +255,7 @@ export async function PUT(request: NextRequest) {
 
     if (error || !data) {
       return NextResponse.json(
-        { error: '체형 정보를 저장하지 못했습니다.' },
+        { error: '체형 정보를 저장하지 못했어요.' },
         { status: 500 }
       );
     }
@@ -265,7 +265,7 @@ export async function PUT(request: NextRequest) {
     });
   } catch {
     return NextResponse.json(
-      { error: '서버 오류가 발생했습니다.' },
+      { error: '서버 오류가 발생했어요.' },
       { status: 500 }
     );
   }

@@ -21,9 +21,9 @@ export async function DELETE(
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) return errorResponse('로그인이 필요합니다.', 401);
+    if (!user) return errorResponse('로그인이 필요해요.', 401);
 
-    const notFound = '옷장에서 이 옷을 찾을 수 없습니다.';
+    const notFound = '옷장에서 이 옷을 찾을 수 없어요.';
     if (!UUID.test(id)) return errorResponse(notFound, 404);
 
     const { data: item, error: findError } = await supabase
@@ -56,6 +56,6 @@ export async function DELETE(
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error('[closet] 삭제 실패', error);
-    return errorResponse('옷을 지우지 못했습니다. 다시 시도해 주세요.', 500);
+    return errorResponse('옷을 지우지 못했어요. 다시 시도해 주세요.', 500);
   }
 }

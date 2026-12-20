@@ -17,7 +17,7 @@ export async function DELETE() {
 
     if (authError || !user) {
       return NextResponse.json(
-        { error: '로그인이 필요합니다.' },
+        { error: '로그인이 필요해요.' },
         { status: 401 },
       );
     }
@@ -66,7 +66,7 @@ export async function DELETE() {
     if (failed.length > 0) {
       return NextResponse.json(
         {
-          error: `아직 지우지 못한 정보가 있습니다: ${failed.join(', ')}. 다시 시도해 주세요.`,
+          error: `아직 지우지 못한 정보가 있어요: ${failed.join(', ')}. 다시 시도해 주세요.`,
           failed,
         },
         { status: 500 },
@@ -76,7 +76,7 @@ export async function DELETE() {
     return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json(
-      { error: '서버 오류가 발생했습니다.' },
+      { error: '서버 오류가 발생했어요.' },
       { status: 500 },
     );
   }

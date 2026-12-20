@@ -19,7 +19,7 @@ function makeCanvas(width: number, height: number) {
   canvas.width = Math.max(1, Math.round(width));
   canvas.height = Math.max(1, Math.round(height));
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('이 브라우저에서는 사진을 처리할 수 없습니다.');
+  if (!ctx) throw new Error('이 브라우저에서는 사진을 처리할 수 없어요.');
   return { canvas, ctx };
 }
 
@@ -28,7 +28,7 @@ export async function readPhoto(file: File): Promise<RgbaImage> {
   try {
     bitmap = await createImageBitmap(file);
   } catch {
-    throw new Error('이 사진은 열 수 없습니다. JPG나 PNG 사진을 골라 주세요.');
+    throw new Error('이 사진은 열 수 없어요. JPG나 PNG 사진을 골라 주세요.');
   }
   const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
   const { canvas, ctx } = makeCanvas(bitmap.width * scale, bitmap.height * scale);
@@ -41,7 +41,7 @@ function toPng(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) =>
-        blob ? resolve(blob) : reject(new Error('사진을 저장할 수 없습니다.')),
+        blob ? resolve(blob) : reject(new Error('사진을 저장할 수 없어요.')),
       'image/png',
     );
   });
@@ -56,7 +56,7 @@ export async function makeCutout(
   if (tolerance !== null) {
     const { image, box } = cutFromFloor(photo, { tolerance });
     if (!box) {
-      throw new Error('옷까지 모두 지워졌습니다. 더 약하게 지워 보세요.');
+      throw new Error('옷까지 모두 지워졌어요. 더 약하게 지워 보세요.');
     }
     result = cropTo(image, box);
   }

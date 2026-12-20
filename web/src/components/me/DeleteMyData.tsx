@@ -25,13 +25,13 @@ export function DeleteMyData({ onDeleted }: { onDeleted: () => void }) {
           failed?: unknown;
         } | null;
         if (isBodyProfileDeleted(data?.failed)) onDeleted();
-        throw new Error(data?.error ?? '삭제하지 못했습니다. 다시 시도해 주세요.');
+        throw new Error(data?.error ?? '삭제하지 못했어요. 다시 시도해 주세요.');
       }
       setStep('done');
       onDeleted();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : '삭제하지 못했습니다. 다시 시도해 주세요.',
+        err instanceof Error ? err.message : '삭제하지 못했어요. 다시 시도해 주세요.',
       );
       setStep('confirm');
     }
@@ -50,7 +50,7 @@ export function DeleteMyData({ onDeleted }: { onDeleted: () => void }) {
       </h2>
       <p className="mt-1 text-xs text-[#5E6773]">
         체형 정보, 기준 옷 치수, 옷장과 옷 사진, 저장한 코디와 공유 링크를 한 번에
-        지웁니다. 계정과 장바구니는 그대로 남습니다.
+        지워요. 계정과 장바구니는 그대로 남아요.
       </p>
 
       {(step === 'idle' || step === 'done') && (
@@ -67,7 +67,7 @@ export function DeleteMyData({ onDeleted }: { onDeleted: () => void }) {
       {(step === 'confirm' || step === 'deleting') && (
         <div className="mt-3 rounded-lg bg-red-50 p-3">
           <p className="text-xs font-semibold text-[#DC2626]">
-            지우면 되돌릴 수 없습니다. 정말 삭제할까요?
+            지우면 되돌릴 수 없어요. 정말 삭제할까요?
           </p>
           <div className="mt-3 flex gap-2">
             <Button
@@ -95,7 +95,7 @@ export function DeleteMyData({ onDeleted }: { onDeleted: () => void }) {
       )}
 
       <p role="status" className="mt-2 text-xs font-medium text-emerald-800 empty:hidden">
-        {step === 'done' ? '내 정보를 모두 삭제했습니다.' : ''}
+        {step === 'done' ? '내 정보를 모두 삭제했어요.' : ''}
       </p>
       <p role="alert" className="mt-2 text-xs font-medium text-[#DC2626] empty:hidden">
         {error}

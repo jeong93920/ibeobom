@@ -83,7 +83,7 @@ export default function CartPage() {
 
       if (!res.ok) {
         const errData = (await res.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(errData?.error ?? '장바구니를 불러오지 못했습니다.');
+        throw new Error(errData?.error ?? '장바구니를 불러오지 못했어요.');
       }
 
       const data = (await res.json()) as CartResponse;
@@ -92,7 +92,7 @@ export default function CartPage() {
       setStatus('ready');
     } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : '알 수 없는 오류가 발생했습니다.'
+        err instanceof Error ? err.message : '알 수 없는 오류가 발생했어요.'
       );
       setStatus('error');
     }
@@ -172,7 +172,7 @@ export default function CartPage() {
 
       if (!res.ok) {
         const errData = (await res.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(errData?.error ?? '사이즈 변경에 실패했습니다.');
+        throw new Error(errData?.error ?? '사이즈 변경에 실패했어요.');
       }
 
       setItems((prev) =>
@@ -190,7 +190,7 @@ export default function CartPage() {
         })
       );
     } catch (err) {
-      alert(err instanceof Error ? err.message : '사이즈 변경 중 오류가 발생했습니다.');
+      alert(err instanceof Error ? err.message : '사이즈 변경 중 오류가 발생했어요.');
     } finally {
       setBusyId(null);
     }
@@ -207,13 +207,13 @@ export default function CartPage() {
 
       if (!res.ok) {
         const errData = (await res.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(errData?.error ?? '삭제에 실패했습니다.');
+        throw new Error(errData?.error ?? '삭제에 실패했어요.');
       }
 
       setItems((prev) => prev.filter((item) => item.id !== id));
       setSelectedIds((prev) => prev.filter((itemId) => itemId !== id));
     } catch (err) {
-      alert(err instanceof Error ? err.message : '삭제 중 오류가 발생했습니다.');
+      alert(err instanceof Error ? err.message : '삭제 중 오류가 발생했어요.');
     } finally {
       setBusyId(null);
     }
@@ -232,14 +232,14 @@ export default function CartPage() {
 
       if (!res.ok) {
         const errData = (await res.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(errData?.error ?? '옷장으로 옮기지 못했습니다.');
+        throw new Error(errData?.error ?? '옷장으로 옮기지 못했어요.');
       }
 
       setItems((prev) => prev.filter((item) => item.id !== id));
       setSelectedIds((prev) => prev.filter((itemId) => itemId !== id));
       setMovedName(name);
     } catch (err) {
-      alert(err instanceof Error ? err.message : '옷장으로 옮기는 중 오류가 발생했습니다.');
+      alert(err instanceof Error ? err.message : '옷장으로 옮기는 중 오류가 발생했어요.');
     } finally {
       setBusyId(null);
     }
@@ -302,14 +302,14 @@ export default function CartPage() {
       </div>
 
       {status === 'loading' && (
-        <StateView type="loading" title="장바구니를 불러오는 중입니다" />
+        <StateView type="loading" title="장바구니를 불러오는 중이에요" />
       )}
 
       {status === 'unauthorized' && (
         <StateView
           type="empty"
-          title="로그인이 필요합니다"
-          description="로그인하면 담은 옷을 볼 수 있습니다."
+          title="로그인이 필요해요"
+          description="로그인하면 담은 옷을 볼 수 있어요."
           extra={
             <Link
               href="/?next=%2Fcart"
@@ -324,7 +324,7 @@ export default function CartPage() {
       {status === 'error' && (
         <StateView
           type="error"
-          title="장바구니를 불러오지 못했습니다"
+          title="장바구니를 불러오지 못했어요"
           description={errorMessage}
           actionLabel="다시 시도"
           onAction={retry}
@@ -334,8 +334,8 @@ export default function CartPage() {
       {status === 'ready' && items.length === 0 && (
         <StateView
           type="empty"
-          title="아직 담은 옷이 없습니다"
-          description="무신사나 29CM 상품 링크로 담을 수 있습니다."
+          title="아직 담은 옷이 없어요"
+          description="무신사나 29CM 상품 링크로 담을 수 있어요."
           extra={
             <Link
               href="/add"
@@ -369,7 +369,7 @@ export default function CartPage() {
             {filteredItems.length === 0 ? (
               <StateView
                 type="empty"
-                title="조건에 맞는 옷이 없습니다"
+                title="조건에 맞는 옷이 없어요"
                 description="다른 카테고리나 쇼핑몰을 골라 보세요."
                 actionLabel="전체 보기"
                 onAction={() => {
