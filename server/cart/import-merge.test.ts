@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fillSizeChange, findSameCartItem, findSizelessCartItem, keepExistingProduct, keepSizeInfo, sameColorRows, withColors } from './import-merge.ts';
+import { fillSizeChange, findSameCartItem, findSizelessCartItem, keepExistingProduct, keepSizeInfo, moreImages, sameColorRows, withColors } from './import-merge.ts';
 
 const ready = { info_status: 'ready' as const };
 const pending = { info_status: 'pending' as const };
@@ -94,4 +94,13 @@ test('같은 사이즈라도 다른 색상은 다른 옷으로 본다', () => {
   assert.equal(sameColorRows(rows, '네이비').length, 2);
   assert.equal(sameColorRows(rows, '블랙').length, 3);
   assert.equal(sameColorRows(rows, undefined).length, 3);
+});
+
+test('저장된 상품도 사진을 더 읽었으면 늘리고, 있던 사진은 지우지 않는다', () => {
+  assert.deepEqual(moreImages(['a', 'b'], ['a', 'b', 'c', 'd']), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(moreImages(['b', 'a'], ['a', 'b', 'c']), ['b', 'a', 'c']);
+  assert.equal(moreImages(['a', 'b'], ['a', 'b']), null);
+  assert.equal(moreImages(['a', 'x'], ['a', 'b', 'c']), null);
+  assert.equal(moreImages(['a', 'b'], []), null);
+  assert.deepEqual(moreImages(null, ['a']), ['a']);
 });
