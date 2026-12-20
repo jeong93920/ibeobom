@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildImport, guessCategory, resolveProductRef } from './import.ts';
+import { buildImport, checkPagePayload, cleanColor, guessCategory, resolveProductRef } from './import.ts';
 import { ImportError } from './types.ts';
 
 const isCode = (code: string) => (e: unknown) => e instanceof ImportError && e.code === code;
@@ -171,4 +171,13 @@ test('29CM에 없는 상품(404)이면 알려준다', async () => {
     buildImport({ url: 'https://www.29cm.co.kr/products/3260913' }, async () => new Response('', { status: 404 })),
     isCode('NOT_PRODUCT_PAGE'),
   );
+});
+
+test('색상 목록: 두 개 이상일 때만 쓰고, 이상한 글자는 지운다', () => {
+  const page = { name: '니트', brand: '', price: 1000, images: ['https://image.msscdn.net/a.jpg'], options: ['M'], sizeTable: null };
+  assert.deepEqual(checkPagePayload({ ...page, colors: ['블랙', ' 네이비 ', '블랙', 3] }).colors, ['블랙', '네이비']);
+  assert.equal(checkPagePayload({ ...page, colors: ['블랙'] }).colors, undefined);
+  assert.equal(checkPagePayload(page).colors, undefined);
+  assert.equal(cleanColor('블랙"\n{hem}'), '블랙 hem');
+  assert.equal(cleanColor('가'.repeat(100)).length, 40);
 });

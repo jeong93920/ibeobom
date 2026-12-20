@@ -1,7 +1,7 @@
 // 29CM 상품 페이지 읽기 (#8)
 // 29CM은 robots.txt가 상품 페이지 수집을 허용해서(#3) 링크만 받아도 서버가 페이지를 받아 읽는다.
 // 화면 스크립트 글자에서 읽는 부분은 확장 프로그램(extension/src/shops/cm29.ts)과 같이 쓴다.
-import { basicsFromLd, findProductLd, isSameProduct, sizeOfCombined, uniqueOptions } from './page-read.ts';
+import { basicsFromLd, COLOR_NAME, colorOfCombined, findProductLd, isSameProduct, sizeOfCombined, uniqueOptions } from './page-read.ts';
 import { ImportError, type PagePayload, type ProductRef } from './types.ts';
 
 export type FetchLike = (input: URL, init: RequestInit) => Promise<Response>;
@@ -49,7 +49,20 @@ export function cm29OptionsFromApi(json: unknown): string[] {
   let depth = layout.findIndex((name) => /사이즈|size/i.test(name));
   if (depth < 0 && layout.length === 1) depth = 0;
   if (depth < 0) return [];
+  return uniqueOptions(titlesAt(data?.list, depth).map((t) => sizeOfCombined(layout[depth], t) ?? t));
+}
 
+/** 같은 응답에서 색상 이름 */
+export function cm29ColorsFromApi(json: unknown): string[] {
+  const data = (json as { data?: { layout?: unknown; list?: unknown } } | null)?.data;
+  const layout = Array.isArray(data?.layout) ? data.layout.map(String) : [];
+  const depth = layout.findIndex((name) => COLOR_NAME.test(name));
+  if (depth < 0) return [];
+  return uniqueOptions(titlesAt(data?.list, depth).map((t) => colorOfCombined(layout[depth], t) ?? t));
+}
+
+// 옵션 묶음에서 depth번째 단계의 title을 모은다
+function titlesAt(root: unknown, depth: number): string[] {
   const titles: string[] = [];
   const walk = (list: unknown, level: number) => {
     if (!Array.isArray(list)) return;
@@ -61,8 +74,8 @@ export function cm29OptionsFromApi(json: unknown): string[] {
       }
     }
   };
-  walk(data?.list, 0);
-  return uniqueOptions(titles.map((t) => sizeOfCombined(layout[depth], t) ?? t));
+  walk(root, 0);
+  return titles;
 }
 
 // HTML에서 JSON-LD 스크립트 내용만 꺼낸다

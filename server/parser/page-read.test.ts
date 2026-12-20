@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { basicsFromLd, buildSizeTable, findProductLd, isSameProduct, parseCm, sizeOfCombined, sizesOrTable } from './page-read.ts';
-import { cm29Options, cm29OptionsFromApi } from './cm29.ts';
+import { cm29ColorsFromApi, cm29Options, cm29OptionsFromApi } from './cm29.ts';
 
 test('숫자 읽기', () => {
   assert.equal(parseCm(' 112 '), 112);
@@ -245,4 +245,13 @@ test('사이즈 목록이 비면 실측표의 사이즈로 채운다 (29CM 컬�
   // 목록이 있으면 그대로 (실측표에 없는 사이즈도 살 수 있음)
   assert.deepEqual(sizesOrTable(['S', 'M', 'L'], table), ['S', 'M', 'L']);
   assert.deepEqual(sizesOrTable([], null), []);
+});
+
+test('29CM 옵션 응답에서 색상 이름을 읽는다', () => {
+  const two = { data: { layout: ['컬러', '사이즈'], list: [option('(기모)블랙(Black)', [option('M')]), option('네이비', [option('M')])] } };
+  assert.deepEqual(cm29ColorsFromApi(two), ['(기모)블랙(Black)', '네이비']);
+  const joined = { data: { layout: ['COLOR:SIZE'], list: [option('블랙:M'), option('블랙:L'), option('브라운:M')] } };
+  assert.deepEqual(cm29ColorsFromApi(joined), ['블랙', '브라운']);
+  assert.deepEqual(cm29ColorsFromApi({ data: { layout: ['사이즈'], list: [option('M')] } }), []);
+  assert.deepEqual(cm29ColorsFromApi(null), []);
 });
