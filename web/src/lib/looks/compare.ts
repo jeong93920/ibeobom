@@ -1,3 +1,8 @@
+import {
+  measureText,
+  sizeDiffText,
+  toSizeTable,
+} from '../fitting/room-items.ts';
 import type { LookItem, LookItemSource } from './looks';
 
 export type CompareCategory = 'outer' | 'top' | 'bottom' | 'other';
@@ -12,6 +17,7 @@ export interface SelectableGarment {
   imageUrl: string | null;
   defaultSize: string;
   availableSizes: string[];
+  sizeTable: unknown;
 }
 
 export interface SlotGarment {
@@ -47,7 +53,64 @@ export const CATEGORY_LABEL: Record<CompareCategory, string> = {
   other: '기타',
 };
 
-export function normalizeCategory(raw: string | undefined | null): CompareCategory {
+type GarmentCategoryParam = NonNullable<Parameters<typeof toSizeTable>[0]>;
+type RawSizeTableParam = NonNullable<Parameters<typeof toSizeTable>[1]>;
+
+function toGarmentCategory(
+  category: CompareCategory,
+): GarmentCategoryParam | null {
+  return category === 'other' ? null : category;
+}
+
+function asRawSizeTable(raw: unknown): RawSizeTableParam | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const record = raw as Record<string, unknown>;
+  if (typeof record.unit !== 'string' || !Array.isArray(record.rows)) {
+    return null;
+  }
+  return raw as RawSizeTableParam;
+}
+
+export function formatMeasureText(
+  sizeTable: unknown,
+  size: string,
+  category: CompareCategory,
+): string | null {
+  const table = toSizeTable(
+    toGarmentCategory(category),
+    asRawSizeTable(sizeTable),
+  );
+  return measureText(table, size);
+}
+
+export function formatSizeDiffText(
+  garment: Pick<SelectableGarment, 'sizeTable' | 'defaultSize' | 'category'>,
+  selectedSize: string,
+  baseSize?: string,
+): string | null {
+  const savedSize = (baseSize ?? garment.defaultSize).trim();
+  const targetSize = selectedSize.trim();
+  if (!savedSize || !targetSize) return null;
+
+  const table = toSizeTable(
+    toGarmentCategory(garment.category),
+    asRawSizeTable(garment.sizeTable),
+  );
+  return sizeDiffText(
+    { sizeTable: table, savedSize, ownSize: null },
+    targetSize,
+  );
+}
+
+export function buildFittingRoomHref(ids: string[]): string | null {
+  const valid = ids.map((id) => id.trim()).filter(Boolean);
+  if (valid.length === 0) return null;
+  return `/fitting-room?items=${valid.map(encodeURIComponent).join(',')}`;
+}
+
+export function normalizeCategory(
+  raw: string | undefined | null,
+): CompareCategory {
   if (raw === 'outer' || raw === 'top' || raw === 'bottom') return raw;
   return 'other';
 }
@@ -130,7 +193,9 @@ export function mapCartApiToGarments(items: CartApiItem[]): SelectableGarment[] 
     return {
       id: item.id,
       source: 'cart',
-      category: normalizeCategory(item.overrides?.category ?? item.product.category),
+      category: normalizeCategory(
+        item.overrides?.category ?? item.product.category,
+      ),
       name: item.overrides?.name || item.product.name,
       brand: item.product.brand || null,
       price: Number.isFinite(Number(item.product.price))
@@ -139,6 +204,7 @@ export function mapCartApiToGarments(items: CartApiItem[]): SelectableGarment[] 
       imageUrl: item.overrides?.imageUrl || item.product.images[0] || null,
       defaultSize,
       availableSizes,
+      sizeTable: item.product.size_table,
     };
   });
 }
@@ -163,6 +229,7 @@ export function mapClosetApiToGarments(
       imageUrl: item.image_url,
       defaultSize,
       availableSizes,
+      sizeTable: item.size_table,
     };
   });
 }
