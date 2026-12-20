@@ -397,7 +397,7 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
         )}
 
         <Link
-          href="/ai-fitting"
+          href={placedIds.length ? `/ai-fitting?items=${encodeURIComponent(placedIds.join(','))}` : '/ai-fitting'}
           className="mt-4 flex items-center justify-between gap-3 bg-[#0F1217] px-5 py-4 text-white hover:bg-[#262C35]"
         >
           <span>
