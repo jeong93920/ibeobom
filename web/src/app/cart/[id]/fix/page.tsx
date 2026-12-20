@@ -43,7 +43,7 @@ async function FixContent({ params, searchParams }: PageProps<'/cart/[id]/fix'>)
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return <Message title="로그인이 필요해요" href="/?next=%2Fcart" label="로그인하러 가기" />;
+  if (!user) return <Message title="로그인이 필요해요" href="/login?next=%2Fcart" label="로그인하러 가기" />;
 
   if (!UUID.test(id)) return <Message title="장바구니에서 이 옷을 찾을 수 없어요" />;
 

@@ -158,7 +158,7 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
         description="로그인하면 담아 둔 옷을 펼쳐 놓고 코디해 볼 수 있어요."
         extra={
           <Link
-            href={`/?next=${encodeURIComponent('/fitting-room')}`}
+            href={`/login?next=${encodeURIComponent('/fitting-room')}`}
             className="inline-flex h-9 items-center justify-center rounded-lg bg-[#0F1217] px-4 text-xs font-semibold text-white hover:bg-[#262C35]"
           >
             로그인하러 가기

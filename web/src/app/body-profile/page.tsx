@@ -170,7 +170,7 @@ export default function BodyProfilePage() {
           description="로그인하면 내 키와 체형에 맞춘 마네킹을 저장할 수 있어요."
           extra={
             <Link
-              href="/?next=%2Fbody-profile"
+              href="/login?next=%2Fbody-profile"
               className="inline-flex h-9 items-center justify-center rounded-lg bg-[#0F1217] px-4 text-xs font-semibold text-white hover:bg-[#262C35]"
             >
               로그인하러 가기

@@ -82,7 +82,7 @@ export default function ReferenceGarmentsPage() {
           description="로그인하면 기준 옷을 저장할 수 있어요."
           extra={
             <Link
-              href="/?next=%2Freference-garments"
+              href="/login?next=%2Freference-garments"
               className="inline-flex h-9 items-center justify-center rounded-lg bg-[#0F1217] px-4 text-xs font-semibold text-white hover:bg-[#262C35]"
             >
               로그인하러 가기
