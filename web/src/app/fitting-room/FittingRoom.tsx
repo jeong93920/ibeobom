@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { KINDS, KindTabs, type BoardKind } from '@/app/ai-fitting/KindTabs';
 import { CodiBoard, type BoardPiece } from '@/components/fitting/CodiBoard';
 import { GarmentCard } from '@/components/fitting/GarmentCard';
 import { Button } from '@/components/ui/Button';
@@ -20,7 +21,8 @@ import {
 } from '@/lib/fitting/room-items';
 import type { References } from '@/lib/fitting/size-advice';
 import type { ReferenceGarment } from '../../../../shared/types.ts';
-import { LOOK_NAME_MAX_LENGTH, type LookItem } from '@/lib/looks/looks';
+import { LOOK_NAME_MAX_LENGTH } from '@/lib/looks/looks';
+import { LookCards, type SavedLook } from './LookCards';
 
 const LOADING: PhotoState = { status: 'loading' };
 // 사진 처리가 무거워서 한 번에 세 벌씩 준비한다
@@ -30,12 +32,6 @@ const CARD = { ratio: 4 / 5, height: 36 };
 
 type Source = RoomItem['source'];
 type ClosetState = 'ready' | 'notYet' | 'error';
-
-interface SavedLook {
-  id: string;
-  name: string;
-  items: LookItem[];
-}
 
 interface Room {
   items: RoomItem[];
@@ -90,6 +86,7 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
   const [room, setRoom] = useState<Room | 'loading' | 'unauthorized' | 'error'>('loading');
   const [attempt, setAttempt] = useState(0);
   const [tab, setTab] = useState<Source>('cart');
+  const [kind, setKind] = useState<BoardKind>('top');
   // 보드에 놓은 옷. 뒤에 있을수록 위에 겹쳐 보인다
   const [placedIds, setPlacedIds] = useState<string[]>([]);
   const [spots, setSpots] = useState<Record<string, Spot>>({});
@@ -340,7 +337,11 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
     setPhotos((prev) => ({ ...prev, [item.id]: photo }));
   }
 
-  const shown = items.filter((i) => i.source === tab);
+  const listed = items.filter((i) => i.source === tab);
+  // 가방·신발은 있을 때만 '기타' 칸을 보여 준다
+  const kinds: BoardKind[] = listed.some((i) => !i.category) ? [...KINDS, 'etc'] : KINDS;
+  const activeKind = kinds.includes(kind) ? kind : 'top';
+  const shown = listed.filter((i) => (i.category ?? 'etc') === activeKind);
   const back = `/fitting-room${placedIds.length ? `?items=${placedIds.join(',')}` : ''}`;
   const tabs: { key: Source; label: string }[] = [
     { key: 'cart', label: `장바구니 ${items.filter((i) => i.source === 'cart').length}` },
@@ -349,8 +350,8 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
 
   return (
     <div className="md:grid md:grid-cols-[1.15fr_1fr] md:items-start md:gap-10">
-      {/* 넓은 화면에서는 옷 목록을 내려도 보드가 따라온다 */}
-      <section className="mb-8 md:sticky md:top-[calc(var(--site-nav-height,0px)+1.5rem)] md:mb-0">
+      {/* 넓은 화면에서는 옷 목록을 내려도 보드가 따라온다. 화면보다 길면 안에서 내려서 저장한 코디까지 본다 */}
+      <section className="mb-8 md:sticky md:top-[calc(var(--site-nav-height,0px)+1.5rem)] md:mb-0 md:max-h-[calc(100svh-var(--site-nav-height,0px)-3rem)] md:overflow-y-auto">
         <div className="relative">
           <CodiBoard
             pieces={pieces}
@@ -409,27 +410,6 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
           {notice}
         </p>
 
-        {room.looks.length > 0 && (
-          <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="저장한 코디">
-            {room.looks.map((look) => (
-              <span key={look.id} className="flex shrink-0 bg-[#EFF2F5] text-xs text-[#0F1217]">
-                <button type="button" onClick={() => openLook(look)} className="h-8 pl-3 pr-1.5 hover:bg-[#E2E6EB]">
-                  {look.name}
-                </button>
-                <button
-                  type="button"
-                  aria-label={`${look.name} 코디 지우기`}
-                  disabled={deletingLookId === look.id}
-                  onClick={() => void deleteLook(look)}
-                  className="h-8 w-8 text-[#6E7783] hover:bg-[#E2E6EB] hover:text-[#0F1217] disabled:opacity-40"
-                >
-                  ×
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
-
         <Link
           href={placedIds.length ? `/ai-fitting?items=${encodeURIComponent(placedIds.join(','))}` : '/ai-fitting'}
           className="mt-4 flex items-center justify-between gap-3 bg-[#0F1217] px-5 py-4 text-white hover:bg-[#262C35]"
@@ -437,6 +417,16 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
           <span className="text-sm font-semibold">AI 피팅에서 입어 보기</span>
           <Icon name="arrowRight" size={18} />
         </Link>
+
+        {room.looks.length > 0 && (
+          <LookCards
+            looks={room.looks}
+            items={items}
+            deletingId={deletingLookId}
+            onOpen={openLook}
+            onDelete={(look) => void deleteLook(look)}
+          />
+        )}
       </section>
 
       <section>
@@ -460,6 +450,12 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
           ))}
         </div>
 
+        {listed.length > 0 && (
+          <div className="mb-4">
+            <KindTabs kinds={kinds} items={listed} worn={placedIds} active={activeKind} onPick={setKind} wornLabel="올린 옷" />
+          </div>
+        )}
+
         {shown.length > 0 ? (
           <ul className="flex flex-col gap-2.5">
             {shown.map((item) => (
@@ -480,6 +476,8 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
               />
             ))}
           </ul>
+        ) : listed.length > 0 ? (
+          <p className="py-10 text-center text-sm text-[#5E6773]">이 종류의 옷이 아직 없어요.</p>
         ) : tab === 'cart' ? (
           <StateView
             type="empty"
