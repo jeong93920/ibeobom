@@ -73,6 +73,10 @@ export interface CartItemOverrides {
   category?: 'top' | 'bottom' | 'outer';
   // 상품 이미지 중 사용자가 고른 것 (products.images 안의 값만)
   imageUrl?: string;
+  // 고른 색상. AI 피팅이 이 색으로 입힌다
+  color?: string;
+  // 쇼핑몰에서 읽은 색상 목록. 담을 때 서버가 채운다 (#8)
+  colors?: string[];
   // 고른 사이즈 한 줄의 실측
   measurements?: OverrideMeasurement[];
   // measurements를 입력한 사이즈. 지금 고른 사이즈와 같을 때만 measurements를 쓴다

@@ -1,7 +1,7 @@
 // 2026-12-13에 무신사 상품 화면에서 본 모양 그대로 만든 테스트
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { musinsaFinalPrice, musinsaOptions } from './musinsa.ts';
+import { musinsaColors, musinsaFinalPrice, musinsaOptions } from './musinsa.ts';
 
 test('무신사 옵션: 사이즈 묶음만, 삭제된 값 제외', () => {
   const dehydrated = {
@@ -39,4 +39,11 @@ test('무신사 가격: 할인가가 없으면 null (JSON-LD 가격을 쓴다)',
   assert.equal(musinsaFinalPrice({ meta: { data: { goodsPrice: {} } } }, '1'), null);
   assert.equal(musinsaFinalPrice({ meta: { data: { goodsPrice: { finalPrice: 0 } } } }, '1'), null);
   assert.equal(musinsaFinalPrice(undefined, '1'), null);
+});
+
+test('무신사 색상: 사이즈 묶음이 따로 있을 때만 읽는다', () => {
+  const color = { name: '색상', optionValues: [{ name: '블랙' }, { name: '네이비' }] };
+  assert.deepEqual(musinsaColors({ basic: [color, { name: '사이즈', optionValues: [{ name: 'M' }] }] }), ['블랙', '네이비']);
+  assert.deepEqual(musinsaColors({ basic: [color] }), []);
+  assert.deepEqual(musinsaColors(null), []);
 });

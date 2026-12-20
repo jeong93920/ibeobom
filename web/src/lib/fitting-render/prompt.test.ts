@@ -19,3 +19,16 @@ test('상품 이름의 줄바꿈과 중괄호는 지운다', () => {
   assert.ok(p.includes('셔츠  hem'));
   assert.ok(!p.includes('{'));
 });
+
+test('색상을 골랐을 때만 그 색으로 그리라고 적는다', () => {
+  const plain = renderPrompt('top', '니트', 170, { hem: 80 });
+  assert.equal(renderPrompt('top', '니트', 170, { hem: 80 }, ''), plain);
+  const navy = renderPrompt('bottom', '바지', 170, { hem: 5, waist: 95 }, '네이비"\n');
+  assert.ok(navy.includes('in the color "네이비"'));
+  // '사진과 같은 색'이 남아 있으면 앞뒤 말이 달라서 Gemini가 그림을 안 주는 일이 잦다
+  for (const kind of ['top', 'bottom'] as const) {
+    const p = renderPrompt(kind, '옷', 170, { hem: 80, waist: 95 }, '레드');
+    assert.ok(!p.includes('color of image 2') && !p.includes('fabric, color,'));
+    assert.equal(p.split('"레드"').length - 1, 2);
+  }
+});

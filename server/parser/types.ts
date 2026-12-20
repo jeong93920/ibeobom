@@ -22,6 +22,8 @@ export interface PagePayload {
   // 화면에 보이는 카테고리 경로. 예: "상의 > 반소매 티셔츠"
   categoryText?: string;
   options: string[];
+  // 색상이 두 개 이상인 상품의 색상 이름
+  colors?: string[];
   sizeTable: RawSizeTable | null;
 }
 
@@ -32,6 +34,7 @@ export interface ImportRequest {
   // 확장 프로그램에서 보낼 때만 있음
   page?: PagePayload;
   selectedSize?: string;
+  selectedColor?: string;
   // 확장 프로그램이 화면을 못 읽어서 링크만 보낼 때, 못 읽은 이유 (#27 실패 기록용)
   readError?: string;
 }

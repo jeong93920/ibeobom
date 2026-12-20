@@ -129,14 +129,28 @@ async function endpoint(): Promise<{ url: string; headers: Record<string, string
   return { url: `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, headers: { 'x-goog-api-key': key } };
 }
 
-/** 구글 쪽이 바쁘다고(429) 하면 한 번만 잠깐 기다렸다 다시 부른다. 그래도 바쁘면 화면이 좀 더 기다렸다 다시 시도한다 */
+/** 구글이 답은 했는데 그림이 없을 때 (finishReason: NO_IMAGE) */
+class NoImageError extends RenderError {}
+
+/**
+ * 구글 쪽이 바쁘다고(429) 하면 한 번만 잠깐 기다렸다 다시 부른다. 그래도 바쁘면 화면이 좀 더 기다렸다 다시 시도한다.
+ * 그림 없이 답하면(보통 4초 안에 온다) 두 번까지 바로 다시 부른다. 서버 제한 시간(60초)을 넘기지 않게 25초가 지났으면 그만한다
+ */
 export async function renderImage(fill: Buffer, product: ProductImage, prompt: string): Promise<string> {
-  try {
-    return await renderOnce(fill, product, prompt);
-  } catch (e) {
-    if (!(e instanceof RenderError) || e.status !== 429) throw e;
-    await new Promise((r) => setTimeout(r, 12000));
-    return renderOnce(fill, product, prompt);
+  const start = Date.now();
+  let waited = false;
+  let empty = 0;
+  for (;;) {
+    try {
+      return await renderOnce(fill, product, prompt);
+    } catch (e) {
+      if (e instanceof NoImageError && empty < 2 && Date.now() - start < 25000) {
+        empty++;
+      } else if (e instanceof RenderError && e.status === 429 && !waited) {
+        waited = true;
+        await new Promise((r) => setTimeout(r, 12000));
+      } else throw e;
+    }
   }
 }
 
@@ -160,6 +174,6 @@ async function renderOnce(fill: Buffer, product: ProductImage, prompt: string): 
   if (res.status === 429) throw new RenderError('지금 입히는 사람이 많아요. 잠시 뒤 다시 시도해 주세요.', 429);
   if (!res.ok || !json) throw new RenderError('옷을 입히지 못했어요. 잠시 뒤 다시 시도해 주세요.');
   const img = json.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData;
-  if (!img?.data) throw new RenderError('옷 그림을 받지 못했어요. 다시 시도해 주세요.');
+  if (!img?.data) throw new NoImageError('옷 그림을 받지 못했어요. 다시 시도해 주세요.');
   return `data:${img.mimeType || 'image/png'};base64,${img.data}`;
 }

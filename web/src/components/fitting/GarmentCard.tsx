@@ -63,7 +63,8 @@ export function GarmentCard({
             {[
               item.category && CATEGORY_LABEL[item.category],
               item.brand,
-              // 같은 옷을 사이즈만 달리 담았을 때 구분되게
+              // 같은 옷을 색상이나 사이즈만 달리 담았을 때 구분되게
+              item.overrides.color,
               item.source === 'cart' && item.savedSize,
             ]
               .filter(Boolean)

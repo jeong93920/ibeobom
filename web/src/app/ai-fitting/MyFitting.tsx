@@ -615,7 +615,7 @@ function Room({ onStale }: { onStale: () => void }) {
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-xs text-[#5E6773]">
-                              {i.isCutout ? '직접 올린 옷' : [i.brand, i.savedSize].filter(Boolean).join(' · ')}
+                              {i.isCutout ? '직접 올린 옷' : [i.brand, i.overrides.color, i.savedSize].filter(Boolean).join(' · ')}
                             </span>
                             <span className="block truncate text-sm font-semibold text-[#0F1217]">{i.name}</span>
                             <span className={`block text-xs ${on ? 'font-semibold text-[#0F1217]' : 'text-[#5E6773]'}`}>
@@ -681,12 +681,12 @@ function Room({ onStale }: { onStale: () => void }) {
                               {fitLabels[i.id]?.[size] && <span className="font-semibold text-[#0F1217]"> · 내 몸에 {fitLabels[i.id][size]}</span>}
                             </p>
                           )}
-                          {i.source === 'cart' && i.images.length > 1 && (
+                          {i.source === 'cart' && (
                             <Link
                               href={`/cart/${i.id}/fix?back=/ai-fitting`}
                               className="mt-2 inline-block text-xs font-semibold text-[#0F1217] underline"
                             >
-                              다른 색상 사진으로 입히기
+                              다른 색상으로 입히기
                             </Link>
                           )}
                         </div>
