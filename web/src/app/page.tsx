@@ -19,15 +19,14 @@ const FADE = {
   WebkitMaskComposite: 'source-in',
 } as const;
 
-function Look({ body, layers, className }: { body: string; layers: string[]; className?: string }) {
+/** outfit: 예시 옷 그림의 색을 바꿔 한 장으로 겹쳐 둔 코디 (public/home) */
+function Look({ body, outfit, className }: { body: string; outfit: string; className?: string }) {
   return (
     <div className={`relative aspect-[600/1324] ${className ?? ''}`} style={FADE}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={`/ai-fitting/${body}/mannequin.webp`} alt="" className="absolute inset-0 h-full w-full" />
-      {layers.map((layer) => (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img key={layer} src={`/ai-fitting/${body}/${layer}.webp`} alt="" className="absolute inset-0 h-full w-full" />
-      ))}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`/home/${outfit}.webp`} alt="" className="absolute inset-0 h-full w-full" />
     </div>
   );
 }
@@ -197,8 +196,8 @@ export default function HomePage() {
           </Link>
         </div>
         <div className="flex h-[420px] items-end justify-center sm:h-full">
-          <Look body="f160-52" layers={['sweatp-S', 'sweat-S']} className="-mr-[8%] h-full" />
-          <Look body="m175-70" layers={['jean-32', 'tee-M']} className="h-full" />
+          <Look body="f160-52" outfit="look-f" className="-mr-[8%] h-full" />
+          <Look body="m175-70" outfit="look-m" className="h-full" />
         </div>
       </section>
 
