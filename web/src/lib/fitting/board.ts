@@ -14,7 +14,7 @@ export const BOARD_CM = 190;
 /** 총장 실측이 없을 때 쓰는 길이 */
 const DEFAULT_LENGTH: Record<GarmentCategory, number> = { top: 68, outer: 72, bottom: 102 };
 /** 가방·신발처럼 종류가 없는 상품은 실측이 없어서 옷보다 작게 놓는다 */
-const OTHER_LENGTH = 38;
+const OTHER_LENGTH = 52;
 /** 옷이 보드 밖으로 나가서 못 잡게 되지 않도록 가운데 점이 머무는 범위 */
 const EDGE = 8;
 
