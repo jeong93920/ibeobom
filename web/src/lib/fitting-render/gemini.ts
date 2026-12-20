@@ -1,3 +1,5 @@
+import { imageType } from './image-type';
+
 // Gemini 이미지 모델 부르기 (서버 전용).
 // 기본 모델 gemini-2.5-flash-image: 9:16로 부르면 768x1344로 돌려준다(AI 마네킹 그림과 같은 크기). 장당 약 55원.
 const MODEL = 'gemini-2.5-flash-image';
@@ -24,10 +26,10 @@ async function productPart(url: string) {
   if (!allowedImage(url)) throw new RenderError('이 상품 사진은 쓸 수 없어요.', 400);
   const res = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new RenderError('상품 사진을 받지 못했어요.');
-  const mime = res.headers.get('content-type')?.split(';')[0] || 'image/jpeg';
-  if (!/^image\//.test(mime)) throw new RenderError('상품 사진을 받지 못했어요.');
   const buf = Buffer.from(await res.arrayBuffer());
   if (buf.length > 8_000_000) throw new RenderError('상품 사진이 너무 커요.', 400);
+  const mime = imageType(buf, res.headers.get('content-type'));
+  if (!mime) throw new RenderError('상품 사진을 받지 못했어요.');
   return { inlineData: { mimeType: mime, data: buf.toString('base64') } };
 }
 
