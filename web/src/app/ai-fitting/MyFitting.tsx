@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StateView } from '@/components/ui/StateView';
 import { outlineMeasures } from '@/lib/fitting-render/measures';
-import { fromCart, measureText, sizesOf, toggleWorn, type CartEntry, type RoomItem } from '@/lib/fitting/room-items';
+import { fittingStart, fromCart, measureText, sizesOf, toggleWorn, type CartEntry, type RoomItem } from '@/lib/fitting/room-items';
 
 // 피팅룸: 마네킹 설정에서 확정한 내 마네킹에 장바구니 옷을 입힌다.
 // 아직 입혀 본 적 없는 옷(사이즈)은 자동으로 Gemini에 맡긴다. 순서는
@@ -58,6 +58,7 @@ export default function MyFitting() {
   const [items, setItems] = useState<RoomItem[]>([]);
   const [sizes, setSizes] = useState<Record<string, string>>({});
   const [worn, setWorn] = useState<string[]>([]);
+  const [missing, setMissing] = useState(0);
   const [jobs, setJobs] = useState<Record<string, Job>>({});
   const [genReady, setGenReady] = useState(false);
   const [bases, setBases] = useState<Record<string, string>>({});
@@ -287,14 +288,18 @@ export default function MyFitting() {
     const list = entries.map(fromCart);
     setItems(list);
     setSizes(Object.fromEntries(list.map((i) => [i.id, i.savedSize])));
-    // 처음엔 종류마다 첫 옷을 입혀 둔다
-    const first: string[] = [];
-    for (const i of list) if (i.category && !list.some((j) => first.includes(j.id) && j.category === i.category)) first.push(i.id);
-    setWorn(first);
+    // /ai-fitting?items=장바구니 항목 id,… 로 열면 고른 옷을 입혀 둔다. 없으면 종류마다 첫 옷
+    const asked = new URLSearchParams(window.location.search).get('items') ?? '';
+    const start = fittingStart(list, asked.split(','), AUTO_COUNT);
+    setWorn(start.worn);
+    setMissing(cart.ok ? start.missing : 0);
     setPhase('ready');
     // 담아 둔 사이즈로 아직 안 입혀 본 옷은 자동으로 입힌다
-    // 장바구니에 옷이 많으면 하루 상한을 금방 쓰니, 앞의 6벌만 자동으로 입히고 나머지는 누를 때 입힌다
-    list.filter((i) => i.category).slice(0, AUTO_COUNT).forEach((i) => ensure(i, i.savedSize));
+    // 장바구니에 옷이 많으면 하루 상한을 금방 쓰니, 6벌만 (입혀 둔 옷, 고르고 온 옷부터) 자동으로 입히고 나머지는 누를 때 입힌다
+    for (const id of start.auto) {
+      const item = list.find((i) => i.id === id);
+      if (item) ensure(item, item.savedSize);
+    }
   }, [ensure]);
 
   useEffect(() => {
@@ -397,6 +402,12 @@ export default function MyFitting() {
           </Link>
         </div>
         {!genReady && wearable.length > 0 && <p className="mb-2 text-xs text-[#5E6773]">옷 입힐 준비를 하는 중이에요…</p>}
+
+        {missing > 0 && (
+          <p role="status" className="mb-2 text-xs text-[#666666]">
+            고른 옷 중 {missing}벌은 장바구니에 없어서 입히지 못했어요. 내 옷장 옷은 아직 AI 피팅에서 입혀 볼 수 없어요.
+          </p>
+        )}
 
         {wearable.length === 0 && (
           <StateView
