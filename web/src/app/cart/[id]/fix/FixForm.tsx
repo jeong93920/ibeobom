@@ -205,7 +205,7 @@ export default function FixForm({ cartItemId, back, product, initial }: FixFormP
         <Section title="입힐 이미지" missing={missing.has('image')}>
           {product.images.length ? (
             <>
-              <p className="text-xs text-slate-500">옷만 찍힌 사진을 고르면 더 자연스럽게 입혀져요.</p>
+              <p className="text-xs text-slate-500">옷만 찍힌 사진을 고르면 더 자연스럽게 입혀져요. 다른 색상 사진을 고르면 그 색으로 다시 입혀요.</p>
               <div className="grid grid-cols-4 gap-2">
                 {product.images.map((src, i) => (
                   <button

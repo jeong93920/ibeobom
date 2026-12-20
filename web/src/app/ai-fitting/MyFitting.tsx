@@ -675,6 +675,14 @@ function Room({ onStale }: { onStale: () => void }) {
                               {fitLabels[i.id]?.[size] && <span className="font-semibold text-[#0F1217]"> · 내 몸에 {fitLabels[i.id][size]}</span>}
                             </p>
                           )}
+                          {i.source === 'cart' && i.images.length > 1 && (
+                            <Link
+                              href={`/cart/${i.id}/fix?back=/ai-fitting`}
+                              className="mt-2 inline-block text-xs font-semibold text-[#0F1217] underline"
+                            >
+                              다른 색상 사진으로 입히기
+                            </Link>
+                          )}
                         </div>
                       )}
                     </li>
