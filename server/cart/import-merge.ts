@@ -42,6 +42,26 @@ export function keepSizeInfo<T extends ProductParts>(incoming: T, existing: Part
   };
 }
 
+/**
+ * 담을 때 읽은 색상을 장바구니 항목에 적어 둔다. 바뀐 것이 없으면 null
+ * 색상을 안 골랐으면 전에 고른 색상을 그대로 둔다.
+ */
+export function withColors(
+  overrides: CartItemOverrides | null | undefined,
+  colors: string[] | undefined,
+  color: string | undefined,
+): CartItemOverrides | null {
+  const now = overrides ?? {};
+  const next = { ...now, ...(colors?.length ? { colors } : {}), ...(color ? { color } : {}) };
+  const same = next.color === now.color && JSON.stringify(next.colors) === JSON.stringify(now.colors);
+  return same ? null : next;
+}
+
+/** 같은 사이즈라도 다른 색상으로 담긴 항목은 다른 옷이다 */
+export function sameColorRows<T extends { overrides?: CartItemOverrides | null }>(rows: T[], color: string | undefined): T[] {
+  return color ? rows.filter((r) => !r.overrides?.color || r.overrides.color === color) : rows;
+}
+
 interface CartRow {
   id: string;
   selected_size: string;

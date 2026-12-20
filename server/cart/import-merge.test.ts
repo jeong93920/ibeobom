@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fillSizeChange, findSameCartItem, findSizelessCartItem, keepExistingProduct, keepSizeInfo } from './import-merge.ts';
+import { fillSizeChange, findSameCartItem, findSizelessCartItem, keepExistingProduct, keepSizeInfo, sameColorRows, withColors } from './import-merge.ts';
 
 const ready = { info_status: 'ready' as const };
 const pending = { info_status: 'pending' as const };
@@ -76,4 +76,22 @@ test('사이즈를 채울 때 사이즈 없이 넣어 둔 직접 실측도 그 �
 test('사이즈 없는 항목이 이미 있으면 그것을 고른다', () => {
   const withEmpty = [...rows, { id: 'c', selected_size: '', created_at: '2026-12-13T09:00:00Z' }];
   assert.equal(findSameCartItem(withEmpty, '')?.id, 'c');
+});
+
+test('담을 때 읽은 색상을 채우고, 안 고르면 전에 고른 색상을 남긴다', () => {
+  assert.deepEqual(withColors(null, ['블랙', '네이비'], '네이비'), { colors: ['블랙', '네이비'], color: '네이비' });
+  assert.deepEqual(withColors({ color: '블랙', name: '니트' }, ['블랙', '네이비'], undefined), {
+    color: '블랙',
+    name: '니트',
+    colors: ['블랙', '네이비'],
+  });
+  assert.equal(withColors({ color: '블랙', colors: ['블랙', '네이비'] }, ['블랙', '네이비'], '블랙'), null);
+  assert.equal(withColors({}, undefined, undefined), null);
+});
+
+test('같은 사이즈라도 다른 색상은 다른 옷으로 본다', () => {
+  const rows = [{ overrides: { color: '블랙' } }, { overrides: {} }, { overrides: null }];
+  assert.equal(sameColorRows(rows, '네이비').length, 2);
+  assert.equal(sameColorRows(rows, '블랙').length, 3);
+  assert.equal(sameColorRows(rows, undefined).length, 3);
 });

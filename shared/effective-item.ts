@@ -82,12 +82,12 @@ export function effectiveItem(item: ItemInput, product: ProductInput): Effective
   return { name, brand: product.brand, category, image, selectedSize, sizeTable, needsFix };
 }
 
-/** 정보 채우기로 입힐 사진이 바뀌는지. 색상이 여러 개인 옷은 사진을 바꿔서 색을 고른다 */
-export function photoChanged(
+/** AI로 다시 입혀야 하는지. 입힐 사진이나 색상이 바뀌면 예전 그림을 쓸 수 없다 */
+export function needsRedraw(
   item: ItemInput,
   nextOverrides: CartItem['overrides'],
   product: ProductInput,
 ): boolean {
   const next = effectiveItem({ ...item, overrides: nextOverrides }, product);
-  return effectiveItem(item, product).image !== next.image;
+  return effectiveItem(item, product).image !== next.image || (item.overrides?.color ?? '') !== (nextOverrides?.color ?? '');
 }
