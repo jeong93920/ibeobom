@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { PageHeader } from '@/components/ui/PageHeader';
 import { checkPastedText } from '../../../../server/parser/paste.ts';
 import { effectiveItem, FIX_LABELS } from '../../../../shared/effective-item.ts';
 import type { Product, ShopType } from '../../../../shared/types.ts';
@@ -81,112 +82,113 @@ export default function PasteForm({ initialText }: { initialText: string }) {
   }
 
   return (
-    <main className="mx-auto flex min-h-[calc(100svh-var(--site-nav-height))] w-full max-w-lg flex-col gap-5 px-6 pb-10 pt-8">
-      <header className="flex flex-col gap-1 border-b border-[#0F1217] pb-5">
-        <p className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.32em] text-[#0F1217]">
-          <span className="block h-px w-8 bg-[#0F1217]" />
-          Paste a link
-        </p>
-        <p aria-hidden="true" className="mt-3 font-[family-name:var(--font-logo)] text-5xl font-black uppercase leading-[0.9] tracking-[-0.05em] text-[#0F1217]">
-          Add
-        </p>
-        <div className="mt-2 flex items-center justify-between">
-          <h1 className="text-sm font-semibold text-[#0F1217]">링크로 옷 담기</h1>
-          <Link href="/cart" className="border-b border-[#0F1217] pb-0.5 text-xs font-semibold text-[#0F1217]">
+    <main className="mx-auto min-h-[calc(100svh-var(--site-nav-height))] w-full max-w-6xl px-4 pb-10 pt-8 sm:px-8">
+      <PageHeader
+        label="Paste a link"
+        word="Add"
+        title="링크로 옷 담기"
+        description="무신사·29CM에서 복사한 상품 링크를 붙여넣어 주세요."
+        actions={
+          <Link href="/cart" className="inline-flex h-10 items-center border border-[#E2E6EB] px-4 text-sm font-semibold text-[#0F1217] hover:border-[#0F1217]">
             장바구니 보기
           </Link>
-        </div>
-        <p className="text-sm text-slate-500">
-          무신사·29CM에서 복사한 상품 링크를 붙여넣어 주세요.
-        </p>
-        <details className="text-sm text-slate-500">
-          <summary className="cursor-pointer">안드로이드에서 공유하기로 바로 담기</summary>
-          <p className="mt-1">
-            크롬에서 이 사이트를 열고 <b>메뉴(⋮) → 홈 화면에 추가 → 설치</b>를 하면, 쇼핑몰 앱에서 공유할 때
-            &quot;입어봄&quot;이 나와요. 아이폰은 링크를 복사해서 붙여넣어 주세요.
-          </p>
-        </details>
-      </header>
+        }
+      />
 
-      <form onSubmit={submit} className="flex flex-col gap-3">
-        <button
-          type="button"
-          onClick={pasteFromClipboard}
-          className="rounded-xl border border-slate-300 py-3 text-sm font-semibold"
-        >
-          복사한 링크 붙여넣기
-        </button>
+      <div className="flex flex-col gap-8 md:grid md:grid-cols-[3fr_2fr] md:items-start md:gap-12">
+        <form onSubmit={submit} className="flex flex-col gap-3">
+          <button
+            type="button"
+            onClick={pasteFromClipboard}
+            className="rounded-xl border border-slate-300 py-3 text-sm font-semibold"
+          >
+            복사한 링크 붙여넣기
+          </button>
 
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-semibold">상품 링크</span>
-          <textarea
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value);
-              setAdded(null);
-            }}
-            rows={3}
-            placeholder="https://www.musinsa.com/products/… 또는 앱 공유 문구 전체"
-            className="resize-none rounded-xl border border-slate-300 p-3 text-sm"
-          />
-        </label>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="font-semibold">상품 링크</span>
+            <textarea
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                setAdded(null);
+              }}
+              rows={5}
+              placeholder="https://www.musinsa.com/products/… 또는 앱 공유 문구 전체"
+              className="resize-none rounded-xl border border-slate-300 p-3 text-sm"
+            />
+          </label>
 
-        {text.trim() !== '' && (
-          <p className={`text-sm ${check.ok ? 'text-slate-600' : 'text-red-600'}`}>
-            {check.ok
-              ? `${SHOP_LABELS[check.shop]} 상품`
-              : check.message}
-          </p>
-        )}
-        {notice && <p className="text-sm text-amber-700">{notice}</p>}
-        {error && <p className="text-sm text-red-600">{error}</p>}
-
-        <button
-          type="submit"
-          disabled={!check.ok || busy}
-          className="rounded-xl bg-black py-3 text-sm font-semibold text-white disabled:bg-slate-300"
-        >
-          {busy ? '담는 중…' : '장바구니에 담기'}
-        </button>
-      </form>
-
-      {added && (
-        <section className="flex gap-3 rounded-xl border border-slate-200 p-4">
-          {added.image ? (
-            // 쇼핑몰 이미지 주소라 next/image 설정 없이 그대로 보여 준다
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={added.image} alt="" className="h-20 w-20 rounded-lg object-cover" />
-          ) : (
-            <div className="flex h-20 w-20 items-center justify-center rounded-lg bg-slate-100 text-xs text-slate-400">
-              사진 없음
-            </div>
-          )}
-          <div className="flex flex-1 flex-col gap-1 text-sm">
-            <p className="font-semibold">{added.again ? '이미 담겨 있어요' : '담았어요!'}</p>
-            <p className="text-slate-600">
-              {SHOP_LABELS[added.shop]}
-              {added.brand && ` · ${added.brand}`} · {added.name}
+          {text.trim() !== '' && (
+            <p className={`text-sm ${check.ok ? 'text-slate-600' : 'text-red-600'}`}>
+              {check.ok
+                ? `${SHOP_LABELS[check.shop]} 상품`
+                : check.message}
             </p>
-            {added.missing.length > 0 ? (
-              <>
-                <p className="text-amber-700">비어 있는 정보: {added.missing.join(', ')}</p>
-                <Link
-                  href={`/cart/${added.cartItemId}/fix?back=/add`}
-                  className="mt-1 rounded-lg bg-black py-2 text-center font-semibold text-white"
-                >
-                  정보 채우기
-                </Link>
-              </>
-            ) : (
-              <>
-                <Link href="/cart" className="mt-1 rounded-lg border border-slate-300 py-2 text-center font-semibold">
-                  장바구니에서 보기
-                </Link>
-              </>
-            )}
-          </div>
-        </section>
-      )}
+          )}
+          {notice && <p className="text-sm text-amber-700">{notice}</p>}
+          {error && <p className="text-sm text-red-600">{error}</p>}
+
+          <button
+            type="submit"
+            disabled={!check.ok || busy}
+            className="rounded-xl bg-black py-3 text-sm font-semibold text-white disabled:bg-slate-300"
+          >
+            {busy ? '담는 중…' : '장바구니에 담기'}
+          </button>
+        </form>
+
+        <div className="flex flex-col gap-6">
+          {added && (
+            <section className="flex gap-3 rounded-xl border border-slate-200 p-4">
+              {added.image ? (
+                // 쇼핑몰 이미지 주소라 next/image 설정 없이 그대로 보여 준다
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={added.image} alt="" className="h-20 w-20 rounded-lg object-cover" />
+              ) : (
+                <div className="flex h-20 w-20 items-center justify-center rounded-lg bg-slate-100 text-xs text-slate-400">
+                  사진 없음
+                </div>
+              )}
+              <div className="flex flex-1 flex-col gap-1 text-sm">
+                <p className="font-semibold">{added.again ? '이미 담겨 있어요' : '담았어요!'}</p>
+                <p className="text-slate-600">
+                  {SHOP_LABELS[added.shop]}
+                  {added.brand && ` · ${added.brand}`} · {added.name}
+                </p>
+                {added.missing.length > 0 ? (
+                  <>
+                    <p className="text-amber-700">비어 있는 정보: {added.missing.join(', ')}</p>
+                    <Link
+                      href={`/cart/${added.cartItemId}/fix?back=/add`}
+                      className="mt-1 rounded-lg bg-black py-2 text-center font-semibold text-white"
+                    >
+                      정보 채우기
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <Link href="/cart" className="mt-1 rounded-lg border border-slate-300 py-2 text-center font-semibold">
+                      장바구니에서 보기
+                    </Link>
+                  </>
+                )}
+              </div>
+            </section>
+          )}
+
+          <section className="bg-[#F3F4F8] p-5 text-sm leading-6 text-[#5E6773]">
+            <h2 className="font-semibold text-[#0F1217]">휴대폰에서 담기</h2>
+            <p className="mt-2">
+              <b className="text-[#0F1217]">안드로이드</b> 크롬에서 이 사이트를 열고 메뉴(⋮) → 홈 화면에 추가 → 설치를 하면, 쇼핑몰 앱에서
+              공유할 때 &quot;입어봄&quot;이 나와요.
+            </p>
+            <p className="mt-2">
+              <b className="text-[#0F1217]">아이폰</b> 쇼핑몰 앱에서 링크를 복사해서 여기에 붙여넣어 주세요.
+            </p>
+          </section>
+        </div>
+      </div>
     </main>
   );
 }

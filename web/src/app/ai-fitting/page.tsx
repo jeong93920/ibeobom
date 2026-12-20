@@ -5,7 +5,7 @@ import MyFitting from './MyFitting';
 // 처음 입히는 옷은 AI(Gemini)가 그 마네킹에 맞춰 그리고, 그림은 저장해 두었다가 다시 쓴다.
 export default function AiFittingPage() {
   return (
-    <main className="mx-auto min-h-[calc(100svh-var(--site-nav-height,0px))] w-full max-w-4xl px-4 pb-10 pt-8 sm:px-8">
+    <main className="mx-auto min-h-[calc(100svh-var(--site-nav-height,0px))] w-full max-w-7xl px-4 pb-10 pt-8 sm:px-8">
       <PageHeader label="AI fitting" word="My body my size" title="AI 피팅" />
       <MyFitting />
     </main>
