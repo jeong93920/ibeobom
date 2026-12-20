@@ -67,7 +67,12 @@ if (await portInUse()) {
 async function openLogin() {
   const { data, error } = await db.auth.signInWithOAuth({
     provider: 'google',
-    options: { redirectTo: CALLBACK, skipBrowserRedirect: true },
+    options: {
+      redirectTo: CALLBACK,
+      skipBrowserRedirect: true,
+      // 옷을 담은 계정과 다른 계정으로 바로 넘어가지 않게 항상 고르게 한다
+      queryParams: { prompt: 'select_account' },
+    },
   });
   if (error || !data.url) return finish(1, `로그인 주소를 만들지 못했어요: ${error?.message}`);
   console.log(`아래 주소를 브라우저에서 열고 로그인해 주세요.\n\n${data.url}\n`);
