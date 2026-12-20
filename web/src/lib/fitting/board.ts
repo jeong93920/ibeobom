@@ -32,12 +32,21 @@ export function boardHeight(item: Pick<RoomItem, 'category' | 'sizeTable' | 'nam
   return (cm / BOARD_CM) * 100;
 }
 
+type Laid = Pick<RoomItem, 'id' | 'category' | 'sizeTable' | 'name'>;
+
+/** 긴 코트처럼 큰 옷도 위아래가 잘리지 않는 세로 자리. 사이즈를 바꿔도 괜찮도록 가장 긴 사이즈로 본다 */
+function insideY(item: Laid, y: number): number {
+  const sizes = Object.keys(item.sizeTable?.sizes ?? {});
+  const half = Math.max(...[...sizes, ''].map((size) => boardHeight(item, size))) / 2 + 1;
+  return half >= 50 ? 50 : Math.min(100 - half, Math.max(half, y));
+}
+
 /** 처음 놓는 자리: 상의와 아우터는 윗줄, 하의는 아랫줄에 고르게 나눈다 */
-export function autoSpots(items: Pick<RoomItem, 'id' | 'category'>[]): Record<string, Spot> {
+export function autoSpots(items: Laid[]): Record<string, Spot> {
   const spots: Record<string, Spot> = {};
-  const lay = (row: Pick<RoomItem, 'id' | 'category'>[], y: number) =>
+  const lay = (row: Laid[], y: number) =>
     row.forEach((item, i) => {
-      spots[item.id] = { x: ((i + 0.5) / row.length) * 100, y };
+      spots[item.id] = { x: ((i + 0.5) / row.length) * 100, y: insideY(item, y) };
     });
   const bottoms = items.filter((i) => i.category === 'bottom');
   const uppers = items.filter((i) => i.category !== 'bottom');
