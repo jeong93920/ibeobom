@@ -347,3 +347,24 @@ test('서로 다른 사이즈는 정상적으로 변환', () => {
     assert.equal(result.data.sizes.L.length, 74);
   }
 });
+
+test('단면인지 안 적힌 항목만 빼고 나머지 실측은 쓴다', () => {
+  const result = normalizeSizeTable({
+    category: 'top',
+    unit: 'cm',
+    rows: [
+      {
+        size: 'M',
+        measurements: [
+          { name: '총장', value: 70 },
+          { name: '어깨너비', value: 48 },
+          { name: '가슴', value: 55 },
+        ],
+      },
+    ],
+  });
+
+  assert.equal(result.success, true);
+  if (!result.success) return;
+  assert.deepEqual({ ...result.data.sizes.M }, { length: 70, shoulder: 48 });
+});

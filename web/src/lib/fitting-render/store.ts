@@ -63,6 +63,13 @@ export async function takeRenderSlot(): Promise<string | null> {
   const name = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.txt`;
   const up = await b.upload(name, new Blob(['1']), { contentType: 'text/plain' });
   if (up.error) throw up.error;
+  // 여러 요청이 같이 들어오면 모두 '아직 남았다'고 읽을 수 있어서, 기록을 남긴 뒤 내 순서를 한 번 더 확인한다
+  const again = await b.list(folder, { limit: 1000, sortBy: { column: 'name', order: 'asc' } });
+  if (again.error) throw again.error;
+  if ((again.data ?? []).findIndex((f) => name.endsWith(`/${f.name}`)) >= DAILY_LIMIT) {
+    await b.remove([name]);
+    return null;
+  }
   return name;
 }
 

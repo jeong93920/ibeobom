@@ -34,11 +34,11 @@ async function productPart(image: ProductImage) {
   const url = image;
   if (!allowedImage(url)) throw new RenderError('이 상품 사진은 쓸 수 없어요.', 400);
   const res = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(15000) });
-  if (!res.ok) throw new RenderError('상품 사진을 받지 못했어요.');
+  if (!res.ok) throw new RenderError('상품 사진을 받지 못했어요.', 400);
   const buf = Buffer.from(await res.arrayBuffer());
   if (buf.length > 8_000_000) throw new RenderError('상품 사진이 너무 커요.', 400);
   const mime = imageType(buf, res.headers.get('content-type'));
-  if (!mime) throw new RenderError('상품 사진을 받지 못했어요.');
+  if (!mime) throw new RenderError('상품 사진을 받지 못했어요.', 400);
   return { inlineData: { mimeType: mime, data: buf.toString('base64') } };
 }
 
