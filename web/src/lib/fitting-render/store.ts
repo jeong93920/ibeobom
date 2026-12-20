@@ -6,7 +6,8 @@
 import { createAdminClient } from '@/lib/supabase/admin';
 
 export const FITTING_BUCKET = 'fitting';
-export const DAILY_LIMIT = 50;
+/** 사이트 전체가 하루에 부르는 횟수. 한 장에 약 55원이라 100장이면 하루 최대 약 5,500원 */
+export const DAILY_LIMIT = 100;
 const LINK_SECONDS = 60 * 60;
 
 let ready = false;
