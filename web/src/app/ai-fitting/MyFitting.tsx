@@ -619,7 +619,7 @@ function Room({ onStale }: { onStale: () => void }) {
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-xs text-[#5E6773]">
-                              {i.isCutout ? '직접 올린 옷' : `${i.brand} · ${i.savedSize}`}
+                              {i.isCutout ? '직접 올린 옷' : [i.brand, i.savedSize].filter(Boolean).join(' · ')}
                             </span>
                             <span className="block truncate text-sm font-semibold text-[#0F1217]">{i.name}</span>
                             <span className={`block text-xs ${on ? 'font-semibold text-[#0F1217]' : 'text-[#5E6773]'}`}>

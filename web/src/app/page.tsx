@@ -232,7 +232,7 @@ export default function HomePage() {
                     </div>
                     <p className="mt-3 line-clamp-1 text-sm font-medium">{p.product.name}</p>
                     <p className="mt-0.5 text-xs text-[#6E7783]">
-                      {p.product.brand} · {MALL_LABEL[p.product.shop]} · {p.selected_size}
+                      {[p.product.brand, MALL_LABEL[p.product.shop], p.selected_size].filter(Boolean).join(' · ')}
                     </p>
                   </Link>
               ))}
