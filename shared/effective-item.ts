@@ -81,3 +81,13 @@ export function effectiveItem(item: ItemInput, product: ProductInput): Effective
 
   return { name, brand: product.brand, category, image, selectedSize, sizeTable, needsFix };
 }
+
+/** 정보 채우기로 입힐 사진이 바뀌는지. 색상이 여러 개인 옷은 사진을 바꿔서 색을 고른다 */
+export function photoChanged(
+  item: ItemInput,
+  nextOverrides: CartItem['overrides'],
+  product: ProductInput,
+): boolean {
+  const next = effectiveItem({ ...item, overrides: nextOverrides }, product);
+  return effectiveItem(item, product).image !== next.image;
+}

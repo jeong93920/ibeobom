@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
+import { removeItemLayers } from '@/lib/fitting-render/store';
 import { createClient } from '@/lib/supabase/server';
 import { OverrideError, parseOverrideRequest } from '../../../../../../../server/cart/overrides.ts';
-import { effectiveItem } from '../../../../../../../shared/effective-item.ts';
+import { effectiveItem, photoChanged } from '../../../../../../../shared/effective-item.ts';
 
 function errorResponse(code: string, message: string, status: number) {
   return NextResponse.json({ error: { code, message } }, { status });
@@ -52,6 +53,16 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   } catch (e) {
     if (e instanceof OverrideError) return errorResponse('INVALID_OVERRIDES', e.message, 400);
     throw e;
+  }
+
+  // 사진(색상)을 바꾸면 AI 피팅에서 예전 사진으로 입힌 그림을 지운다. 그래야 새 사진으로 다시 입힌다
+  if (photoChanged(item, parsed.overrides, product)) {
+    try {
+      await removeItemLayers(user.id, id);
+    } catch (e) {
+      console.error('[overrides] 예전에 입힌 그림 삭제 실패', e);
+      return errorResponse('STORAGE_ERROR', '저장하지 못했어요. 다시 시도해 주세요.', 500);
+    }
   }
 
   const { data: saved, error: saveError } = await supabase

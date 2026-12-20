@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { effectiveItem, sameSize } from './effective-item.ts';
+import { effectiveItem, photoChanged, sameSize } from './effective-item.ts';
 
 const table = {
   unit: 'cm' as const,
@@ -131,4 +131,13 @@ test('종류를 못 정한 상품은 사용자가 종류를 골라야 한다', (
 test('overrides가 비어 있는 옛 데이터도 처리한다', () => {
   const e = effectiveItem({ selected_size: 'M', overrides: undefined as never }, ready);
   assert.deepEqual(e.needsFix, []);
+});
+
+test('다른 색상 사진을 고르거나 처음 사진으로 되돌리면 사진이 바뀐 것으로 본다', () => {
+  const item = (imageUrl?: string) => ({ selected_size: 'M', overrides: imageUrl ? { imageUrl } : {} });
+  assert.equal(photoChanged(item(), { imageUrl: 'https://img/b.jpg' }, ready), true);
+  assert.equal(photoChanged(item('https://img/b.jpg'), {}, ready), true);
+  // 실측만 고쳤거나, 고르지 않은 것과 첫 사진을 고른 것은 같은 사진이다
+  assert.equal(photoChanged(item('https://img/b.jpg'), { imageUrl: 'https://img/b.jpg', name: '티' }, ready), false);
+  assert.equal(photoChanged(item(), { imageUrl: 'https://img/a.jpg' }, ready), false);
 });
