@@ -42,7 +42,7 @@ async function AddContent({ searchParams }: PageProps<'/add'>) {
           description={initialText ? '로그인하면 공유한 링크로 바로 돌아와요.' : '로그인하면 링크로 옷을 담을 수 있어요.'}
           extra={
             <Link
-              href={`/?next=${encodeURIComponent(addPathFor(initialText))}`}
+              href={`/login?next=${encodeURIComponent(addPathFor(initialText))}`}
               className="inline-flex h-10 items-center bg-[#0F1217] px-5 text-sm font-semibold text-white hover:bg-[#2D333C]"
             >
               로그인하러 가기

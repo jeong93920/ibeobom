@@ -317,7 +317,7 @@ export default function CartPage() {
           description="로그인하면 담은 옷을 볼 수 있어요."
           extra={
             <Link
-              href="/?next=%2Fcart"
+              href="/login?next=%2Fcart"
               className="inline-flex h-10 items-center justify-center bg-[#0F1217] px-5 text-sm font-semibold text-white hover:bg-[#2D333C]"
             >
               로그인하러 가기

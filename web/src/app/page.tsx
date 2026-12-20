@@ -7,7 +7,6 @@ import type { User } from '@supabase/supabase-js';
 import { SampleTryOn } from '@/components/home/SampleTryOn';
 import { Icon } from '@/components/ui/Icon';
 import { MALL_LABEL } from '@/components/ui/ProductCard';
-import { afterLoginCookie } from '@/lib/auth/after-login';
 import { createClient } from '@/lib/supabase/client';
 
 
@@ -39,13 +38,10 @@ export default function HomePage() {
   const [user, setUser] = useState<User | null>(null);
   const [link, setLink] = useState('');
   const [picks, setPicks] = useState<CartPick[]>([]);
-  const [loginFailed, setLoginFailed] = useState(false);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
       setUser(data.user);
-      // 로그인을 취소했거나 실패하면 /auth/callback이 이 주소로 보낸다
-      setLoginFailed(!data.user && new URLSearchParams(window.location.search).get('error') === 'auth_failed');
       if (!data.user) return;
       // 로그인했으면 장바구니 앞쪽 옷 4벌을 보여 준다
       fetch('/api/cart', { cache: 'no-store' })
@@ -54,18 +50,6 @@ export default function HomePage() {
         .catch(() => setPicks([]));
     });
   }, [supabase]);
-
-  const handleGoogleLogin = async () => {
-    // /?next=... 로 왔으면 로그인한 뒤 그 화면으로 돌아간다 (/auth/callback)
-    const next = new URLSearchParams(window.location.search).get('next');
-    document.cookie = afterLoginCookie(next, window.location.protocol === 'https:');
-    await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
-      },
-    });
-  };
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -108,24 +92,15 @@ export default function HomePage() {
           </span>
         </p>
 
-        {loginFailed && (
-          <p role="alert" className="absolute bottom-24 left-6 z-20 text-sm font-semibold text-[#DC2626] sm:left-14">
-            로그인하지 못했어요. 다시 시도해 주세요.
-          </p>
-        )}
         <div className="absolute bottom-10 left-6 z-20 flex items-center gap-6 sm:left-14">
           {user ? (
             <Link href="/ai-fitting" className="flex h-11 items-center bg-[#0F1217] px-6 text-xs font-semibold tracking-[0.1em] text-white hover:bg-[#2D333C]">
               입어보기 시작
             </Link>
           ) : (
-            <button
-              type="button"
-              onClick={handleGoogleLogin}
-              className="flex h-11 items-center bg-[#0F1217] px-6 text-xs font-semibold tracking-[0.1em] text-white hover:bg-[#2D333C]"
-            >
-              Google로 시작하기
-            </button>
+            <Link href="/login" className="flex h-11 items-center bg-[#0F1217] px-6 text-xs font-semibold tracking-[0.1em] text-white hover:bg-[#2D333C]">
+              로그인하고 시작하기
+            </Link>
           )}
           <Link href="/add" className="hidden border-b border-[#0F1217] pb-0.5 text-xs font-semibold tracking-[0.1em] sm:block">
             링크로 담기

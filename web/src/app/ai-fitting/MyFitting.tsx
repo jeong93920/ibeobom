@@ -433,7 +433,7 @@ function Room({ onStale }: { onStale: () => void }) {
         title="로그인이 필요해요"
         description="로그인하고 내 마네킹을 확정하면 장바구니 옷을 입혀 볼 수 있어요."
         extra={
-          <Link href="/?next=%2Fai-fitting" className="inline-flex h-9 items-center rounded-lg bg-[#0F1217] px-4 text-xs font-semibold text-white">
+          <Link href="/login?next=%2Fai-fitting" className="inline-flex h-9 items-center rounded-lg bg-[#0F1217] px-4 text-xs font-semibold text-white">
             로그인하러 가기
           </Link>
         }
