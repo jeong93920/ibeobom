@@ -8,5 +8,7 @@
     const [headers = [], ...rows] = [...t.rows].map((r) => [...r.cells].map((c) => clean(c.innerText)));
     return { headers, rows };
   });
-  return JSON.stringify({ sizes, tables }, null, 1);
+  const out = JSON.stringify({ sizes, tables }, null, 1);
+  console.log(out);
+  return out;
 })();
