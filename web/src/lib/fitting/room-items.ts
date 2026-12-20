@@ -149,16 +149,6 @@ export function fromCloset(entry: ClosetEntry): RoomItem {
   };
 }
 
-/**
- * AI 피팅에 넣을 내 옷장 옷. 장바구니에서 "샀어요"로 옮긴 옷만 쓴다.
- * 직접 올린 사진은 상품 사진과 저장하는 곳이 달라서 아직 AI로 입히지 못한다 (코디 보드에서는 쓸 수 있다)
- */
-export const fromPurchased = (entries: ClosetEntry[]): RoomItem[] =>
-  entries
-    .filter((e) => e.source === 'purchased')
-    .map(fromCloset)
-    .filter((i) => i.category);
-
 const wearable = (item: RoomItem): FittingItem[] =>
   item.category ? [{ id: item.id, category: item.category, selectedSize: '', image: { width: 1, height: 1 } }] : [];
 
@@ -184,16 +174,18 @@ export function initialWorn(items: RoomItem[], ids: string[]): string[] {
 /**
  * AI 피팅을 열 때 입혀 둘 옷과 AI에 먼저 맡길 옷.
  * 고르고 온 옷(?items=)이 있으면 그 옷부터, 없으면 장바구니 순서대로 종류마다 한 벌씩 입힌다.
- * 내 옷장 옷은 지금 입혀 두거나 고르고 온 것만 먼저 맡긴다. 나머지는 누를 때 입힌다.
- * missing: 고르고 왔지만 목록에 없는 옷의 수 (옷장에 사진으로 올린 옷이거나 그사이 지운 옷)
+ * 산 옷은 지금 입혀 두거나 고르고 온 것만 먼저 맡긴다. 나머지는 누를 때 입힌다.
+ * 직접 올린 사진(isCutout)은 AI에 먼저 맡기지 않는다. 사용자가 그 옷을 눌러야 사진을 보낸다.
+ * missing: 고르고 왔지만 목록에 없는 옷의 수 (그사이 지운 옷)
  */
 export function fittingStart(items: RoomItem[], ids: string[], autoCount: number) {
   const asked = [...new Set(ids.filter(Boolean))];
   const wearableIds = items.filter((i) => i.category).map((i) => i.id);
   const picked = asked.filter((id) => wearableIds.includes(id));
-  const worn = initialWorn(items, picked.length ? picked : wearableIds);
+  const isUpload = (id: string) => items.find((i) => i.id === id)?.isCutout === true;
+  const worn = initialWorn(items, picked.length ? picked : wearableIds.filter((id) => !isUpload(id)));
   const cartIds = wearableIds.filter((id) => items.find((i) => i.id === id)?.source === 'cart');
-  const auto = [...new Set([...worn, ...picked, ...cartIds])].slice(0, autoCount);
+  const auto = [...new Set([...worn, ...picked, ...cartIds])].filter((id) => !isUpload(id)).slice(0, autoCount);
   return { worn, auto, missing: asked.filter((id) => !items.some((i) => i.id === id)).length };
 }
 

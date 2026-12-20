@@ -70,6 +70,23 @@ export async function returnRenderSlot(name: string) {
   await (await bucket()).remove([name]);
 }
 
+/** 옷 하나를 입힌 그림을 모두 지운다 (내 옷장에서 올린 사진을 지울 때) */
+export async function removeItemLayers(userId: string, itemId: string) {
+  const b = await bucket();
+  const { data, error } = await b.list(userId, { limit: 1000 });
+  if (error) throw error;
+  for (const entry of data ?? []) {
+    if (entry.id !== null) continue; // 폴더(버전)만
+    const dir = `${userId}/${entry.name}`;
+    const files = await b.list(dir, { limit: 1000, search: itemId });
+    if (files.error) throw files.error;
+    const paths = (files.data ?? []).filter((f) => f.name.startsWith(`${itemId}-`)).map((f) => `${dir}/${f.name}`);
+    if (!paths.length) continue;
+    const rm = await b.remove(paths);
+    if (rm.error) throw rm.error;
+  }
+}
+
 /** 한 사용자 폴더(하위 버전 폴더 포함)를 모두 지운다 */
 export async function removeUserFolder(userId: string, keepVersion?: string) {
   const b = await bucket();
