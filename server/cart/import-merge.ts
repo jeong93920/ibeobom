@@ -25,6 +25,16 @@ export function keepExistingProduct(
   return existing.info_status === 'ready';
 }
 
+/**
+ * 저장된 정보를 그대로 둘 때도 사진은 더 읽었으면 늘린다. 늘릴 것이 없으면 null
+ * 저장된 사진이 모두 들어 있을 때만 바꾼다. 사용자가 골라 둔 사진(overrides.imageUrl)이 사라지면 안 된다.
+ */
+export function moreImages(saved: string[] | null | undefined, incoming: string[]): string[] | null {
+  const now = saved ?? [];
+  if (incoming.length <= now.length || !now.every((src) => incoming.includes(src))) return null;
+  return [...now, ...incoming.filter((src) => !now.includes(src))];
+}
+
 interface ProductParts {
   size_table: unknown;
   options: string[];

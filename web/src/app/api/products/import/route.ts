@@ -6,7 +6,7 @@ import { ImportError } from '../../../../../../server/parser/types.ts';
 import { failureFromError, failuresFromImport } from '../../../../../../server/parser/failures.ts';
 import { removeItemLayers } from '@/lib/fitting-render/store';
 import { recordImportFailures } from '@/lib/import-failures';
-import { fillSizeChange, findSameCartItem, findSizelessCartItem, keepExistingProduct, keepSizeInfo, sameColorRows, withColors } from '../../../../../../server/cart/import-merge.ts';
+import { fillSizeChange, findSameCartItem, findSizelessCartItem, keepExistingProduct, keepSizeInfo, moreImages, sameColorRows, withColors } from '../../../../../../server/cart/import-merge.ts';
 
 function errorResponse(code: string, message: string, status: number) {
   return NextResponse.json({ error: { code, message } }, { status });
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
   const admin = createAdminClient();
   const { data: existing, error: findError } = await admin
     .from('products')
-    .select('id, info_status, size_table, options')
+    .select('id, info_status, size_table, options, images')
     .eq('shop', product.shop)
     .eq('shop_product_id', product.shop_product_id)
     .maybeSingle();
@@ -64,8 +64,11 @@ export async function POST(request: Request) {
 
   // 이미 있는 정보를 더 적은 정보로 덮어쓰지 않는다 (server/cart/import-merge.ts)
   const keepExisting = existing && keepExistingProduct(existing, product, source);
+  const images = keepExisting ? moreImages(existing.images, product.images) : null;
   const { data: saved, error: saveError } = keepExisting
-    ? await admin.from('products').select('*').eq('id', existing.id).single()
+    ? images
+      ? await admin.from('products').update({ images }).eq('id', existing.id).select('*').single()
+      : await admin.from('products').select('*').eq('id', existing.id).single()
     : await admin
         .from('products')
         .upsert(
