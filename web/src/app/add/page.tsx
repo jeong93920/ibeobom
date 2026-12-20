@@ -34,7 +34,7 @@ async function AddContent({ searchParams }: PageProps<'/add'>) {
   } = await supabase.auth.getUser();
   if (!user) {
     return (
-      <main className="mx-auto w-full max-w-lg px-6 pb-10 pt-8">
+      <main className="mx-auto w-full max-w-6xl px-4 pb-10 pt-8 sm:px-8">
         <PageHeader label="Paste a link" word="Add" title="링크로 옷 담기" />
         <StateView
           type="empty"

@@ -468,9 +468,9 @@ function Room({ onStale }: { onStale: () => void }) {
   const running = Object.entries(jobs).some(([key, j]) => j.state !== 'failed' && items.some((i) => key.startsWith(i.id)));
 
   return (
-    <div className="md:grid md:grid-cols-2 md:items-start md:gap-8">
+    <div className="md:grid md:grid-cols-2 md:items-start md:gap-8 lg:grid-cols-[6fr_5fr] lg:gap-12">
       <section className="sticky top-[var(--site-nav-height,0px)] z-10 -mx-4 bg-white px-4 pb-3 md:mx-0 md:px-0">
-        <div className="relative flex h-[50svh] min-h-72 justify-center overflow-hidden rounded-xl border border-[#E2E6EB] bg-[#E3E3E3] md:h-[calc(100svh-var(--site-nav-height,0px)-9rem)]">
+        <div className="relative flex h-[50svh] min-h-72 justify-center overflow-hidden rounded-xl border border-[#E2E6EB] bg-[#E3E3E3] md:h-[calc(100svh-var(--site-nav-height,0px)-4rem)]">
           <div
             role="img"
             aria-label={`내 마네킹${layers.length ? `, 입은 옷: ${layers.map((l) => `${l.item.name} ${sizeOf(l.item)}`).join(', ')}` : ''}`}

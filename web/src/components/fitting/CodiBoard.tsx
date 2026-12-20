@@ -135,7 +135,7 @@ export function CodiBoard({ pieces, selectedId, onSelect, onMove, onRemove }: Co
                 draggable={false}
                 className={`h-full w-full select-none ${
                   piece.isCard
-                    ? 'border-4 border-white bg-white object-cover shadow-[0_8px_18px_rgba(15,18,23,0.18)]'
+                    ? 'object-cover shadow-[0_8px_18px_rgba(15,18,23,0.18)]'
                     : 'drop-shadow-[0_10px_14px_rgba(15,18,23,0.22)]'
                 }`}
               />
