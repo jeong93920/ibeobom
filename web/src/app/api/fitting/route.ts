@@ -5,7 +5,7 @@ import { bucket, signed } from '@/lib/fitting-render/store';
 export async function GET() {
   try {
     const s = await session();
-    if (!s) return json({ error: '로그인이 필요합니다.' }, 401);
+    if (!s) return json({ error: '로그인이 필요해요.' }, 401);
     if (!s.profile || !s.version) return json({ confirmed: false });
     const dir = `${s.user.id}/${s.version}`;
     const { data, error } = await (await bucket()).list(dir, { limit: 1000 });

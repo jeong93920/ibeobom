@@ -38,7 +38,7 @@ async function readError(res: Response, fallback: string) {
 async function fetchCloset(): Promise<ClosetEntry[] | null> {
   const res = await fetch('/api/closet', { cache: 'no-store' });
   if (res.status === 401) return null;
-  if (!res.ok) throw new Error(await readError(res, '옷장을 불러오지 못했습니다.'));
+  if (!res.ok) throw new Error(await readError(res, '옷장을 불러오지 못했어요.'));
   return ((await res.json()) as { items: ClosetEntry[] }).items;
 }
 
@@ -63,7 +63,7 @@ export default function ClosetPage() {
         })
         .catch((err: unknown) => {
           setError(
-            err instanceof Error ? err.message : '옷장을 불러오지 못했습니다.',
+            err instanceof Error ? err.message : '옷장을 불러오지 못했어요.',
           );
           setStatus('error');
         }),
@@ -89,15 +89,15 @@ export default function ClosetPage() {
                 status: action === 'to-cart' ? 'cart' : 'deleted',
               }),
             });
-      if (!res.ok) throw new Error(await readError(res, '처리하지 못했습니다.'));
+      if (!res.ok) throw new Error(await readError(res, '처리하지 못했어요.'));
       setItems((prev) => prev.filter((other) => other.id !== item.id));
       setMessage(
         action === 'to-cart'
-          ? '장바구니로 되돌렸습니다.'
-          : '옷장에서 지웠습니다.',
+          ? '장바구니로 되돌렸어요.'
+          : '옷장에서 지웠어요.',
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : '처리하지 못했습니다.');
+      setError(err instanceof Error ? err.message : '처리하지 못했어요.');
     } finally {
       setBusyId(null);
       setConfirmId(null);
@@ -139,14 +139,14 @@ export default function ClosetPage() {
       />
 
       {status === 'loading' && (
-        <StateView type="loading" title="옷장을 불러오는 중입니다" />
+        <StateView type="loading" title="옷장을 불러오는 중이에요" />
       )}
 
       {status === 'unauthorized' && (
         <StateView
           type="empty"
-          title="로그인이 필요합니다"
-          description="로그인하면 가진 옷을 모아 둘 수 있습니다."
+          title="로그인이 필요해요"
+          description="로그인하면 가진 옷을 모아 둘 수 있어요."
           extra={
             <Link
               href="/"
@@ -161,7 +161,7 @@ export default function ClosetPage() {
       {status === 'error' && (
         <StateView
           type="error"
-          title="옷장을 불러오지 못했습니다"
+          title="옷장을 불러오지 못했어요"
           description={error}
           actionLabel="다시 시도"
           onAction={() => {
@@ -182,7 +182,7 @@ export default function ClosetPage() {
                   setAdding(false);
                   setFilter('all');
                   setError('');
-                  setMessage('옷장에 넣었습니다.');
+                  setMessage('옷장에 넣었어요.');
                   void load();
                 }}
               />
@@ -205,8 +205,8 @@ export default function ClosetPage() {
           {items.length === 0 ? (
             <StateView
               type="empty"
-              title="아직 옷장이 비어 있습니다"
-              description="옷 사진을 등록하거나 장바구니에서 옮겨 올 수 있습니다."
+              title="아직 옷장이 비어 있어요"
+              description="옷 사진을 등록하거나 장바구니에서 옮겨 올 수 있어요."
             />
           ) : (
             <>
@@ -230,7 +230,7 @@ export default function ClosetPage() {
               </div>
 
               {shown.length === 0 && (
-                <StateView type="empty" title="이 종류의 옷이 없습니다" />
+                <StateView type="empty" title="이 종류의 옷이 없어요" />
               )}
 
               <ul className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4">

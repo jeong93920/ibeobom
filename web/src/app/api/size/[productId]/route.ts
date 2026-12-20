@@ -58,7 +58,7 @@ export async function GET(
     const cartItemId = request.nextUrl.searchParams.get('cartItemId');
 
     if (!UUID_PATTERN.test(productId) || (cartItemId !== null && !UUID_PATTERN.test(cartItemId))) {
-      return errorResponse('INVALID_ID', '잘못된 요청 ID입니다.', 400);
+      return errorResponse('INVALID_ID', '잘못된 요청 ID예요.', 400);
     }
 
     const supabase = await createClient();
@@ -69,7 +69,7 @@ export async function GET(
     } = await supabase.auth.getUser();
 
     if (authError || !user) {
-      return errorResponse('UNAUTHORIZED', '로그인이 필요합니다.', 401);
+      return errorResponse('UNAUTHORIZED', '로그인이 필요해요.', 401);
     }
 
     const { data: product, error: productError } = await supabase
@@ -235,6 +235,6 @@ export async function GET(
     );
   } catch (error) {
     console.error('[size] 사이즈 비교 실패', error);
-    return errorResponse('SERVER_ERROR', '서버 오류가 발생했습니다.', 500);
+    return errorResponse('SERVER_ERROR', '서버 오류가 발생했어요.', 500);
   }
 }

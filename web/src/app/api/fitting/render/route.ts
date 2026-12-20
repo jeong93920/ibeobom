@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
   try {
     setOidcToken(request.headers.get('x-vercel-oidc-token'));
     const s = await session();
-    if (!s) return json({ error: '로그인이 필요합니다.' }, 401);
+    if (!s) return json({ error: '로그인이 필요해요.' }, 401);
     if (!s.version) return json({ error: '마네킹 설정에 마네킹을 먼저 확정해 주세요.' }, 409);
     const body = await request.json().catch(() => null);
     const found = await fittingItem(s.supabase, s.user.id, String(body?.cartItemId ?? ''));

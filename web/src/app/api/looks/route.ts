@@ -15,7 +15,7 @@ export async function GET() {
     } = await supabase.auth.getUser();
 
     if (authError || !user) {
-      return errorResponse('로그인이 필요합니다.', 401);
+      return errorResponse('로그인이 필요해요.', 401);
     }
 
     const { data, error } = await supabase
@@ -29,7 +29,7 @@ export async function GET() {
     return NextResponse.json({ looks: data ?? [] });
   } catch (error) {
     console.error('[looks] 목록 조회 실패', error);
-    return errorResponse('저장된 코디를 불러오지 못했습니다.', 500);
+    return errorResponse('저장된 코디를 불러오지 못했어요.', 500);
   }
 }
 
@@ -42,14 +42,14 @@ export async function POST(request: Request) {
     } = await supabase.auth.getUser();
 
     if (authError || !user) {
-      return errorResponse('로그인이 필요합니다.', 401);
+      return errorResponse('로그인이 필요해요.', 401);
     }
 
     let body: unknown;
     try {
       body = await request.json();
     } catch {
-      return errorResponse('JSON 형식이 올바르지 않습니다.', 400);
+      return errorResponse('JSON 형식이 올바르지 않아요.', 400);
     }
 
     const parsed = validateLookInput(body);
@@ -72,6 +72,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ look: data }, { status: 201 });
   } catch (error) {
     console.error('[looks] 저장 실패', error);
-    return errorResponse('코디를 저장하지 못했습니다. 다시 시도해 주세요.', 500);
+    return errorResponse('코디를 저장하지 못했어요. 다시 시도해 주세요.', 500);
   }
 }

@@ -424,7 +424,7 @@ function Room({ onStale }: { onStale: () => void }) {
     return (
       <StateView
         type="empty"
-        title="로그인이 필요합니다"
+        title="로그인이 필요해요"
         description="로그인하고 내 마네킹을 확정하면 장바구니 옷을 입혀 볼 수 있어요."
         extra={
           <Link href="/" className="inline-flex h-9 items-center rounded-lg bg-[#0F1217] px-4 text-xs font-semibold text-white">

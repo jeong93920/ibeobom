@@ -58,16 +58,16 @@ function parseMeasurements(
   try {
     value = JSON.parse(String(raw));
   } catch {
-    throw new ClosetError('실측 형식이 올바르지 않습니다.');
+    throw new ClosetError('실측 형식이 올바르지 않아요.');
   }
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new ClosetError('실측 형식이 올바르지 않습니다.');
+    throw new ClosetError('실측 형식이 올바르지 않아요.');
   }
 
   const result: Record<string, number> = {};
   for (const [key, cm] of Object.entries(value)) {
     const field = MEASUREMENT_FIELDS[category].find((f) => f.key === key);
-    if (!field) throw new ClosetError('옷 종류에 맞지 않는 실측 항목이 있습니다.');
+    if (!field) throw new ClosetError('옷 종류에 맞지 않는 실측 항목이 있어요.');
     const rounded = typeof cm === 'number' ? Math.round(cm * 10) / 10 : NaN;
     if (!(rounded > 0 && rounded <= MAX_CM)) {
       throw new ClosetError(

@@ -7,7 +7,7 @@ import { bucket, fromDataUrl, removeUserFolder } from '@/lib/fitting-render/stor
 export async function POST(request: NextRequest) {
   try {
     const s = await session();
-    if (!s) return json({ error: '로그인이 필요합니다.' }, 401);
+    if (!s) return json({ error: '로그인이 필요해요.' }, 401);
     if (!s.profile) return json({ error: '마네킹을 먼저 저장해 주세요.' }, 400);
     const body = await request.json().catch(() => null);
     const png = fromDataUrl(body?.png);
