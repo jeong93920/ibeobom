@@ -33,6 +33,16 @@ test('큰 사이즈는 보드에서도 크게 보인다', () => {
   assert.ok(boardHeight({ ...top, sizeTable: null }, 'M') > 0);
 });
 
+test('가방은 옷보다 작게, 모자·신발은 가방보다 작게 놓는다', () => {
+  const bag = item('스몰 숄더백_A1', 'other');
+  const shoes = item('스니커즈', 'other');
+  assert.equal(bag.category, null);
+  assert.ok(boardHeight(shoes, '250') < boardHeight(bag, 'FREE'));
+  // 옆으로 긴 사진은 가로가 긴 쪽이라 높이가 더 작다
+  assert.equal(boardHeight(shoes, '250', 2), boardHeight(shoes, '250') / 2);
+  assert.ok(boardHeight(bag, 'FREE') < boardHeight({ ...item('a', 'top'), sizeTable: null }, 'M'));
+});
+
 test('상의는 위, 하의는 아래에 겹치지 않는 자리로 놓는다', () => {
   const spots = autoSpots([item('a', 'top'), item('b', 'outer'), item('c', 'bottom')]);
   assert.ok(spots.a.y < spots.c.y);

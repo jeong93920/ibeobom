@@ -39,7 +39,7 @@ export function GarmentCard({
   const sizes = sizesOf(item.sizeTable);
   const measures = measureText(item.sizeTable, size);
   const diff = sizeDiffText(item, size);
-  const canPick = item.images.length > 0 && item.category !== null && !item.isCutout;
+  const canPick = item.images.length > 0 && !item.isCutout;
   const needsInfo = !item.category || item.images.length === 0 || !measures;
   const thumbnail = ready ? photo.photo.src : (item.pickedImage ?? item.images[0]);
 
