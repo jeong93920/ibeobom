@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { RenderError, renderImage, setOidcToken } from '@/lib/fitting-render/gemini';
 import { renderPrompt } from '@/lib/fitting-render/prompt';
-import { cartEntry, json, session } from '@/lib/fitting-render/session';
+import { closetPhoto, fittingItem, json, session } from '@/lib/fitting-render/session';
 import { DAILY_LIMIT, fromDataUrl, returnRenderSlot, takeRenderSlot } from '@/lib/fitting-render/store';
 
 // Gemini는 그림 1장에 10~20초 걸린다
@@ -9,7 +9,7 @@ export const maxDuration = 60;
 
 const num = (v: unknown, min: number, max: number) => (typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : null);
 
-// 장바구니 옷 하나를 내 마네킹에 입힌 그림을 Gemini로 만든다.
+// 장바구니나 내 옷장의 옷 하나를 내 마네킹에 입힌 그림을 Gemini로 만든다.
 // 옷 자리를 칠한 초록 마네킹 그림(fill)과 높이는 피팅룸 화면이 마네킹 화면(public/mannequin)으로 만들어 보낸다.
 // 받은 그림에서 옷만 오리고 검사하는 것도 화면 쪽이 하고, 합격하면 /api/fitting/layer로 저장한다.
 export async function POST(request: NextRequest) {
@@ -19,10 +19,12 @@ export async function POST(request: NextRequest) {
     if (!s) return json({ error: '로그인이 필요합니다.' }, 401);
     if (!s.version) return json({ error: '마네킹 설정에 마네킹을 먼저 확정해 주세요.' }, 409);
     const body = await request.json().catch(() => null);
-    const item = await cartEntry(s.supabase, s.user.id, String(body?.cartItemId ?? ''));
-    if (!item) return json({ error: '장바구니에 없는 옷이에요.' }, 404);
+    const found = await fittingItem(s.supabase, s.user.id, String(body?.cartItemId ?? ''));
+    if (!found) return json({ error: '장바구니와 내 옷장에 없는 옷이에요.' }, 404);
+    const { item, photoPath } = found;
     if (!item.category) return json({ error: '옷 종류를 먼저 채워 주세요.' }, 400);
-    const image = item.pickedImage ?? item.images[0];
+    // 내 옷장에 올린 사진은 사용자가 그 옷을 눌러 입힐 때만 여기로 온다
+    const image = photoPath ? await closetPhoto(photoPath) : (item.pickedImage ?? item.images[0]);
     if (!image) return json({ error: '입힐 상품 사진이 없어요.' }, 400);
     const fill = fromDataUrl(body?.fill);
     const cm = num(body?.cm, 100, 220), hem = num(body?.heights?.hem, -20, 220);

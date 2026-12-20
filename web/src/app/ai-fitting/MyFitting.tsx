@@ -7,7 +7,7 @@ import { hasMeasures, outlineMeasures, STANDARD_SIZE, wearMeasures } from '@/lib
 import {
   fittingStart,
   fromCart,
-  fromPurchased,
+  fromCloset,
   measureText,
   sizesOf,
   toggleWorn,
@@ -16,7 +16,7 @@ import {
   type RoomItem,
 } from '@/lib/fitting/room-items';
 
-// 피팅룸: 마네킹 설정에서 확정한 내 마네킹에 장바구니 옷과 내 옷장의 산 옷을 섞어 입힌다.
+// 피팅룸: 마네킹 설정에서 확정한 내 마네킹에 장바구니 옷과 내 옷장의 옷(산 옷, 직접 올린 옷)을 섞어 입힌다.
 // 아직 입혀 본 적 없는 옷(사이즈)은 자동으로 Gemini에 맡긴다. 순서는
 //   1. 숨겨 둔 마네킹 화면(public/mannequin)이 실측으로 옷 자리를 계산해 초록 마네킹 그림을 만든다
 //   2. 서버(/api/fitting/render)가 그 그림과 상품 사진으로 Gemini를 부른다 (하루 상한 있음)
@@ -38,6 +38,8 @@ const KIND_LABEL = { top: '상의', bottom: '하의', outer: '아우터' } as co
 // 아래에 그릴수록 먼저
 const Z = { bottom: 0, top: 1, outer: 2 } as const;
 const AUTO_COUNT = 6;
+const UPLOAD_NOTICE =
+  '직접 올린 옷이에요. AI로 입히려면 배경을 지운 옷 사진을 구글 AI(Gemini)로 보내야 해요. 보내고 입혀 볼까요?';
 
 /** 서버의 layerName과 같은 규칙: {장바구니 id}-{대문자 사이즈의 UTF-8 16진수} */
 function layerKey(id: string, size: string): string {
@@ -95,7 +97,7 @@ const signature = (room: RoomData) =>
         room.entries,
         room.closetOk,
         // 올린 사진의 주소는 부를 때마다 바뀌어서 뺀다
-        room.closet.filter((e) => e.source === 'purchased'),
+        room.closet.map((e) => (e.source === 'uploaded' ? { ...e, image_url: null } : e)),
       ]) : room.kind;
 
 const askedItems = () => new URLSearchParams(window.location.search).get('items') ?? '';
@@ -346,7 +348,7 @@ function Room({ onStale }: { onStale: () => void }) {
     const { fit: data, entries, cartOk, closet, closetOk } = room;
     fitRef.current = data;
     setFit(data);
-    const list = [...entries.map(fromCart), ...fromPurchased(closet)];
+    const list = [...entries.map(fromCart), ...closet.map(fromCloset).filter((i) => i.category)];
     setItems(list);
     setSizes(Object.fromEntries(list.map((i) => [i.id, i.savedSize])));
     // /ai-fitting?items=장바구니 항목 id,… 로 열면 고른 옷을 입혀 둔다. 없으면 종류마다 첫 옷
@@ -508,7 +510,7 @@ function Room({ onStale }: { onStale: () => void }) {
 
         {missing > 0 && (
           <p role="status" className="mb-2 text-xs text-[#666666]">
-            고른 옷 중 {missing}벌은 입히지 못했어요. 내 옷장에 사진으로 올린 옷은 코디 보드에서 볼 수 있어요.
+            고른 옷 중 {missing}벌은 장바구니와 내 옷장에 없어서 입히지 못했어요.
           </p>
         )}
 
@@ -547,8 +549,12 @@ function Room({ onStale }: { onStale: () => void }) {
                     type="button"
                     aria-pressed={on}
                     onClick={() => {
-                      setWorn((prev) => toggleWorn(items, prev, i.id));
-                      if (!has && !job) ensure(i, size);
+                      const draw = !has && !job;
+                      // 직접 올린 사진은 구글 AI로 보내기 전에 꼭 물어본다
+                      if (draw && i.isCutout && !window.confirm(UPLOAD_NOTICE)) return;
+                      // 고르고 왔지만 아직 안 그린 옷은 벗기지 않고 바로 입힌다
+                      if (!(draw && on)) setWorn((prev) => toggleWorn(items, prev, i.id));
+                      if (draw) ensure(i, size);
                     }}
                     className="flex min-w-0 flex-1 items-center gap-3 text-left"
                   >
@@ -559,11 +565,11 @@ function Room({ onStale }: { onStale: () => void }) {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-xs text-[#5E6773]">
                         {i.source === 'closet' && <span className="font-semibold text-[#0F1217]">내 옷장 · </span>}
-                        {KIND_LABEL[i.category!]} · {i.brand} · {i.source === 'closet' ? '산' : '담은'} 사이즈 {i.savedSize}
+                        {KIND_LABEL[i.category!]} · {i.isCutout ? '직접 올린 옷' : `${i.brand} · ${i.source === 'closet' ? '산' : '담은'} 사이즈 ${i.savedSize}`}
                       </span>
                       <span className="block truncate text-sm font-semibold text-[#0F1217]">{i.name}</span>
                       <span className={`block text-xs ${on ? 'font-semibold text-[#0F1217]' : 'text-[#5E6773]'}`}>
-                        {job ? (job.state === 'failed' ? '입히지 못했어요' : job.text) : !has ? '누르면 AI가 입혀요 (처음 한 번 15~30초)' : on ? `${measured ? size : STANDARD_SIZE} 입는 중 · 누르면 벗겨요` : '누르면 입혀요'}
+                        {job ? (job.state === 'failed' ? '입히지 못했어요' : job.text) : !has ? (i.isCutout ? '누르면 사진을 구글 AI로 보내 입혀요 (처음 한 번 15~30초)' : '누르면 AI가 입혀요 (처음 한 번 15~30초)') : on ? `${measured ? size : STANDARD_SIZE} 입는 중 · 누르면 벗겨요` : '누르면 입혀요'}
                       </span>
                     </span>
                   </button>

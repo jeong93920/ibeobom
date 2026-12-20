@@ -6,7 +6,7 @@ import MyFitting from './MyFitting';
 export default function AiFittingPage() {
   return (
     <main className="mx-auto min-h-[calc(100svh-var(--site-nav-height,0px))] w-full max-w-4xl px-4 pb-10 pt-8 sm:px-8">
-      <PageHeader label="AI fitting" word="My body my size" title="AI 피팅: 내 마네킹에 장바구니 옷과 산 옷 같이 입혀 보기" />
+      <PageHeader label="AI fitting" word="My body my size" title="AI 피팅: 내 마네킹에 장바구니 옷과 내 옷 같이 입혀 보기" />
       <MyFitting />
     </main>
   );
