@@ -57,7 +57,7 @@ export default function ReferenceGarmentsPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [show]);
 
   const retry = useCallback(async () => {
     setState({ status: 'loading' });
