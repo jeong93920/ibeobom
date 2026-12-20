@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const ALLOWED_STATUSES = new Set(['cart', 'closet', 'deleted']);
 
 export async function PATCH(
@@ -41,6 +42,14 @@ export async function PATCH(
       selected_size?: unknown;
       status?: unknown;
     };
+
+    // id 모양이 아니면 DB가 오류를 내므로 먼저 거른다
+    if (!UUID.test(id)) {
+      return NextResponse.json(
+        { error: '해당 장바구니 항목을 찾을 수 없습니다.' },
+        { status: 404 }
+      );
+    }
 
     const updates: { selected_size?: string; status?: string } = {};
 
