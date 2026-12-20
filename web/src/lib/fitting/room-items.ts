@@ -9,6 +9,8 @@ import { effectiveItem, type RawSizeTable } from '../cart/effective.ts';
 
 export interface RoomItem {
   id: string;
+  /** 장바구니 옷의 상품 id. 옷장 옷이면 null */
+  productId: string | null;
   source: 'cart' | 'closet';
   name: string;
   brand: string;
@@ -32,6 +34,7 @@ export interface RoomItem {
 /** GET /api/cart 응답의 항목 중 쓰는 값 */
 export interface CartEntry {
   id: string;
+  product_id?: string;
   selected_size: string;
   overrides: CartItemOverrides;
   product: {
@@ -103,6 +106,7 @@ export function fromCart(entry: CartEntry): RoomItem {
   const usesOwn = Boolean(overrides.measurements?.length) && sameSize(overrides.measurementsSize ?? '', e.selectedSize);
   return {
     id: entry.id,
+    productId: entry.product_id ?? null,
     source: 'cart',
     name: e.name,
     brand: e.brand,
@@ -129,6 +133,7 @@ export function fromCloset(entry: ClosetEntry): RoomItem {
     : toSizeTable(category, entry.size_table);
   return {
     id: entry.id,
+    productId: null,
     source: 'closet',
     name: entry.name,
     brand: entry.brand ?? '',

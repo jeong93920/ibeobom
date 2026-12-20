@@ -18,6 +18,8 @@ import {
   type ClosetEntry,
   type RoomItem,
 } from '@/lib/fitting/room-items';
+import type { References } from '@/lib/fitting/size-advice';
+import type { ReferenceGarment } from '../../../../shared/types.ts';
 import { LOOK_NAME_MAX_LENGTH, type LookItem } from '@/lib/looks/looks';
 
 const LOADING: PhotoState = { status: 'loading' };
@@ -39,6 +41,7 @@ interface Room {
   items: RoomItem[];
   looks: SavedLook[];
   closet: ClosetState;
+  references: References | null;
 }
 
 // 장바구니 옷 하나를 서버 값으로 다시 만든다. 못 받으면 null
@@ -53,9 +56,15 @@ async function reloadCartItem(id: string): Promise<RoomItem | null> {
   }
 }
 
+async function readReferences(res: Response): Promise<References | null> {
+  const data = (await res.json().catch(() => null)) as { referenceGarments?: ReferenceGarment[] } | null;
+  if (!data?.referenceGarments) return null;
+  return Object.fromEntries(data.referenceGarments.map((g) => [g.category, g.measurements]));
+}
+
 async function loadRoom(): Promise<Room | 'unauthorized'> {
-  const [cart, closet, looks] = await Promise.all(
-    ['/api/cart', '/api/closet', '/api/looks'].map((url) => fetch(url, { cache: 'no-store' })),
+  const [cart, closet, looks, reference] = await Promise.all(
+    ['/api/cart', '/api/closet', '/api/looks', '/api/reference-garments'].map((url) => fetch(url, { cache: 'no-store' })),
   );
   if (cart.status === 401) return 'unauthorized';
   if (!cart.ok) throw new Error('장바구니를 불러오지 못했어요.');
@@ -68,6 +77,7 @@ async function loadRoom(): Promise<Room | 'unauthorized'> {
     looks: looks.ok ? ((await looks.json()) as { looks: SavedLook[] }).looks : [],
     // 내 옷장 API(#23)가 아직 없으면 501이 온다
     closet: closet.ok ? 'ready' : closet.status === 501 ? 'notYet' : 'error',
+    references: reference.ok ? await readReferences(reference) : null,
   };
 }
 
@@ -440,6 +450,7 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
                 placed={placedIds.includes(item.id)}
                 size={sizeOf(item)}
                 saving={savingId === item.id}
+                references={room.references}
                 fixHref={`/cart/${item.id}/fix?back=${encodeURIComponent(back)}`}
                 onToggle={() => (placedIds.includes(item.id) ? remove(item.id) : place(item))}
                 onSize={(size) => setSizes((prev) => ({ ...prev, [item.id]: size }))}

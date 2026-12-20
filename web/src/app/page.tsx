@@ -119,12 +119,13 @@ export default function HomePage() {
         <h1 className="sr-only">입어봄: 사기 전에 내 체형 마네킹에 입어보세요</h1>
         <p
           aria-hidden="true"
-          className="absolute inset-x-0 top-[38%] select-none text-center font-[family-name:var(--font-logo)] text-[22vw] font-black leading-none tracking-[-0.07em] sm:top-[24%] lg:text-[270px]"
+          className="absolute inset-x-0 top-[38%] select-none text-center font-[family-name:var(--font-logo)] text-[min(22vw,270px)] font-black leading-none tracking-[-0.07em] sm:top-[24%]"
         >
-          <span className="bg-clip-text text-transparent" style={{ backgroundImage: 'url(/home/knit.webp)', backgroundSize: '264px 240px' }}>
+          {/* 글자 간격을 좁힌 만큼 마지막 글자 끝이 배경 밖으로 나가 깎이므로 오른쪽 배경을 넓힌다 */}
+          <span className="-mr-[0.07em] bg-clip-text pr-[0.07em] text-transparent" style={{ backgroundImage: 'url(/home/knit.webp)', backgroundSize: '264px 240px' }}>
             ibeo
           </span>
-          <span className="bg-clip-text text-transparent" style={{ backgroundImage: 'url(/home/denim.webp)', backgroundSize: '120px 680px' }}>
+          <span className="-mr-[0.07em] bg-clip-text pr-[0.07em] text-transparent" style={{ backgroundImage: 'url(/home/denim.webp)', backgroundSize: '120px 680px' }}>
             bom
           </span>
         </p>

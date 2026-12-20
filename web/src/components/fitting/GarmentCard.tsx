@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
+import { SizeAdviceNote } from '@/components/fitting/SizeAdviceNote';
 import type { PhotoState } from '@/lib/fitting/garment-image';
 import { measureText, sizeDiffText, sizesOf, type RoomItem } from '@/lib/fitting/room-items';
+import type { References } from '@/lib/fitting/size-advice';
 
 const CATEGORY_LABEL = { top: '상의', bottom: '하의', outer: '아우터' };
 const chip = 'min-w-9 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors';
@@ -13,6 +15,8 @@ interface GarmentCardProps {
   placed: boolean;
   size: string;
   saving: boolean;
+  /** 내 기준 옷. 못 불러왔으면 null이고 추천을 보이지 않는다 */
+  references: References | null;
   fixHref: string;
   onToggle: () => void;
   onSize: (size: string) => void;
@@ -28,7 +32,7 @@ function statusText(item: RoomItem, photo: PhotoState, placed: boolean): string 
 }
 
 export function GarmentCard({
-  item, photo, placed, size, saving, fixHref, onToggle, onSize, onSaveSize, onPickPhoto, onRetry,
+  item, photo, placed, size, saving, references, fixHref, onToggle, onSize, onSaveSize, onPickPhoto, onRetry,
 }: GarmentCardProps) {
   const [choosing, setChoosing] = useState(false);
   const ready = photo.status === 'ready';
@@ -101,6 +105,7 @@ export function GarmentCard({
             <p className="text-xs leading-5 text-[#5E6773]">배경을 지우지 못해 상품 사진 그대로 놓았어요</p>
           )}
           {diff && <p className="text-xs font-semibold leading-5 text-[#0F1217]">{diff}</p>}
+          {references && <SizeAdviceNote item={item} size={size} references={references} />}
           {ready && photo.photo.rough && (
             <p className="text-xs leading-5 text-[#5E6773]">
               옷만 찍힌 사진이 아니라서 모델이나 배경이 같이 보일 수 있어요
