@@ -11,6 +11,7 @@
 | `src/placement.ts` | 옷 크기·위치 계산 (`calculateGarmentPlacement`, #48과 같은 임시 함수), 사진에서 밑단·몸통 폭 재기 (`measureGarmentImage`), 실측에 맞추기 (`fitToMeasure`) |
 | `src/outfit.ts` | 입히기·벗기기 (`toggleWear`), 사이즈 바꾸기 (`changeSize`), 그릴 순서와 위치 (`dress`) |
 | `src/cutout.ts` | 상품 이미지 중 단독컷 고르기 (`pickFlatLay`), 단색 배경 지우기 (`removeSolidBackground`), 옷 부분 잘라내기 (`cropTo`) |
+| `src/floor-cutout.ts` | 방바닥에서 찍은 옷 사진의 배경 지우기 |
 | `demo/` | QA용 피팅룸 화면. `npm run demo`로 실행 ([demo/README.md](demo/README.md)) |
 | `prototype/` | #4 시제품 (브라우저에서 바로 보는 페이지, 서비스 코드 아님) |
 
@@ -46,7 +47,7 @@ onClick={() => setOutfit((o) => changeSize(o, item.id, 'L'))}
 - 고친 뒤 사진 속 몸통 폭을 실측과 비교하면 상의 2장, 바지 3장 모두 2~8% 차이. 이 차이는 가슴단면·허리단면에 가로를 맞춰서 없앰
 - 잰 값이 이미지 비율로 그린 폭과 30% 넘게 다르면 잘못 잰 것으로 보고 가로는 그대로 둠
 
-`calculateGarmentPlacement`는 sehun의 #48과 입력·출력이 같은 임시 함수입니다. #48이 합쳐지면 `dress(outfit, geometry, calculateGarmentPlacement)`처럼 그쪽 함수를 넘기면 됩니다.
+`calculateGarmentPlacement`는 sehun의 #48(`server/size/placement.ts`)과 입력·출력이 같은 함수입니다. 그쪽 함수를 쓰려면 `dress(outfit, geometry, calculateGarmentPlacement)`처럼 넘깁니다.
 
 ## 옷 이미지 준비 (#12)
 
@@ -82,7 +83,7 @@ cd fitting
 npm test
 ```
 
-## jwa(D)에게: 키·체형 입력 화면(#17) 미리보기에 쓰는 법
+## 화면에 마네킹을 그리는 예 (#17)
 
 ```tsx
 import { makeBody, mannequinShapes, viewBox } from '@ibeobom/fitting';
@@ -101,13 +102,9 @@ export function MannequinPreview({ heightCm, weightKg, bodyType }: Props) {
 
 `makeBody`는 키(140~200cm)나 몸무게(35~130kg)가 범위를 벗어나면 오류를 던집니다. 입력 중간값(예: 키를 "17"까지 쳤을 때)은 화면에서 막거나 try/catch로 이전 마네킹을 유지해 주세요.
 
-## web에서 가져다 쓰려면 필요한 설정
+## web에서 쓰는 방법
 
-#2, #6 PR이 합쳐진 뒤에 맞추면 됩니다.
-
-- 루트 `package.json`의 `workspaces`에 `"fitting"` 추가
-- `web/next.config.ts`에 `transpilePackages: ['@ibeobom/fitting']`
-- `web/tsconfig.json`에 `"allowImportingTsExtensions": true` (패키지 안에서 `./body.ts`처럼 확장자를 붙여 import 하기 때문)
+`web/tsconfig.json`의 `paths`에 `@ibeobom/fitting`이 이 폴더로 연결돼 있어서 따로 할 일이 없습니다.
 
 ## C(sehun)의 위치 계산과 이어 붙이기
 

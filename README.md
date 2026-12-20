@@ -47,8 +47,8 @@
 |---|---|---|
 | `web/` | 피팅룸 웹사이트 (Next.js, 모바일 대응, PWA) | D |
 | `extension/` | 크롬 확장 프로그램 (담기 버튼, 장바구니 가져오기, 사이드 패널) | A |
-| `fitting/` | 피팅룸 (마네킹, 옷 겹치기, 코디 조합) | B |
-| `server/image/` | 옷 이미지 처리 (단독컷 고르기, 배경 제거) | B |
+| `fitting/` | 피팅룸 계산 (마네킹, 옷 겹치기, 단독컷 고르기, 배경 지우기) | B |
+| `server/parser/`, `server/cart/` | 상품 정보 읽기, 장바구니에 담는 규칙 | A |
 | `server/size/` | 실측표 정규화, cm → 화면 크기 변환, 사이즈 비교·설명 | C |
 | `mcp-server/` | AI 스타일리스트용 MCP 서버 | A |
 | `shared/` | 공통 타입 (상품, 실측표 등) | 공통 |
@@ -87,6 +87,10 @@ cp .env.example web/.env.local
 
 1. https://supabase.com 에서 새 프로젝트를 만듭니다.
 2. SQL Editor에 [`web/schema.sql`](web/schema.sql) 내용을 붙여 넣고 한 번 실행합니다. 필요한 표와 접근 규칙이 모두 만들어집니다. (`web/migrations/`는 예전에 만든 DB를 고칠 때만 쓰므로 실행하지 않아도 됩니다)
+   이어서 아래 한 줄도 실행합니다. 새로 만든 프로젝트는 설정에 따라 표가 API에 열려 있지 않아서, 빠뜨리면 로그인한 뒤 `permission denied for table` 오류가 날 수 있습니다. 모든 표에 본인 데이터만 보이는 규칙(RLS)이 걸려 있어서 남의 데이터가 열리지는 않습니다.
+   ```sql
+   grant select, insert, update, delete on all tables in schema public to authenticated, service_role;
+   ```
 3. Storage에서 이름이 `closet-images`인 **비공개(Private)** 버킷을 만듭니다. 직접 올린 옷 사진이 저장됩니다. AI 피팅 그림을 저장하는 `fitting` 버킷은 처음 쓸 때 저절로 만들어집니다.
 4. Google 로그인을 켭니다.
    - Google Cloud의 API 및 서비스 → 사용자 인증 정보에서 OAuth 클라이언트 ID(웹 애플리케이션)를 만들고, 승인된 리디렉션 URI에 `https://프로젝트ID.supabase.co/auth/v1/callback`을 넣습니다.
@@ -104,6 +108,7 @@ cp .env.example web/.env.local
 | `SUPABASE_SERVICE_ROLE_KEY` | 서버 전용 키. 모든 데이터를 볼 수 있어서 공개하면 안 됨 | 필수 |
 | `GEMINI_API_KEY` | AI 피팅용 Google AI Studio 키. 옷 한 벌에 약 55원 | AI 피팅을 쓸 때 |
 | `ANTHROPIC_API_KEY` | 사이즈 설명을 AI 문장으로 만들 때 | 선택. 없으면 정해 둔 문장으로 설명 |
+| `ANTHROPIC_MODEL` | 사이즈 설명에 쓸 Claude 모델 | 선택. 비우면 기본 모델 |
 
 `GCP_`로 시작하는 값은 배포한 사이트에서만 쓰므로 비워 둡니다. ([배포하기](docs/deploy.md))
 
