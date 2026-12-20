@@ -4,8 +4,9 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { buildImport } from '../../../../../../server/parser/import.ts';
 import { ImportError } from '../../../../../../server/parser/types.ts';
 import { failureFromError, failuresFromImport } from '../../../../../../server/parser/failures.ts';
+import { removeItemLayers } from '@/lib/fitting-render/store';
 import { recordImportFailures } from '@/lib/import-failures';
-import { fillSizeChange, findSameCartItem, findSizelessCartItem, keepExistingProduct, keepSizeInfo } from '../../../../../../server/cart/import-merge.ts';
+import { fillSizeChange, findSameCartItem, findSizelessCartItem, keepExistingProduct, keepSizeInfo, sameColorRows, withColors } from '../../../../../../server/cart/import-merge.ts';
 
 function errorResponse(code: string, message: string, status: number) {
   return NextResponse.json({ error: { code, message } }, { status });
@@ -43,7 +44,7 @@ export async function POST(request: Request) {
     }
     throw e;
   }
-  const { product, selectedSize, source } = result;
+  const { product, selectedSize, colors, selectedColor, source } = result;
   // 정보 대기 중으로 담았거나 빠진 정보가 있으면 남긴다 (#27)
   const failures = failuresFromImport(result);
   after(() => recordImportFailures(user.id, failures));
@@ -89,10 +90,12 @@ export async function POST(request: Request) {
     .eq('user_id', user.id)
     .eq('product_id', productId)
     .eq('status', 'cart');
-  const inCart = findSameCartItem(sameProduct ?? [], selectedSize);
+  // 같은 사이즈라도 다른 색상으로 담아 둔 것은 다른 옷으로 본다
+  const sameColor = sameColorRows(sameProduct ?? [], selectedColor);
+  const inCart = findSameCartItem(sameColor, selectedSize);
 
   let cartItem = inCart;
-  const sizeless = inCart ? null : findSizelessCartItem(sameProduct ?? [], selectedSize);
+  const sizeless = inCart ? null : findSizelessCartItem(sameColor, selectedSize);
   if (sizeless) {
     const { data: filled, error: fillError } = await supabase
       .from('cart_items')
@@ -110,7 +113,12 @@ export async function POST(request: Request) {
   if (!cartItem) {
     const { data: inserted, error: cartError } = await supabase
       .from('cart_items')
-      .insert({ user_id: user.id, product_id: productId, selected_size: selectedSize })
+      .insert({
+        user_id: user.id,
+        product_id: productId,
+        selected_size: selectedSize,
+        overrides: withColors(null, colors, selectedColor) ?? {},
+      })
       .select(CART_COLUMNS)
       .single();
     if (cartError || !inserted) {
@@ -118,6 +126,25 @@ export async function POST(request: Request) {
       return errorResponse('DB_ERROR', '장바구니에 담지 못했어요.', 500);
     }
     cartItem = inserted;
+  }
+
+  // 전에 담아 둔 항목이면 이번에 읽은 색상을 채운다. 실패해도 옷은 담겨 있으니 담기는 성공으로 둔다
+  const colored = withColors(cartItem.overrides, colors, selectedColor);
+  if (colored) {
+    try {
+      if (colored.color !== cartItem.overrides?.color) await removeItemLayers(user.id, cartItem.id);
+      const { data: updated, error } = await supabase
+        .from('cart_items')
+        .update({ overrides: colored })
+        .eq('id', cartItem.id)
+        .eq('user_id', user.id)
+        .select(CART_COLUMNS)
+        .single();
+      if (error) throw error;
+      cartItem = updated;
+    } catch (e) {
+      console.error('[import] 색상 저장 실패', e);
+    }
   }
 
   return NextResponse.json({ product: saved, cartItem }, { status: inCart ? 200 : 201 });

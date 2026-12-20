@@ -85,6 +85,14 @@ export function guessCategory(categoryText: string | undefined, name: string): P
   return 'other';
 }
 
+const MAX_COLORS = 30;
+const MAX_COLOR_NAME = 40;
+
+/** 색상 이름. 화면과 AI 지시문에 들어가는 글자라서 짧게 하고 줄바꿈과 괄호 기호를 뺀다 */
+export function cleanColor(v: unknown): string {
+  return typeof v === 'string' ? v.replace(/[\r\n{}<>"]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX_COLOR_NAME).trim() : '';
+}
+
 export function checkPagePayload(page: unknown): PagePayload {
   if (typeof page !== 'object' || page === null) invalid('상품 정보가 비어 있어요.');
   const p = page as Record<string, unknown>;
@@ -102,6 +110,8 @@ export function checkPagePayload(page: unknown): PagePayload {
     ? p.options.filter((o): o is string => typeof o === 'string' && o.trim() !== '').map((o) => o.trim())
     : [];
 
+  const colors = Array.isArray(p.colors) ? [...new Set(p.colors.map(cleanColor).filter(Boolean))].slice(0, MAX_COLORS) : [];
+
   return {
     name,
     brand,
@@ -109,6 +119,8 @@ export function checkPagePayload(page: unknown): PagePayload {
     images,
     categoryText: typeof p.categoryText === 'string' ? p.categoryText : undefined,
     options,
+    // 색상이 하나뿐이면 고를 것이 없다
+    ...(colors.length > 1 ? { colors } : {}),
     sizeTable: checkSizeTable(p.sizeTable),
   };
 }
@@ -137,6 +149,9 @@ export type ImportSource = 'page' | 'server_fetch' | 'link';
 export interface ImportResult {
   product: ImportedProduct;
   selectedSize: string;
+  /** 쇼핑몰의 색상 목록과 그중 고른 색상 (색상이 여러 개인 상품만) */
+  colors?: string[];
+  selectedColor?: string;
   source: ImportSource;
   /** 서버가 29CM 페이지를 못 읽어 "정보 대기 중"으로 담았을 때 그 이유 */
   fetchError?: string;
@@ -179,14 +194,28 @@ export async function buildImport(body: unknown, fetchFn?: FetchLike): Promise<I
     typeof req.readError === 'string' && req.readError.trim() ? req.readError.trim().slice(0, 200) : undefined;
 
   if (req.page !== undefined) {
-    return { product: readyProduct(ref, checkPagePayload(req.page)), selectedSize, source: 'page' };
+    const page = checkPagePayload(req.page);
+    const selectedColor = cleanColor(req.selectedColor);
+    return {
+      product: readyProduct(ref, page),
+      selectedSize,
+      ...(page.colors ? { colors: page.colors } : {}),
+      ...(selectedColor ? { selectedColor } : {}),
+      source: 'page',
+    };
   }
 
   let fetchError: string | undefined;
   if (ref.shop === '29cm') {
     try {
       const page = checkPagePayload(await fetch29cm(ref, fetchFn));
-      return { product: readyProduct(ref, page), selectedSize, source: 'server_fetch', readError };
+      return {
+        product: readyProduct(ref, page),
+        selectedSize,
+        ...(page.colors ? { colors: page.colors } : {}),
+        source: 'server_fetch',
+        readError,
+      };
     } catch (e) {
       // 상품이 없는 경우 등 사용자에게 알려야 하는 오류는 그대로 돌려준다
       if (e instanceof ImportError) throw e;

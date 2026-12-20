@@ -91,3 +91,12 @@ test('오류 문구는 화면에 그대로 보여 줄 수 있는 한국어다', 
     assert.equal(e.message, '총장은(는) 0보다 크고 300cm 이하인 숫자로 입력해 주세요.');
   }
 });
+
+test('색상을 저장하고, 비우면 지운다', () => {
+  const p = { images: [], options: [] };
+  assert.deepEqual(parseOverrideRequest({ overrides: { color: ' 네이비 ' } }, p).overrides, { color: '네이비' });
+  assert.deepEqual(parseOverrideRequest({ overrides: { color: '' } }, p).overrides, {});
+  assert.throws(() => parseOverrideRequest({ overrides: { color: 3 } }, p), OverrideError);
+  // 색상 목록은 쇼핑몰에서 읽은 값만 쓴다
+  assert.throws(() => parseOverrideRequest({ overrides: { colors: ['블랙'] } }, p), OverrideError);
+});

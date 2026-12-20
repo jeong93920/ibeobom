@@ -19,3 +19,10 @@ test('상품 이름의 줄바꿈과 중괄호는 지운다', () => {
   assert.ok(p.includes('셔츠  hem'));
   assert.ok(!p.includes('{'));
 });
+
+test('색상을 골랐을 때만 그 색으로 그리라고 적는다', () => {
+  const plain = renderPrompt('top', '니트', 170, { hem: 80 });
+  assert.equal(renderPrompt('top', '니트', 170, { hem: 80 }, ''), plain);
+  const navy = renderPrompt('bottom', '바지', 170, { hem: 5, waist: 95 }, '네이비"\n');
+  assert.ok(navy.includes('color option "네이비"'));
+});

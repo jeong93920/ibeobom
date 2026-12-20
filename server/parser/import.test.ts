@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildImport, guessCategory, resolveProductRef } from './import.ts';
+import { buildImport, checkPagePayload, cleanColor, guessCategory, resolveProductRef } from './import.ts';
 import { ImportError } from './types.ts';
 
 const isCode = (code: string) => (e: unknown) => e instanceof ImportError && e.code === code;
@@ -129,7 +129,7 @@ const cm29Html = `<!DOCTYPE html><html><head>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","@id":"urn:29cm:product:4383477","name":"오니츠카 타이거 여성 그래픽 반팔 티셔츠","brand":{"@type":"Brand","name":"오니츠카 타이거"},"category":"여성의류 > 상의 > 반소매 티셔츠","image":[{"@type":"ImageObject","contentUrl":"https://img.29cm.co.kr/item/202611/a.jpg"}],"offers":{"@type":"Offer","price":150000,"priceCurrency":"KRW"},"url":"https://www.29cm.co.kr/products/4383477"}</script>
 </head><body><script>self.__next_f.push([1,"5b:{\\"optionItemName\\":\\"사이즈\\",\\"optionItemValue\\":\\"00S\\"}\\n5c:{\\"optionItemName\\":\\"사이즈\\",\\"optionItemValue\\":\\"00M\\"}"])</script></body></html>`;
 
-test('29CM 링크만 오면 서버가 29CM 페이지를 한 번 받아 "ready"', async () => {
+test('29CM 링크만 오면 서버가 29CM 페이지를 받아 "ready"', async () => {
   const calls: { url: string; redirect?: RequestRedirect }[] = [];
   const fetchFn = async (u: URL, init: RequestInit) => {
     calls.push({ url: u.href, redirect: init.redirect });
@@ -139,7 +139,11 @@ test('29CM 링크만 오면 서버가 29CM 페이지를 한 번 받아 "ready"',
     { url: 'https://www.29cm.co.kr/products/4383477?utm_source=share', selectedSize: '00M' },
     fetchFn,
   );
-  assert.deepEqual(calls, [{ url: 'https://www.29cm.co.kr/products/4383477', redirect: 'manual' }]);
+  // 페이지에 색상이 없으면 옵션 목록을 한 번 더 받는다. 그 응답을 못 읽어도 담기는 된다
+  assert.deepEqual(calls, [
+    { url: 'https://www.29cm.co.kr/products/4383477', redirect: 'manual' },
+    { url: 'https://bff-api.29cm.co.kr/api/v6/product-detail/4383477/options', redirect: 'manual' },
+  ]);
   assert.equal(product.info_status, 'ready');
   assert.equal(product.name, '오니츠카 타이거 여성 그래픽 반팔 티셔츠');
   assert.equal(product.brand, '오니츠카 타이거');
@@ -171,4 +175,25 @@ test('29CM에 없는 상품(404)이면 알려준다', async () => {
     buildImport({ url: 'https://www.29cm.co.kr/products/3260913' }, async () => new Response('', { status: 404 })),
     isCode('NOT_PRODUCT_PAGE'),
   );
+});
+
+test('색상 목록: 두 개 이상일 때만 쓰고, 이상한 글자는 지운다', () => {
+  const page = { name: '니트', brand: '', price: 1000, images: ['https://image.msscdn.net/a.jpg'], options: ['M'], sizeTable: null };
+  assert.deepEqual(checkPagePayload({ ...page, colors: ['블랙', ' 네이비 ', '블랙', 3] }).colors, ['블랙', '네이비']);
+  assert.equal(checkPagePayload({ ...page, colors: ['블랙'] }).colors, undefined);
+  assert.equal(checkPagePayload(page).colors, undefined);
+  assert.equal(cleanColor('블랙"\n{hem}'), '블랙 hem');
+  assert.equal(cleanColor('가'.repeat(100)).length, 40);
+});
+
+test('29CM 링크: 페이지에 옵션이 없으면 옵션 목록에서 사이즈와 색상을 채운다', async () => {
+  const sizes = [{ title: 'M' }, { title: 'L' }];
+  const choices = { data: { layout: ['컬러', '사이즈'], list: [{ title: '블랙', list: sizes }, { title: '네이비', list: sizes }] } };
+  const fetchFn = async (u: URL) =>
+    u.hostname === 'bff-api.29cm.co.kr' ? Response.json(choices) : new Response(cm29Html.replace(/self\.__next_f[^<]*/, ''), { status: 200 });
+  const { product, colors, selectedColor } = await buildImport({ url: 'https://www.29cm.co.kr/products/4383477' }, fetchFn);
+  assert.equal(product.info_status, 'ready');
+  assert.deepEqual(product.options, ['M', 'L']);
+  assert.deepEqual(colors, ['블랙', '네이비']);
+  assert.equal(selectedColor, undefined);
 });

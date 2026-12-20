@@ -246,7 +246,7 @@ export function sizeDiffText(
  * 들어 있으면 값이 틀어지므로 그때는 null(저장하지 않음)을 돌려준다.
  */
 export function photoOverrides(item: RoomItem, cartSize: string, imageUrl: string): CartItemOverrides | null {
-  const { name, category, measurements, measurementsSize } = item.overrides;
+  const { name, category, color, measurements, measurementsSize } = item.overrides;
   if (measurements?.length && !sameSize(measurementsSize ?? '', cartSize)) return null;
-  return { name, category, measurements, imageUrl };
+  return { name, category, ...(color ? { color } : {}), measurements, imageUrl };
 }

@@ -5,6 +5,7 @@
 // overrides는 통째로 바꾼다 (페이지가 지금 입력된 값 전부를 보냄). 빈 문자열은 "안 채움"으로 본다.
 
 import type { CartItemOverrides, OverrideMeasurement, Product } from '../../shared/types.ts';
+import { cleanColor } from '../parser/import.ts';
 import { sameSize } from '../../shared/effective-item.ts';
 
 export class OverrideError extends Error {
@@ -73,7 +74,7 @@ export function parseOverrideRequest(
 ): OverrideRequest {
   if (!isObject(body) || !isObject(body.overrides)) throw new OverrideError('요청 형식이 올바르지 않아요.');
   const raw = body.overrides;
-  const known = new Set(['name', 'category', 'imageUrl', 'measurements']);
+  const known = new Set(['name', 'category', 'imageUrl', 'color', 'measurements']);
   const unknown = Object.keys(raw).filter((k) => !known.has(k));
   if (unknown.length) throw new OverrideError('요청 형식이 올바르지 않아요.');
 
@@ -95,6 +96,9 @@ export function parseOverrideRequest(
     if (!product.images.includes(imageUrl)) throw new OverrideError('상품 이미지 중에서 골라 주세요.');
     overrides.imageUrl = imageUrl;
   }
+
+  const color = cleanColor(optionalText(raw.color, '색상', 40));
+  if (color) overrides.color = color;
 
   const measurements = parseMeasurements(raw.measurements);
   if (measurements) overrides.measurements = measurements;

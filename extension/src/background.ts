@@ -3,7 +3,7 @@
 // 보낼 곳은 우리 서버의 담기 API 하나로 고정한다 (화면이 다른 주소를 시킬 수 없게).
 import { parseProductUrl } from '../../server/parser/url.ts';
 import { SERVER_URL } from './config.ts';
-import { cartProductUrl, optionCandidates, outcomeOf, pickSize, uniqueRows, type BulkOutcome, type CartRow } from './shops/cart.ts';
+import { cartProductUrl, optionCandidates, outcomeOf, pickColor, pickSize, uniqueRows, type BulkOutcome, type CartRow } from './shops/cart.ts';
 import { isCm29CartPage } from './shops/cm29-cart.ts';
 import { isMusinsaCartPage } from './shops/musinsa-cart.ts';
 import {
@@ -138,7 +138,12 @@ async function importCartRow(row: CartRow): Promise<{ outcome: BulkOutcome; name
     const read = await readInTab(tabId);
     // 화면을 못 읽으면 링크만 보내 "정보 대기 중"으로 담고, 못 읽은 이유는 실패 기록(#27)에 남긴다
     const body: ImportMessage['body'] = read.ok
-      ? { url, page: read.page, selectedSize: pickSize(optionCandidates(row.optionText), read.page.options) }
+      ? {
+          url,
+          page: read.page,
+          selectedSize: pickSize(optionCandidates(row.optionText), read.page.options),
+          selectedColor: pickColor(row.optionText, read.page.colors ?? []),
+        }
       : { url, readError: read.readError };
     const result = await sendImport(body);
     if (result.status === 200 || result.status === 201) {

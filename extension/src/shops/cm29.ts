@@ -1,7 +1,7 @@
 // 29CM 상품 화면 읽기. 29CM 화면이 바뀌면 이 파일과 server/parser/cm29.ts를 고친다.
 // 옵션 읽기(cm29Options)는 서버와 같이 쓴다.
 import type { PagePayload } from '../../../server/parser/types.ts';
-import { cm29Options, cm29OptionsFromApi, cm29OptionsUrl } from '../../../server/parser/cm29.ts';
+import { cm29ColorsFromApi, cm29Options, cm29OptionsFromApi, cm29OptionsUrl } from '../../../server/parser/cm29.ts';
 import { basicsFromLd, buildSizeTable, findProductLd, isSameProduct, sizesOrTable } from '../../../server/parser/page-read.ts';
 
 function readSizeTable(doc: Document) {
@@ -20,10 +20,15 @@ function readSizeTable(doc: Document) {
 const OPTIONS_TIMEOUT_MS = 5000;
 
 // 실측표를 기다리며 화면을 여러 번 다시 읽어도 옵션 목록은 상품마다 한 번만 받는다
-const optionsByProduct = new Map<string, Promise<string[]>>();
+interface Cm29Choices {
+  sizes: string[];
+  colors: string[];
+}
+const NONE: Cm29Choices = { sizes: [], colors: [] };
+const optionsByProduct = new Map<string, Promise<Cm29Choices>>();
 
-/** 29CM이 화면이 뜬 뒤 따로 불러오는 옵션 목록에서 사이즈. 못 읽으면 빈 목록 (사이즈 없이 담고 "정보 채우기"로) */
-export function read29cmOptions(productId: string): Promise<string[]> {
+/** 29CM이 화면이 뜬 뒤 따로 불러오는 옵션 목록에서 사이즈와 색상. 못 읽으면 빈 목록 (사이즈 없이 담고 "정보 채우기"로) */
+export function read29cmOptions(productId: string): Promise<Cm29Choices> {
   let options = optionsByProduct.get(productId);
   if (!options) {
     options = fetch29cmOptions(productId);
@@ -32,15 +37,17 @@ export function read29cmOptions(productId: string): Promise<string[]> {
   return options;
 }
 
-async function fetch29cmOptions(productId: string): Promise<string[]> {
+async function fetch29cmOptions(productId: string): Promise<Cm29Choices> {
   try {
     const res = await fetch(cm29OptionsUrl(productId), {
       credentials: 'omit',
       signal: AbortSignal.timeout(OPTIONS_TIMEOUT_MS),
     });
-    return res.ok ? cm29OptionsFromApi(await res.json()) : [];
+    if (!res.ok) return NONE;
+    const json: unknown = await res.json();
+    return { sizes: cm29OptionsFromApi(json), colors: cm29ColorsFromApi(json) };
   } catch {
-    return [];
+    return NONE;
   }
 }
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { effectiveItem, photoChanged, sameSize } from './effective-item.ts';
+import { effectiveItem, needsRedraw, sameSize } from './effective-item.ts';
 
 const table = {
   unit: 'cm' as const,
@@ -135,9 +135,16 @@ test('overrides가 비어 있는 옛 데이터도 처리한다', () => {
 
 test('다른 색상 사진을 고르거나 처음 사진으로 되돌리면 사진이 바뀐 것으로 본다', () => {
   const item = (imageUrl?: string) => ({ selected_size: 'M', overrides: imageUrl ? { imageUrl } : {} });
-  assert.equal(photoChanged(item(), { imageUrl: 'https://img/b.jpg' }, ready), true);
-  assert.equal(photoChanged(item('https://img/b.jpg'), {}, ready), true);
+  assert.equal(needsRedraw(item(), { imageUrl: 'https://img/b.jpg' }, ready), true);
+  assert.equal(needsRedraw(item('https://img/b.jpg'), {}, ready), true);
   // 실측만 고쳤거나, 고르지 않은 것과 첫 사진을 고른 것은 같은 사진이다
-  assert.equal(photoChanged(item('https://img/b.jpg'), { imageUrl: 'https://img/b.jpg', name: '티' }, ready), false);
-  assert.equal(photoChanged(item(), { imageUrl: 'https://img/a.jpg' }, ready), false);
+  assert.equal(needsRedraw(item('https://img/b.jpg'), { imageUrl: 'https://img/b.jpg', name: '티' }, ready), false);
+  assert.equal(needsRedraw(item(), { imageUrl: 'https://img/a.jpg' }, ready), false);
+});
+
+test('색상을 바꾸면 다시 입힌다', () => {
+  const item = { selected_size: 'M', overrides: { color: '블랙' } };
+  assert.equal(needsRedraw(item, { color: '네이비' }, ready), true);
+  assert.equal(needsRedraw(item, {}, ready), true);
+  assert.equal(needsRedraw(item, { color: '블랙', colors: ['블랙', '네이비'] }, ready), false);
 });

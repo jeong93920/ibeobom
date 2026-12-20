@@ -57,9 +57,15 @@ export function heightText(kind: 'top' | 'bottom', cm: number, h: Heights): { wa
   return { waist, hem };
 }
 
-export function renderPrompt(kind: 'top' | 'bottom', desc: string, cm: number, h: Heights): string {
+/** 색상을 고른 옷에만 붙는다. 사진이 다른 색이거나 여러 색이 같이 나와도 고른 색으로 그리게 한다 */
+const colorLine = (color: string) =>
+  `\n- The customer chose the color option "${color}" (a Korean or English color name). Draw the garment in that color, even if image 2 shows another color or several colors at once. Change only the color: keep the same fabric, pattern, buttons, seams and details. This rule wins over the color of image 2.`;
+
+export function renderPrompt(kind: 'top' | 'bottom', desc: string, cm: number, h: Heights, color = ''): string {
   const t = heightText(kind, cm, h);
   // 상품 이름은 사용자가 고칠 수 있는 값이라 길이와 글자를 줄여서 넣는다
   const safe = desc.replace(/[\r\n{}]/g, ' ').slice(0, 80).trim() || 'the garment';
-  return (kind === 'top' ? TOP : BOTTOM).replace('{desc}', safe).replace('{waist}', t.waist).replace('{hem}', t.hem);
+  const safeColor = color.replace(/[\r\n{}"]/g, ' ').slice(0, 40).trim();
+  const base = (kind === 'top' ? TOP : BOTTOM).replace('{desc}', safe).replace('{waist}', t.waist).replace('{hem}', t.hem);
+  return safeColor ? base + colorLine(safeColor) : base;
 }

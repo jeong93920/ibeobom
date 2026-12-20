@@ -1,7 +1,7 @@
 // 2026-12-14에 무신사·29CM 장바구니 화면에서 본 옵션 글자로 만든 테스트
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_CART_IMPORT, cartProductUrl, optionCandidates, outcomeOf, pickSize, summarize, totalFromSelectAll, uniqueRows, type CartRow } from './cart.ts';
+import { MAX_CART_IMPORT, cartProductUrl, optionCandidates, outcomeOf, pickColor, pickSize, summarize, totalFromSelectAll, uniqueRows, type CartRow } from './cart.ts';
 
 test('옵션 글자: 29CM은 [사이즈] 값만', () => {
   assert.deepEqual(optionCandidates('[컬러]DFGY [사이즈]M'), ['M']);
@@ -74,4 +74,13 @@ test('끝난 뒤 요약 글자', () => {
   assert.equal(summarize(['login', 'login']), '입어봄에 로그인한 뒤 다시 눌러주세요.');
   assert.equal(summarize(['existing']), '1벌은 이미 있었어요.');
   assert.equal(summarize([]), '담은 옷이 없어요.');
+});
+
+test('장바구니 옵션 글자에서 고른 색상을 찾는다', () => {
+  const colors = ['블랙', '네이비'];
+  assert.equal(pickColor('[컬러]네이비 [사이즈]M', colors), '네이비');
+  assert.equal(pickColor('[COLOR:SIZE]블랙:M', colors), '블랙');
+  assert.equal(pickColor('네이비 / M', colors), '네이비');
+  assert.equal(pickColor('M', colors), '');
+  assert.equal(pickColor('[컬러]카키 [사이즈]M', colors), '');
 });
