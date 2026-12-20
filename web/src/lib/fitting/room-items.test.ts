@@ -4,7 +4,6 @@ import {
   fittingStart,
   fromCart,
   fromCloset,
-  fromPurchased,
   initialWorn,
   measureText,
   photoOverrides,
@@ -143,24 +142,31 @@ test('AI 피팅: 고른 옷이 없거나 입힐 수 없으면 종류마다 첫 �
   assert.deepEqual(fittingStart([], [], 6), { worn: [], auto: [], missing: 0 });
 });
 
-test('AI 피팅: 산 옷은 장바구니 옷과 섞어 입히고, 사진으로 올린 옷은 뺀다', () => {
-  const owned = (id: string, over: Partial<ClosetEntry> = {}): ClosetEntry => ({
-    id,
-    source: 'purchased',
-    category: 'bottom',
-    name: '청바지',
-    brand: null,
-    image_url: 'https://img/j.jpg',
-    selected_size: '30',
-    size_table: { unit: 'cm', rows: [{ size: '30', measurements: [{ name: '총장', value: 101 }] }] },
-    measurements: null,
-    ...over,
-  });
-  const closet = fromPurchased([owned('own1'), owned('own2'), owned('photo', { source: 'uploaded' }), owned('shoes', { category: 'shoes' })]);
-  assert.deepEqual(closet.map((i) => [i.id, i.source, i.savedSize]), [['own1', 'closet', '30'], ['own2', 'closet', '30']]);
+test('AI 피팅: 산 옷은 장바구니 옷과 섞어 입히고, 직접 올린 옷은 먼저 AI에 맡기지 않는다', () => {
+  const owned = (id: string, over: Partial<ClosetEntry> = {}) =>
+    fromCloset({
+      id,
+      source: 'purchased',
+      category: 'bottom',
+      name: '청바지',
+      brand: null,
+      image_url: 'https://img/j.jpg',
+      selected_size: '30',
+      size_table: { unit: 'cm', rows: [{ size: '30', measurements: [{ name: '총장', value: 101 }] }] },
+      measurements: null,
+      ...over,
+    });
+  const photo = owned('photo', { source: 'uploaded', selected_size: null, size_table: null });
+  const items = [fromCart(cart('top1')), fromCart(cart('top2')), photo, owned('own1'), owned('own2')];
 
-  const r = fittingStart([fromCart(cart('top1')), fromCart(cart('top2')), ...closet], [], 6);
+  const r = fittingStart(items, [], 6);
   assert.deepEqual(r.worn, ['top1', 'own1']);
   // 입어 두지 않은 산 옷(own2)은 누를 때만 AI에 맡긴다
   assert.deepEqual(r.auto, ['top1', 'own1', 'top2']);
+
+  // 코디 보드에서 골라 와도 올린 사진은 누르기 전에 보내지 않는다
+  const asked = fittingStart(items, ['photo'], 6);
+  assert.deepEqual(asked.worn, ['photo']);
+  assert.deepEqual(asked.auto, ['top1', 'top2']);
+  assert.equal(asked.missing, 0);
 });
