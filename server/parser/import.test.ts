@@ -113,6 +113,9 @@ test('카테고리 추정', () => {
   assert.equal(guessCategory(undefined, '경량 패딩 바지'), 'bottom');
   assert.equal(guessCategory(undefined, '플리스 집업'), 'outer');
   assert.equal(guessCategory(undefined, '데님 재킷'), 'outer');
+  assert.equal(guessCategory('상의 > 셔츠/블라우스', '오버핏 데님 셔츠'), 'top');
+  assert.equal(guessCategory('바지 > 데님 팬츠', '와이드 데님 팬츠'), 'bottom');
+  assert.equal(guessCategory(undefined, '와이드 데님 인디고'), 'bottom');
   assert.equal(guessCategory(undefined, '스니커즈'), 'other');
   // 이름에 옷 이름이 섞여도 소품은 쇼핑몰 카테고리를 따른다
   assert.equal(guessCategory('모자 > 비니', '케이블 니트 비니'), 'other');

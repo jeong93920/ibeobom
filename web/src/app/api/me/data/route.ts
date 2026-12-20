@@ -35,7 +35,8 @@ export async function DELETE() {
           .from('cart_items')
           .delete()
           .eq('user_id', user.id)
-          .eq('status', 'closet');
+          // 옷장에서 먼저 지운 옷은 'deleted'로 남아 있으므로 같이 지운다
+          .in('status', ['closet', 'deleted']);
         if (error) throw error;
       },
       async removeFittingImages() {

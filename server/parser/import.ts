@@ -76,7 +76,9 @@ export function guessCategory(categoryText: string | undefined, name: string): P
   if (/가방|모자|신발|양말|소품|액세서리|주얼리/.test(categoryText ?? '')) return 'other';
   const text = `${categoryText ?? ''} ${name}`;
   if (/아우터|코트|자켓|재킷|점퍼|블루종|가디건|카디건/.test(text)) return 'outer';
-  if (/바지|팬츠|하의|슬랙스|데님|스커트|쇼츠|레깅스/.test(text)) return 'bottom';
+  if (/바지|팬츠|하의|슬랙스|스커트|쇼츠|레깅스/.test(text)) return 'bottom';
+  // 데님은 소재 이름이라 셔츠에도 붙는다 ("데님 셔츠"). 상의라는 말이 없을 때만 바지로 본다.
+  if (/데님/.test(text) && !/상의|셔츠|블라우스|맨투맨|스웨트|후드|니트|민소매/.test(text)) return 'bottom';
   // 소재 이름이라 바지에도 붙는다 ("플리스 팬츠"). 바지가 아닐 때만 아우터로 본다.
   if (/패딩|플리스|후리스/.test(text)) return 'outer';
   if (/상의|티셔츠|셔츠|니트|스웨터|후드|맨투맨|스웨트|블라우스|탑|민소매|풀오버/.test(text)) return 'top';

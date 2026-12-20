@@ -42,7 +42,8 @@ export async function POST(request: NextRequest) {
       const raw = await renderImage(fill, image, prompt);
       return json({ raw });
     } catch (e) {
-      if (e instanceof RenderError && e.status === 429) await returnRenderSlot(slot).catch(() => {});
+      // 구글이 그림을 만들기 전에 실패한 것(바쁨, 상품 사진 없음, 로그인 실패)은 하루 상한에 세지 않는다
+      if (e instanceof RenderError && [400, 429, 503].includes(e.status)) await returnRenderSlot(slot).catch(() => {});
       throw e;
     }
   } catch (e) {

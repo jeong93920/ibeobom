@@ -175,6 +175,16 @@ test('상품 종류만 변경하면 기존 종류의 실측표를 사용하지 �
   assert.equal(result.sizeTable, null);
 });
 
+test('종류를 모르던 상품에 종류만 채우면 쇼핑몰 실측표를 쓴다', () => {
+  const result = buildComparisonTable(
+    { ...product, category: 'other' },
+    { selected_size: 'M', overrides: { category: 'top' } },
+  );
+
+  assert.equal(result.category, 'top');
+  assert.deepEqual(result.sizeTable, product.size_table);
+});
+
 test('상품 종류 변경 시 이전 사이즈의 수정값을 사용하지 않는다', () => {
   const result = buildComparisonTable(product, {
     selected_size: 'L',
