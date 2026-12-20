@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  fittingStart,
   fromCart,
   fromCloset,
   initialWorn,
@@ -113,4 +114,29 @@ test('사진을 저장해도 채워 둔 값은 남고, 다른 사이즈 실측�
     name: '내 니트', category: undefined, measurements: overrides.measurements, imageUrl: 'https://img/b.jpg',
   });
   assert.equal(photoOverrides(item, 'L', 'https://img/b.jpg'), null);
+});
+
+test('AI 피팅: 고르고 온 옷을 입히고 그 옷부터 AI에 맡긴다', () => {
+  const items = [
+    fromCart(cart('top1')),
+    fromCart(cart('top2')),
+    fromCart(cart('outer1', { category: 'outer' })),
+    fromCart(cart('bottom1', { category: 'bottom' })),
+    fromCart(cart('unknown', { category: '' })),
+  ];
+  const r = fittingStart(items, ['bottom1', 'top2', 'top1', 'top2', 'unknown', 'closet9'], 3);
+  // 같은 종류를 두 벌 고르면 먼저 고른 옷을 입히고, 고르지 않은 아우터는 입히지 않는다
+  assert.deepEqual(r.worn, ['bottom1', 'top2']);
+  assert.deepEqual(r.auto, ['bottom1', 'top2', 'top1']);
+  assert.equal(r.missing, 1);
+});
+
+test('AI 피팅: 고른 옷이 없거나 입힐 수 없으면 종류마다 첫 옷을 입힌다', () => {
+  const items = [fromCart(cart('top1')), fromCart(cart('top2')), fromCart(cart('bottom1', { category: 'bottom' }))];
+  for (const ids of [[], [''], ['closet9']]) {
+    const r = fittingStart(items, ids, 6);
+    assert.deepEqual(r.worn, ['top1', 'bottom1']);
+    assert.deepEqual(r.auto, ['top1', 'bottom1', 'top2']);
+  }
+  assert.deepEqual(fittingStart([], [], 6), { worn: [], auto: [], missing: 0 });
 });
