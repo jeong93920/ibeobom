@@ -4,7 +4,7 @@
 
 읽고 동의하면 체크해 주세요.
 
-- [ ] hyeeun
+- [x] hyeeun
 - [ ] JInsoo
 - [ ] sehun
 - [ ] jwa
