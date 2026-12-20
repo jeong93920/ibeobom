@@ -434,10 +434,7 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
           href={placedIds.length ? `/ai-fitting?items=${encodeURIComponent(placedIds.join(','))}` : '/ai-fitting'}
           className="mt-4 flex items-center justify-between gap-3 bg-[#0F1217] px-5 py-4 text-white hover:bg-[#262C35]"
         >
-          <span>
-            <span className="block text-sm font-semibold">AI 피팅에서 입어 보기</span>
-            <span className="block text-xs text-[#A6ADB7]">장바구니 옷을 내 마네킹에 AI가 입혀 줘요</span>
-          </span>
+          <span className="text-sm font-semibold">AI 피팅에서 입어 보기</span>
           <Icon name="arrowRight" size={18} />
         </Link>
       </section>
@@ -487,10 +484,10 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
           <StateView
             type="empty"
             title="아직 담은 옷이 없어요"
-            description="무신사나 29CM에서 옷을 담으면 여기서 코디해 볼 수 있어요."
+            description="무신사나 29CM 옷을 먼저 담아 주세요."
           />
         ) : room.closet === 'ready' ? (
-          <StateView type="empty" title="옷장이 비어 있어요" description="가진 옷을 올리면 새 옷과 같이 코디해 볼 수 있어요." />
+          <StateView type="empty" title="옷장이 비어 있어요" />
         ) : room.closet === 'notYet' ? (
           <StateView type="empty" title="옷장은 준비 중이에요" />
         ) : (

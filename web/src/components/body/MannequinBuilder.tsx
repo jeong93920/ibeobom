@@ -121,13 +121,13 @@ export function MannequinBuilder({
               )}
             </>
           ) : (
-            <p>왼쪽에서 성별, 키·몸무게, 체형을 정해 주세요.</p>
+            <p>성별, 키·몸무게, 체형을 정해 주세요.</p>
           )}
           {!message && (
             <p className={confirmed && !changed ? 'text-[#0F1217]' : 'font-semibold text-[#0F1217]'}>
               {confirmed && !changed
-                ? '확정한 마네킹이에요. AI 피팅에서 이 몸에 장바구니 옷을 입혀 봐요.'
-                : '확정해야 AI 피팅에서 이 마네킹에 옷을 입혀 볼 수 있어요.'}
+                ? '확정한 마네킹이에요.'
+                : '확정해야 AI 피팅에서 쓸 수 있어요.'}
             </p>
           )}
           {message && (

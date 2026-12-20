@@ -270,7 +270,7 @@ export default function CartPage() {
       <PageHeader
         label="Musinsa · 29CM"
         word="Cart"
-        title="통합 장바구니"
+        title="장바구니"
         count={items.length}
         actions={
           <>
@@ -302,14 +302,14 @@ export default function CartPage() {
       </div>
 
       {status === 'loading' && (
-        <StateView type="loading" title="장바구니를 불러오는 중입니다" description="담아둔 상품 정보를 확인하고 있습니다." />
+        <StateView type="loading" title="장바구니를 불러오는 중입니다" />
       )}
 
       {status === 'unauthorized' && (
         <StateView
           type="empty"
           title="로그인이 필요합니다"
-          description="로그인하면 무신사·29CM에서 담은 옷을 한곳에서 확인할 수 있습니다."
+          description="로그인하면 담은 옷을 볼 수 있습니다."
           extra={
             <Link
               href="/?next=%2Fcart"
@@ -335,7 +335,7 @@ export default function CartPage() {
         <StateView
           type="empty"
           title="아직 담은 옷이 없습니다"
-          description="무신사나 29CM 상품 페이지에서 확장 프로그램 담기 버튼을 누르거나, 상품 링크를 붙여 넣어 옷을 추가해 보세요."
+          description="무신사나 29CM 상품 링크로 담을 수 있습니다."
           extra={
             <Link
               href="/add"

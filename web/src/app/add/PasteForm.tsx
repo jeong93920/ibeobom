@@ -97,7 +97,7 @@ export default function PasteForm({ initialText }: { initialText: string }) {
           </Link>
         </div>
         <p className="text-sm text-slate-500">
-          무신사·29CM 앱에서 상품을 열고 <b>공유하기 → 링크 복사</b>를 한 뒤 붙여넣어 주세요.
+          무신사·29CM에서 복사한 상품 링크를 붙여넣어 주세요.
         </p>
         <details className="text-sm text-slate-500">
           <summary className="cursor-pointer">안드로이드에서 공유하기로 바로 담기</summary>
@@ -134,7 +134,7 @@ export default function PasteForm({ initialText }: { initialText: string }) {
         {text.trim() !== '' && (
           <p className={`text-sm ${check.ok ? 'text-slate-600' : 'text-red-600'}`}>
             {check.ok
-              ? `${SHOP_LABELS[check.shop]} ${check.productId ? `상품 ${check.productId}` : '공유 링크'}를 담아요.`
+              ? `${SHOP_LABELS[check.shop]} 상품`
               : check.message}
           </p>
         )}
@@ -179,7 +179,6 @@ export default function PasteForm({ initialText }: { initialText: string }) {
               </>
             ) : (
               <>
-                <p className="text-slate-500">다른 옷도 링크를 붙여넣어 담을 수 있어요.</p>
                 <Link href="/cart" className="mt-1 rounded-lg border border-slate-300 py-2 text-center font-semibold">
                   장바구니에서 보기
                 </Link>

@@ -39,7 +39,7 @@ export function SampleTryOn() {
             ))}
           </div>
         </div>
-        <p className="mt-3 text-xs text-[#6E7783]">예시 마네킹 (남자 175cm · 70kg)이에요. 옷을 누르면 입고, 다시 누르면 벗어요.</p>
+        <p className="mt-3 text-xs text-[#6E7783]">남자 175cm · 70kg</p>
       </div>
 
       <div className="grid grid-cols-2 gap-4">

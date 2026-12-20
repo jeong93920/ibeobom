@@ -28,7 +28,7 @@ interface GarmentCardProps {
 function statusText(item: RoomItem, photo: PhotoState, placed: boolean): string {
   if (item.images.length === 0) return '쓸 사진이 없어요';
   if (photo.status === 'loading') return '사진 준비 중…';
-  return placed ? '보드에 있어요 · 누르면 내려요' : '누르면 보드에 올려요';
+  return placed ? '보드에 있음' : '눌러서 올리기';
 }
 
 export function GarmentCard({
