@@ -4,9 +4,19 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StateView } from '@/components/ui/StateView';
 import { hasMeasures, outlineMeasures, STANDARD_SIZE, wearMeasures } from '@/lib/fitting-render/measures';
-import { fittingStart, fromCart, measureText, sizesOf, toggleWorn, type CartEntry, type RoomItem } from '@/lib/fitting/room-items';
+import {
+  fittingStart,
+  fromCart,
+  fromPurchased,
+  measureText,
+  sizesOf,
+  toggleWorn,
+  type CartEntry,
+  type ClosetEntry,
+  type RoomItem,
+} from '@/lib/fitting/room-items';
 
-// 피팅룸: 마네킹 설정에서 확정한 내 마네킹에 장바구니 옷을 입힌다.
+// 피팅룸: 마네킹 설정에서 확정한 내 마네킹에 장바구니 옷과 내 옷장의 산 옷을 섞어 입힌다.
 // 아직 입혀 본 적 없는 옷(사이즈)은 자동으로 Gemini에 맡긴다. 순서는
 //   1. 숨겨 둔 마네킹 화면(public/mannequin)이 실측으로 옷 자리를 계산해 초록 마네킹 그림을 만든다
 //   2. 서버(/api/fitting/render)가 그 그림과 상품 사진으로 Gemini를 부른다 (하루 상한 있음)
@@ -58,7 +68,7 @@ async function readError(res: Response, fallback: string): Promise<string> {
 
 type RoomData =
   | { kind: 'login' | 'error' | 'unconfirmed' }
-  | { kind: 'ready'; fit: FitState; entries: CartEntry[]; cartOk: boolean };
+  | { kind: 'ready'; fit: FitState; entries: CartEntry[]; cartOk: boolean; closet: ClosetEntry[]; closetOk: boolean };
 
 async function readRoom(): Promise<RoomData> {
   try {
@@ -67,9 +77,11 @@ async function readRoom(): Promise<RoomData> {
     if (!res.ok) return { kind: 'error' };
     const data = (await res.json()) as ({ confirmed: true } & FitState) | { confirmed: false };
     if (!data.confirmed) return { kind: 'unconfirmed' };
-    const cart = await fetch('/api/cart', { cache: 'no-store' });
+    const [cart, closet] = await Promise.all(['/api/cart', '/api/closet'].map((url) => fetch(url, { cache: 'no-store' })));
     const entries = cart.ok ? (((await cart.json()) as { items?: CartEntry[] }).items ?? []) : [];
-    return { kind: 'ready', fit: data, entries, cartOk: cart.ok };
+    // 옷장을 못 불러와도 장바구니 옷은 입혀 볼 수 있게 한다
+    const owned = closet.ok ? (((await closet.json().catch(() => null)) as { items?: ClosetEntry[] } | null)?.items ?? []) : [];
+    return { kind: 'ready', fit: data, entries, cartOk: cart.ok, closet: owned, closetOk: closet.ok };
   } catch {
     return { kind: 'error' };
   }
@@ -77,7 +89,14 @@ async function readRoom(): Promise<RoomData> {
 
 /** 마네킹이나 장바구니가 바뀌었는지 비교할 값 */
 const signature = (room: RoomData) =>
-  room.kind === 'ready' ? JSON.stringify([room.fit.version, room.cartOk, room.entries]) : room.kind;
+  room.kind === 'ready' ? JSON.stringify([
+        room.fit.version,
+        room.cartOk,
+        room.entries,
+        room.closetOk,
+        // 올린 사진의 주소는 부를 때마다 바뀌어서 뺀다
+        room.closet.filter((e) => e.source === 'purchased'),
+      ]) : room.kind;
 
 const askedItems = () => new URLSearchParams(window.location.search).get('items') ?? '';
 
@@ -96,6 +115,7 @@ function Room({ onStale }: { onStale: () => void }) {
   const [sizes, setSizes] = useState<Record<string, string>>({});
   const [worn, setWorn] = useState<string[]>([]);
   const [missing, setMissing] = useState(0);
+  const [closetFailed, setClosetFailed] = useState(false);
   const [jobs, setJobs] = useState<Record<string, Job>>({});
   const [removing, setRemoving] = useState<string | null>(null);
   const [genReady, setGenReady] = useState(false);
@@ -323,16 +343,17 @@ function Room({ onStale }: { onStale: () => void }) {
       setPhase(room.kind);
       return seen;
     }
-    const { fit: data, entries, cartOk } = room;
+    const { fit: data, entries, cartOk, closet, closetOk } = room;
     fitRef.current = data;
     setFit(data);
-    const list = entries.map(fromCart);
+    const list = [...entries.map(fromCart), ...fromPurchased(closet)];
     setItems(list);
     setSizes(Object.fromEntries(list.map((i) => [i.id, i.savedSize])));
     // /ai-fitting?items=장바구니 항목 id,… 로 열면 고른 옷을 입혀 둔다. 없으면 종류마다 첫 옷
     const start = fittingStart(list, asked.split(','), AUTO_COUNT);
     setWorn(start.worn);
-    setMissing(cartOk ? start.missing : 0);
+    setMissing(cartOk && closetOk ? start.missing : 0);
+    setClosetFailed(!closetOk);
     setPhase('ready');
     // 담아 둔 사이즈로 아직 안 입혀 본 옷은 자동으로 입힌다
     // 장바구니에 옷이 많으면 하루 상한을 금방 쓰니, 6벌만 (입혀 둔 옷, 고르고 온 옷부터) 자동으로 입히고 나머지는 누를 때 입힌다
@@ -487,7 +508,13 @@ function Room({ onStale }: { onStale: () => void }) {
 
         {missing > 0 && (
           <p role="status" className="mb-2 text-xs text-[#666666]">
-            고른 옷 중 {missing}벌은 장바구니에 없어서 입히지 못했어요. 내 옷장 옷은 아직 AI 피팅에서 입혀 볼 수 없어요.
+            고른 옷 중 {missing}벌은 입히지 못했어요. 내 옷장에 사진으로 올린 옷은 코디 보드에서 볼 수 있어요.
+          </p>
+        )}
+
+        {closetFailed && (
+          <p role="status" className="mb-2 text-xs text-[#666666]">
+            내 옷장을 불러오지 못해서 장바구니 옷만 보여요.
           </p>
         )}
 
@@ -531,7 +558,8 @@ function Room({ onStale }: { onStale: () => void }) {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-xs text-[#5E6773]">
-                        {KIND_LABEL[i.category!]} · {i.brand} · 담은 사이즈 {i.savedSize}
+                        {i.source === 'closet' && <span className="font-semibold text-[#0F1217]">내 옷장 · </span>}
+                        {KIND_LABEL[i.category!]} · {i.brand} · {i.source === 'closet' ? '산' : '담은'} 사이즈 {i.savedSize}
                       </span>
                       <span className="block truncate text-sm font-semibold text-[#0F1217]">{i.name}</span>
                       <span className={`block text-xs ${on ? 'font-semibold text-[#0F1217]' : 'text-[#5E6773]'}`}>
@@ -539,15 +567,17 @@ function Room({ onStale }: { onStale: () => void }) {
                       </span>
                     </span>
                   </button>
-                  <button
-                    type="button"
-                    disabled={removing === i.id}
-                    onClick={() => void remove(i)}
-                    aria-label={`${i.name} 장바구니에서 삭제`}
-                    className="shrink-0 px-1 py-0.5 text-xs text-[#5E6773] underline hover:text-[#0F1217] disabled:opacity-50"
-                  >
-                    삭제
-                  </button>
+                  {i.source === 'cart' && (
+                    <button
+                      type="button"
+                      disabled={removing === i.id}
+                      onClick={() => void remove(i)}
+                      aria-label={`${i.name} 장바구니에서 삭제`}
+                      className="shrink-0 px-1 py-0.5 text-xs text-[#5E6773] underline hover:text-[#0F1217] disabled:opacity-50"
+                    >
+                      삭제
+                    </button>
+                  )}
                 </div>
                 {job?.state === 'failed' && (
                   <div className="mt-2 flex items-center justify-between gap-2 text-xs text-[#DC2626]">
@@ -581,9 +611,11 @@ function Room({ onStale }: { onStale: () => void }) {
                     {!measured && (
                       <p className="text-xs leading-5 text-[#5E6773]">
                         <span className="font-semibold text-[#0F1217]">실측이 없어서 보통 치수로 입혀요.</span> 기장과 품은 실제와 다를 수 있어요.{' '}
-                        <Link href="/cart" className="font-semibold text-[#0F1217] underline">
-                          장바구니에서 실측 넣기
-                        </Link>
+                        {i.source === 'cart' && (
+                          <Link href="/cart" className="font-semibold text-[#0F1217] underline">
+                            장바구니에서 실측 넣기
+                          </Link>
+                        )}
                       </p>
                     )}
                     {measured && (
