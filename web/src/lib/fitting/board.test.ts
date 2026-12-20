@@ -51,6 +51,16 @@ test('상의는 위, 하의는 아래에 겹치지 않는 자리로 놓는다', 
   assert.deepEqual(autoSpots([item('a', 'top')]).a, { x: 50, y: 50 });
 });
 
+test('상의가 여러 벌이어도 양 끝 옷이 보드 안에 들어온다', () => {
+  for (const count of [3, 5]) {
+    const tops = Array.from({ length: count }, (_, i) => item(`t${i}`, 'top'));
+    const xs = Object.values(autoSpots(tops)).map((s) => s.x);
+    assert.deepEqual([xs[0], xs[count - 1]], [24, 76]);
+    assert.ok(xs.every((x, i) => i === 0 || x > xs[i - 1]));
+  }
+  assert.deepEqual(Object.values(autoSpots([item('a', 'top'), item('b', 'top')])).map((s) => s.x), [25, 75]);
+});
+
 test('긴 코트도 위가 잘리지 않게 놓는다', () => {
   const coat = item('b', 'outer', {
     sizeTable: { sizes: { FREE: { length: 128 } } } as unknown as RoomItem['sizeTable'],

@@ -71,7 +71,9 @@ function toPhoto(garment: RgbaImage, from: string, rough: boolean): GarmentPhoto
 /** 사용자가 고른 사진 한 장으로 옷 이미지를 만든다 */
 export async function cutPhoto(src: string): Promise<GarmentPhoto> {
   const pixels = await readPixels(src);
-  const { flatLay } = checkFlatLay(pixels);
+  const { flatLay, leaked } = checkFlatLay(pixels);
+  // 조각난 옷을 보여 주는 대신 상품 사진을 그대로 쓴다
+  if (leaked) throw new Error('옷 색이 배경과 비슷해서 오리지 못했어요. 다른 사진을 골라 주세요.');
   const { image, box } = removeSolidBackground(pixels);
   if (!box) throw new Error('배경을 지우니 남는 부분이 없어요. 다른 사진을 골라 주세요.');
   return toPhoto(cropTo(image, box), src, !flatLay);
