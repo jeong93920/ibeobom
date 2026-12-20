@@ -350,8 +350,8 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
 
   return (
     <div className="md:grid md:grid-cols-[1.15fr_1fr] md:items-start md:gap-10">
-      {/* 넓은 화면에서는 옷 목록을 내려도 보드가 따라온다 */}
-      <section className="mb-8 md:sticky md:top-[calc(var(--site-nav-height,0px)+1.5rem)] md:mb-0">
+      {/* 넓은 화면에서는 옷 목록을 내려도 보드가 따라온다. 화면보다 길면 안에서 내려서 저장한 코디까지 본다 */}
+      <section className="mb-8 md:sticky md:top-[calc(var(--site-nav-height,0px)+1.5rem)] md:mb-0 md:max-h-[calc(100svh-var(--site-nav-height,0px)-3rem)] md:overflow-y-auto">
         <div className="relative">
           <CodiBoard
             pieces={pieces}

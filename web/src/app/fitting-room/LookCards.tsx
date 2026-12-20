@@ -84,7 +84,7 @@ export function LookCards({ looks, items, deletingId, onOpen, onDelete }: LookCa
                   </span>
                 )}
                 {fit && urls.length > 0 && waiting > 0 && (
-                  <span className="absolute bottom-2 left-2 bg-white/90 px-2 py-0.5 text-[11px] text-[#0F1217]">{waiting}벌 더 있음</span>
+                  <span className="absolute bottom-2 left-2 bg-white/90 px-2 py-0.5 text-[11px] text-[#0F1217]">{waiting}벌은 아직 안 입힘</span>
                 )}
               </button>
               <div className="mt-1 flex items-center justify-between gap-1">
