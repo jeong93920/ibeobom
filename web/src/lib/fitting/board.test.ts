@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { autoSpots, boardHeight, boardSummary, fromLook, moveSpot, toLookItems } from './board.ts';
+import { autoSpots, boardHeight, boardSummary, fromLook, moveSpot, resizeSpot, toLookItems } from './board.ts';
 import { fromCart, type RoomItem } from './room-items.ts';
 
 function item(id: string, category: string, rest: Partial<RoomItem> = {}): RoomItem {
@@ -85,4 +85,13 @@ test('저장한 코디를 같은 순서와 사이즈로 다시 펼치고, 없어
   const look = toLookItems([items[1], items[0]], () => 'L');
   assert.deepEqual(fromLook(look, items), { ids: ['b', 'a'], sizes: { a: 'L', b: 'L' }, missing: 0 });
   assert.equal(fromLook(look, [items[0]]).missing, 1);
+});
+
+test('옷 크기를 바꾸고, 옮겨도 바꾼 크기가 남는다', () => {
+  const spot = { x: 50, y: 50 };
+  assert.deepEqual(resizeSpot(spot, 0.5), { x: 50, y: 50, scale: 0.5 });
+  assert.equal(moveSpot(resizeSpot(spot, 0.5), 10, 0).scale, 0.5);
+  assert.equal(resizeSpot(spot, 0.01).scale, 0.4);
+  assert.equal(resizeSpot(spot, 100).scale, 1.6);
+  assert.equal(resizeSpot(spot, NaN), spot);
 });

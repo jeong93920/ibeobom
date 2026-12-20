@@ -7,6 +7,8 @@ import type { RoomItem } from './room-items.ts';
 export interface Spot {
   x: number;
   y: number;
+  /** 손으로 키우거나 줄인 배율. 없으면 1 (실측대로) */
+  scale?: number;
 }
 
 /** 보드 세로 길이를 몇 cm로 볼지 */
@@ -62,7 +64,16 @@ export function autoSpots(items: Laid[]): Record<string, Spot> {
 
 /** 끌어서 옮긴 만큼(보드 크기에 대한 %) 더한다 */
 export function moveSpot(from: Spot, dx: number, dy: number): Spot {
-  return { x: clamp(from.x + dx), y: clamp(from.y + dy) };
+  return { ...from, x: clamp(from.x + dx), y: clamp(from.y + dy) };
+}
+
+const MIN_SCALE = 0.4;
+const MAX_SCALE = 1.6;
+
+/** 옷 크기를 times배로 바꾼다. 너무 작아서 못 잡거나 보드를 덮지 않게 범위를 둔다 */
+export function resizeSpot(from: Spot, times: number): Spot {
+  const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, (from.scale ?? 1) * times));
+  return Number.isFinite(scale) ? { ...from, scale } : from;
 }
 
 /** 새로 살 옷(장바구니)과 가진 옷(옷장)을 나눠 세고, 새로 사는 금액만 더한다 */
