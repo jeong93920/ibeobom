@@ -209,7 +209,13 @@ export async function buildImport(body: unknown, fetchFn?: FetchLike): Promise<I
   if (ref.shop === '29cm') {
     try {
       const page = checkPagePayload(await fetch29cm(ref, fetchFn));
-      return { product: readyProduct(ref, page), selectedSize, source: 'server_fetch', readError };
+      return {
+        product: readyProduct(ref, page),
+        selectedSize,
+        ...(page.colors ? { colors: page.colors } : {}),
+        source: 'server_fetch',
+        readError,
+      };
     } catch (e) {
       // 상품이 없는 경우 등 사용자에게 알려야 하는 오류는 그대로 돌려준다
       if (e instanceof ImportError) throw e;

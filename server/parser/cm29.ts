@@ -12,22 +12,34 @@ const USER_AGENT = 'ibeobom/0.1 (+https://github.com/jeong93920/ibeobom)';
 
 // 29CM 옵션은 페이지 안 스크립트(self.__next_f.push)에 글자로 들어 있다.
 // 예: \"optionItemName\":\"사이즈\",\"optionItemValue\":\"00S\"
-export function cm29Options(scriptTexts: string[]): string[] {
+function optionPairs(scriptTexts: string[]): { name: string; value: string }[] {
   const re = /\\?"optionItemName\\?"\s*:\s*\\?"([^"\\]*)\\?"\s*,\s*\\?"optionItemValue\\?"\s*:\s*\\?"([^"\\]+)\\?"/g;
+  return scriptTexts.flatMap((text) => [...text.matchAll(re)].map((m) => ({ name: m[1], value: m[2] })));
+}
+
+/** 페이지 안 옵션에서 사이즈 */
+export function cm29Options(scriptTexts: string[]): string[] {
   const groups = new Map<string, string[]>();
-  for (const text of scriptTexts) {
-    for (const m of text.matchAll(re)) {
-      // "COLOR:SIZE" / "블랙:M"이면 사이즈 값만 사이즈 묶음에 넣는다
-      const size = sizeOfCombined(m[1], m[2]);
-      const key = size === null ? m[1] : '사이즈';
-      const list = groups.get(key) ?? [];
-      list.push(size ?? m[2]);
-      groups.set(key, list);
-    }
+  for (const { name, value } of optionPairs(scriptTexts)) {
+    // "COLOR:SIZE" / "블랙:M"이면 사이즈 값만 사이즈 묶음에 넣는다
+    const size = sizeOfCombined(name, value);
+    const key = size === null ? name : '사이즈';
+    const list = groups.get(key) ?? [];
+    list.push(size ?? value);
+    groups.set(key, list);
   }
   const keys = [...groups.keys()];
   const sizeKey = keys.find((k) => /사이즈|size/i.test(k)) ?? (keys.length === 1 ? keys[0] : undefined);
   return sizeKey ? uniqueOptions(groups.get(sizeKey)!) : [];
+}
+
+/** 페이지 안 옵션에서 색상. 색상만 고르는 상품은 cm29Options가 사이즈 자리에 쓰므로 뺀다 */
+export function cm29Colors(scriptTexts: string[]): string[] {
+  const pairs = optionPairs(scriptTexts);
+  if (new Set(pairs.map((p) => p.name)).size === 1 && !pairs[0].name.includes(':')) return [];
+  return uniqueOptions(
+    pairs.flatMap(({ name, value }) => colorOfCombined(name, value) ?? (COLOR_NAME.test(name) && !name.includes(':') ? value : [])),
+  );
 }
 
 // 12/18 확인: 29CM이 옵션을 페이지 안에 넣지 않고 화면이 뜬 뒤 아래 주소에서 따로 불러온다.
@@ -98,6 +110,7 @@ export function parse29cmHtml(html: string, productId: string): PagePayload {
     images: basics.images,
     categoryText: basics.categoryText,
     options: cm29Options([html]),
+    colors: cm29Colors([html]),
     sizeTable: null,
   };
 }
