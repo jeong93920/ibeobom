@@ -1,5 +1,6 @@
 'use client';
 
+import { PageHeader } from '@/components/ui/PageHeader';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { HEIGHT_RANGE, WEIGHT_RANGE, type BodyType } from '@ibeobom/fitting';
@@ -134,7 +135,7 @@ export default function BodyProfilePage() {
       }
       setConfirmed(true);
       setInitial({ sex: body.sex, cm: body.cm, kg: body.kg, u: body.u, bodyType: body.bodyType });
-      setMessage({ type: 'success', text: '내 마네킹을 확정했어요. 이제 피팅룸에서 장바구니 옷을 이 몸에 입혀 볼 수 있어요.' });
+      setMessage({ type: 'success', text: '내 마네킹을 확정했어요. 이제 AI 피팅에서 장바구니 옷을 이 몸에 입혀 볼 수 있어요.' });
     } catch (err) {
       setMessage({ type: 'error', text: err instanceof Error ? err.message : '저장에 실패했습니다.' });
     } finally {
@@ -143,21 +144,21 @@ export default function BodyProfilePage() {
   };
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col px-4 pb-16 pt-6">
-      <header className="mb-6 flex items-start justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-[#111111]">내 마네킹 설정</h1>
-          <p className="mt-1 text-xs text-[#666666]">
-            성별, 키·몸무게, 체형을 정하면 실제 사람 몸 비율로 내 마네킹이 만들어지고 가슴·허리·허벅지 둘레까지 재 줘요.
-          </p>
-        </div>
-        <Link
-          href="/cart"
-          className="shrink-0 rounded-lg border border-[#E5E5E5] bg-white px-3 py-1.5 text-xs font-semibold text-[#111111] hover:bg-[#F5F5F5]"
-        >
-          장바구니
-        </Link>
-      </header>
+    <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col px-4 pb-16 pt-8 sm:px-8">
+      <PageHeader
+        label="My body"
+        word="Mannequin"
+        title="내 마네킹 설정"
+        description="성별, 키·몸무게, 체형을 정하면 실제 사람 몸 비율로 내 마네킹이 만들어지고 가슴·허리·허벅지 둘레까지 재 줘요."
+        actions={
+          <Link
+            href="/cart"
+            className="inline-flex h-10 items-center gap-1.5 border border-[#E2E6EB] px-4 text-sm font-medium text-[#0F1217] hover:bg-[#F3F5F8]"
+          >
+            장바구니
+          </Link>
+        }
+      />
 
       {status === 'loading' && (
         <StateView type="loading" title="체형 정보를 불러오는 중입니다" description="저장된 마네킹 설정을 확인하고 있습니다." />
@@ -167,11 +168,11 @@ export default function BodyProfilePage() {
         <StateView
           type="empty"
           title="로그인이 필요합니다"
-          description="로그인하면 내 키와 체형에 맞춘 마네킹을 저장하고 피팅룸에서 바로 입어볼 수 있습니다."
+          description="로그인하면 내 키와 체형에 맞춘 마네킹을 저장하고 AI 피팅에서 바로 입어볼 수 있습니다."
           extra={
             <Link
               href="/"
-              className="inline-flex h-9 items-center justify-center rounded-lg bg-[#111111] px-4 text-xs font-semibold text-white hover:bg-[#2B2B2B]"
+              className="inline-flex h-9 items-center justify-center rounded-lg bg-[#0F1217] px-4 text-xs font-semibold text-white hover:bg-[#262C35]"
             >
               로그인하러 가기
             </Link>
@@ -203,6 +204,20 @@ export default function BodyProfilePage() {
             message={message}
             onSave={save}
           />
+          <section className="mt-6 flex items-center justify-between gap-3 rounded-xl border border-[#E2E6EB] bg-white p-4 sm:p-5">
+            <div>
+              <h2 className="text-sm font-semibold text-[#0F1217]">내 기준 옷</h2>
+              <p className="mt-1 text-xs text-[#5E6773]">
+                잘 맞는 옷의 치수를 넣으면 새 옷 사이즈와 비교할 수 있습니다.
+              </p>
+            </div>
+            <Link
+              href="/reference-garments"
+              className="shrink-0 rounded-lg border border-[#E2E6EB] bg-white px-3 py-1.5 text-xs font-semibold text-[#0F1217] hover:bg-[#F3F5F8]"
+            >
+              치수 입력
+            </Link>
+          </section>
           <div className="mt-6">
             <DeleteMyData
               onDeleted={() => {

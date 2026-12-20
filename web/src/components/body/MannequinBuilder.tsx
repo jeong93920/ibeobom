@@ -69,7 +69,7 @@ export function MannequinBuilder({
   }, []);
 
   const m = body?.measures;
-  // 바꾼 몸이 저장된 값과 다르면 다시 확정해야 피팅룸에 반영된다
+  // 바꾼 몸이 저장된 값과 다르면 다시 확정해야 AI 피팅에 반영된다
   const changed =
     !!body &&
     !!initial &&
@@ -92,7 +92,7 @@ export function MannequinBuilder({
     <div className="flex flex-col gap-4">
       <div className="relative">
         {!ready && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-white/80 text-xs text-[#666666]">
+          <div className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-white/80 text-xs text-[#5E6773]">
             마네킹을 불러오는 중이에요 (처음 한 번은 몇 초 걸려요)
           </div>
         )}
@@ -105,11 +105,11 @@ export function MannequinBuilder({
         />
       </div>
 
-      <div className="flex flex-col gap-3 rounded-xl border border-[#E5E5E5] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="text-xs leading-5 text-[#666666]">
+      <div className="flex flex-col gap-3 rounded-xl border border-[#E2E6EB] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="text-xs leading-5 text-[#5E6773]">
           {body ? (
             <>
-              <p className="font-semibold text-[#111111]">
+              <p className="font-semibold text-[#0F1217]">
                 {SEX_LABEL[body.sex]} · {body.cm}cm · {body.kg}kg · {body.bodyType ?? '직접 조절'}
               </p>
               {m && (
@@ -124,28 +124,28 @@ export function MannequinBuilder({
             <p>왼쪽에서 성별, 키·몸무게, 체형을 정해 주세요.</p>
           )}
           {!message && (
-            <p className={confirmed && !changed ? 'text-[#111111]' : 'font-semibold text-[#111111]'}>
+            <p className={confirmed && !changed ? 'text-[#0F1217]' : 'font-semibold text-[#0F1217]'}>
               {confirmed && !changed
-                ? '확정한 마네킹이에요. 피팅룸에서 이 몸에 장바구니 옷을 입혀 봐요.'
-                : '확정해야 피팅룸에서 이 마네킹에 옷을 입혀 볼 수 있어요.'}
+                ? '확정한 마네킹이에요. AI 피팅에서 이 몸에 장바구니 옷을 입혀 봐요.'
+                : '확정해야 AI 피팅에서 이 마네킹에 옷을 입혀 볼 수 있어요.'}
             </p>
           )}
           {message && (
-            <p className={message.type === 'success' ? 'text-[#111111]' : 'text-[#DC2626]'}>{message.text}</p>
+            <p className={message.type === 'success' ? 'text-[#0F1217]' : 'text-[#DC2626]'}>{message.text}</p>
           )}
         </div>
         <div className="flex shrink-0 gap-2">
           <Link
             href="/ai-fitting"
-            className="inline-flex h-10 items-center rounded-lg border border-[#E5E5E5] px-4 text-sm font-semibold text-[#111111] hover:bg-[#F5F5F5]"
+            className="inline-flex h-10 items-center rounded-lg border border-[#E2E6EB] px-4 text-sm font-semibold text-[#0F1217] hover:bg-[#F3F5F8]"
           >
-            피팅룸 가기
+            AI 피팅 가기
           </Link>
           <button
             type="button"
             disabled={!body || saving}
             onClick={() => void confirm()}
-            className="h-10 rounded-lg bg-[#111111] px-5 text-sm font-semibold text-white hover:bg-[#2B2B2B] disabled:opacity-40"
+            className="h-10 rounded-lg bg-[#0F1217] px-5 text-sm font-semibold text-white hover:bg-[#262C35] disabled:opacity-40"
           >
             {saving ? '확정하는 중…' : '이 마네킹으로 확정'}
           </button>

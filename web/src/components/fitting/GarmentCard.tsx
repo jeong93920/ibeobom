@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
+import { SizeAdviceNote } from '@/components/fitting/SizeAdviceNote';
 import type { PhotoState } from '@/lib/fitting/garment-image';
 import { measureText, sizeDiffText, sizesOf, type RoomItem } from '@/lib/fitting/room-items';
+import type { References } from '@/lib/fitting/size-advice';
 
 const CATEGORY_LABEL = { top: '상의', bottom: '하의', outer: '아우터' };
 const chip = 'min-w-9 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors';
@@ -10,9 +12,11 @@ const chip = 'min-w-9 rounded-lg border px-2.5 py-1.5 text-xs font-semibold tran
 interface GarmentCardProps {
   item: RoomItem;
   photo: PhotoState;
-  worn: boolean;
+  placed: boolean;
   size: string;
   saving: boolean;
+  /** 내 기준 옷. 못 불러왔으면 null이고 추천을 보이지 않는다 */
+  references: References | null;
   fixHref: string;
   onToggle: () => void;
   onSize: (size: string) => void;
@@ -21,17 +25,14 @@ interface GarmentCardProps {
   onRetry: () => void;
 }
 
-function statusText(item: RoomItem, photo: PhotoState, worn: boolean): string {
-  if (!item.category) return '옷 종류를 채우면 입힐 수 있어요';
-  if (item.images.length === 0) return '입힐 사진이 없어요';
+function statusText(item: RoomItem, photo: PhotoState, placed: boolean): string {
+  if (item.images.length === 0) return '쓸 사진이 없어요';
   if (photo.status === 'loading') return '사진 준비 중…';
-  if (photo.status === 'choose') return '옷만 찍힌 사진을 못 찾았어요. 사진을 골라 주세요';
-  if (photo.status === 'error') return photo.message;
-  return worn ? '입는 중 · 누르면 벗겨요' : '누르면 입혀요';
+  return placed ? '보드에 있어요 · 누르면 내려요' : '누르면 보드에 올려요';
 }
 
 export function GarmentCard({
-  item, photo, worn, size, saving, fixHref, onToggle, onSize, onSaveSize, onPickPhoto, onRetry,
+  item, photo, placed, size, saving, references, fixHref, onToggle, onSize, onSaveSize, onPickPhoto, onRetry,
 }: GarmentCardProps) {
   const [choosing, setChoosing] = useState(false);
   const ready = photo.status === 'ready';
@@ -43,22 +44,22 @@ export function GarmentCard({
   const thumbnail = ready ? photo.photo.src : (item.pickedImage ?? item.images[0]);
 
   return (
-    <li className={`rounded-xl border bg-white p-3 ${worn ? 'border-[#111111]' : 'border-[#E5E5E5]'}`}>
+    <li className={` p-3 transition-colors ${placed ? 'bg-white ring-2 ring-[#0F1217]' : 'bg-[#F3F5F8] hover:bg-[#EDF0F4]'}`}>
       <button
         type="button"
         onClick={onToggle}
-        disabled={!ready}
-        aria-pressed={worn}
+        disabled={item.images.length === 0}
+        aria-pressed={placed}
         className="flex w-full items-center gap-3 text-left"
       >
-        <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#F5F5F5]">
+        <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white">
           {thumbnail && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={thumbnail} alt="" className="h-full w-full object-contain" />
           )}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-xs text-[#666666]">
+          <span className="block truncate text-xs text-[#5E6773]">
             {[
               item.category && CATEGORY_LABEL[item.category],
               item.brand,
@@ -68,15 +69,15 @@ export function GarmentCard({
               .filter(Boolean)
               .join(' · ')}
           </span>
-          <span className="block truncate text-sm font-semibold text-[#111111]">{item.name}</span>
-          <span className={`block text-xs ${worn ? 'font-semibold text-[#111111]' : 'text-[#666666]'}`}>
-            {statusText(item, photo, worn)}
+          <span className="block truncate text-sm font-semibold text-[#0F1217]">{item.name}</span>
+          <span className={`block text-xs ${placed ? 'font-semibold text-[#0F1217]' : 'text-[#5E6773]'}`}>
+            {statusText(item, photo, placed)}
           </span>
         </span>
       </button>
 
-      {worn && (
-        <div className="mt-3 border-t border-[#E5E5E5] pt-3">
+      {placed && (
+        <div className="mt-3 border-t border-[#E8ECF0] pt-3">
           {sizes.length > 1 && (
             <div role="group" aria-label={`${item.name} 사이즈`} className="mb-2 flex flex-wrap gap-1.5">
               {sizes.map((s) => (
@@ -87,8 +88,8 @@ export function GarmentCard({
                   onClick={() => onSize(s)}
                   className={`${chip} ${
                     s === size
-                      ? 'border-[#111111] bg-[#111111] text-white'
-                      : 'border-[#E5E5E5] bg-white text-[#111111] hover:bg-[#F5F5F5]'
+                      ? 'border-[#0F1217] bg-[#0F1217] text-white'
+                      : 'border-[#E2E6EB] bg-white text-[#0F1217] hover:bg-[#F3F5F8]'
                   }`}
                 >
                   {s}
@@ -96,13 +97,17 @@ export function GarmentCard({
               ))}
             </div>
           )}
-          <p className="text-xs leading-5 text-[#666666]">
+          <p className="text-xs leading-5 text-[#5E6773]">
             {measures && item.ownSize === size && '직접 넣은 실측: '}
-            {measures ?? `${size ? `${size} ` : ''}실측이 없어서 기본 크기로 그렸어요`}
+            {measures ?? `${size ? `${size} ` : ''}실측이 없어요${ready ? '. 기본 크기로 놓았어요' : ''}`}
           </p>
-          {diff && <p className="text-xs font-semibold leading-5 text-[#111111]">{diff}</p>}
+          {photo.status !== 'ready' && photo.status !== 'loading' && (
+            <p className="text-xs leading-5 text-[#5E6773]">배경을 지우지 못해 상품 사진 그대로 놓았어요</p>
+          )}
+          {diff && <p className="text-xs font-semibold leading-5 text-[#0F1217]">{diff}</p>}
+          {references && <SizeAdviceNote item={item} size={size} references={references} />}
           {ready && photo.photo.rough && (
-            <p className="text-xs leading-5 text-[#666666]">
+            <p className="text-xs leading-5 text-[#5E6773]">
               옷만 찍힌 사진이 아니라서 모델이나 배경이 같이 보일 수 있어요
             </p>
           )}
@@ -115,7 +120,7 @@ export function GarmentCard({
         </div>
       )}
 
-      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-[#666666] empty:hidden">
+      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold text-[#5E6773] empty:hidden">
         {photo.status === 'error' && canPick && (
           <button type="button" onClick={onRetry} className="underline underline-offset-2">
             다시 시도
@@ -148,9 +153,9 @@ export function GarmentCard({
                   setChoosing(false);
                   onPickPhoto(src);
                 }}
-                aria-label={`${i + 1}번째 사진으로 입히기`}
+                aria-label={`${i + 1}번째 사진으로 바꾸기`}
                 className={`block h-20 w-16 overflow-hidden rounded-lg border ${
-                  ready && photo.photo.from === src ? 'border-2 border-[#111111]' : 'border-[#E5E5E5]'
+                  ready && photo.photo.from === src ? 'border-2 border-[#0F1217]' : 'border-[#E2E6EB]'
                 }`}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}

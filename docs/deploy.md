@@ -32,10 +32,12 @@
 
 ## 3. 확장 프로그램 주소 바꾸기 (hyeeun)
 
-주소가 정해지면 두 곳을 같이 바꾸고 `npm run build`를 다시 합니다.
+확장 프로그램은 배포 주소 `https://ibeobom.vercel.app`으로 담습니다. 주소를 바꿀 때는 두 곳을 같이 바꾸고 `npm run build`를 다시 합니다. 둘이 어긋나면 `npm test`가 실패합니다.
 
 - `extension/src/config.ts`의 `SERVER_URL`
 - `extension/manifest.json`의 `host_permissions` (빠지면 로그인 쿠키가 가지 않습니다)
+
+내 컴퓨터에서 켠 서버(`http://localhost:3000`)로 시험할 때는 `SERVER_URL`만 `http://localhost:3000`으로 바꿔 빌드합니다. `host_permissions`에는 두 주소가 다 들어 있습니다. 시험이 끝나면 커밋하지 말고 되돌립니다.
 
 ## 4. 배포한 뒤 확인
 

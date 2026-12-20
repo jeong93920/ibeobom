@@ -1,4 +1,4 @@
-# 입어봄
+# 입어봄 (가칭)
 
 > 사기 전에, 장바구니의 옷을 이미 가진 내 옷과 함께 내 체형 마네킹에 실제 치수대로 입혀보고, 내 옷 기준으로 사이즈까지 알려주는 피팅룸
 
@@ -19,20 +19,22 @@
 
 ## 주요 기능
 
-- **쇼핑몰 통합 장바구니 (`/cart`, `/add`)**: 크롬 확장 프로그램(PC) 또는 링크·공유하기(모바일 PWA)로 무신사·29CM 상품을 한곳에 저장하고, 상품명·대표 사진·실측을 직접 수정할 수 있습니다.
-- **체형 마네킹 설정 (`/body-profile`)**: 키·몸무게·체형과 세부 치수를 입력해 내 체형 비율의 마네킹을 생성합니다.
-- **피팅룸 (`/fitting-room`)**: 장바구니 옷과 내 옷장 옷을 마네킹 위에 겹쳐 입히고, 사이즈 변경에 따른 실측 차이를 확인합니다.
-- **나란히 비교 & 코디 저장 (`/compare`)**: 같은 옷의 M/L 사이즈나 서로 다른 코디 2~3개를 나란히 비교하고, 마음에 드는 조합을 저장해 다시 불러오거나 피팅룸으로 바로 이동합니다.
-- **내 옷장 (`/closet`)**: 이미 가지고 있는 옷을 등록해 장바구니 상품과 함께 코디·비교합니다.
-- **내 정보 관리 (`/settings`)**: Google 로그인 기반으로 데이터를 관리하며, 저장된 내 데이터를 직접 삭제할 수 있습니다.
+- **장바구니 (`/cart`) · 링크 담기 (`/add`)**: 무신사·29CM 상품을 크롬 확장 프로그램이나 링크 붙여넣기로 한곳에 모아 관리합니다.
+- **마네킹 설정 및 내 정보 관리 (`/body-profile`)**: 키·체형 수치를 입력해 내 마네킹을 설정·확정하며, 화면 내 메뉴에서 내 데이터를 직접 삭제할 수 있습니다.
+- **AI 피팅 (`/ai-fitting`)**: 마네킹 설정에서 확정한 내 마네킹에 장바구니 옷을 AI가 입혀 줍니다.
+- **코디 보드 (`/fitting-room`)**: 장바구니 옷과 내 옷장 옷을 펼쳐 놓고 자유롭게 맞춰 보는 화면입니다.
+- **나란히 비교 (`/compare`)**: 조합한 코디를 나란히 비교하고 저장하며, 실측 치수 차이를 확인합니다.
+- **내 옷장 (`/closet`)**: 이미 가지고 있는 옷을 등록하고 관리합니다.
 
 ## 기술 스택
 
-- **Web**: Next.js (App Router), React, TypeScript, Tailwind CSS, PWA
-- **Extension**: Chrome Extension (Manifest V3), TypeScript
-- **Backend / DB / Auth**: Next.js Route Handlers, Supabase (PostgreSQL, Google OAuth)
-- **Fitting / Size**: 자체 마네킹·실측표 정규화 모듈 (`fitting/`, `server/size/`)
-- **Deploy**: Vercel (`icn1` 서울 리전)
+| 영역 | 기술 |
+|---|---|
+| Frontend | Next.js (App Router), React, TypeScript, Tailwind CSS |
+| Backend / Auth / DB | Supabase (PostgreSQL, Auth / Google OAuth, Storage) |
+| AI | Gemini (AI 피팅), Anthropic Claude (AI 사이즈 설명) |
+| Extension | Chrome Extension (Manifest V3), TypeScript |
+| Deploy | Vercel |
 
 ## 구성
 
@@ -48,16 +50,70 @@
 
 > 각 폴더는 담당자가 직접 만들어 커밋합니다. 개인 평가에 GitHub 기여도가 반영되기 때문입니다.
 
+## 문서
+
+- [기능 명세서](docs/SPEC.md)
+- [역할과 일정](docs/PLAN.md)
+- [사람별 할 일](docs/roles/README.md)
+- [협업 규칙](CONTRIBUTING.md)
+- [그라운드 룰](docs/ground-rules.md)
+- [의사결정 기록](docs/decisions.md)
+- [회의록](docs/meetings/)
+- [데일리 스탠드업](docs/standup.md)
+- [주간 회고](docs/retro.md)
+- [도전과 해결 기록](docs/challenges.md)
+- [발표 준비 체크리스트](docs/presentation.md)
+
 ## 실행 방법
 
-### 사전 요구사항
+1. 저장소 클론 및 웹사이트 실행 (Node.js 22.18 이상)
+   ```bash
+   git clone [https://github.com/jeong93920/ibeobom.git](https://github.com/jeong93920/ibeobom.git)
+   cd ibeobom
+   npm ci
+   cp .env.example web/.env.local
+   npm run dev --workspace web
+   ```
+   `web/.env.local`에 환경 변수를 채운 뒤 실행하고 `http://localhost:3000` 을 엽니다.
 
-- **Node.js 22.18 이상** 및 npm
-- **Supabase 프로젝트** (Google OAuth 로그인 및 DB 테이블 적용 필요)
+2. 확장 프로그램 설치 ([자세한 설치와 쓰는 법, 스크린샷](docs/extension.md))
+   ```bash
+   cd extension
+   npm install
+   npm run build
+   ```
+   크롬 → `chrome://extensions` → 오른쪽 위 "개발자 모드" 켜기 → "압축해제된 확장 프로그램 로드" → `extension/` 폴더(`manifest.json`이 있는 폴더) 선택. 무신사·29CM 상품 페이지 왼쪽 아래에 "피팅룸에 담기" 버튼이 생깁니다. 확장 프로그램은 배포한 사이트(https://ibeobom.vercel.app)로 담으니, 같은 크롬에서 그 사이트에 로그인되어 있어야 합니다. 내 컴퓨터에서 켠 서버로 담으려면 [배포하기](docs/deploy.md) 3번을 봅니다.
 
-### 1. 저장소 클론 및 의존성 설치
+   ![상품 페이지의 "피팅룸에 담기" 버튼과 사이드 패널](docs/images/extension/product-page.webp)
 
-```bash
-git clone [https://github.com/jeong93920/ibeobom.git](https://github.com/jeong93920/ibeobom.git)
-cd ibeobom
-npm ci
+3. 환경 변수 (`web/.env.local`)
+   Supabase 키는 Supabase 프로젝트의 Settings → API에서 확인합니다.
+
+   | 변수명 | 용도 | 비고 |
+   |---|---|---|
+   | `NEXT_PUBLIC_SUPABASE_URL` | Supabase 프로젝트 URL (로그인·DB 연결) | 필수 |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase 익명 키 (로그인·DB 연결) | 필수 |
+   | `SUPABASE_SERVICE_ROLE_KEY` | 서버 전용 권한 키 | 필수, 외부 공개 금지 |
+   | `GEMINI_API_KEY` | AI 피팅(`/ai-fitting`) 이미지 생성용 | AI 피팅 사용 시 필수 |
+   | `ANTHROPIC_API_KEY` | AI 사이즈 설명 생성용 | 사이즈 설명 사용 시 필수 |
+
+4. 빌드 · 린트 · 테스트
+   ```bash
+   npm run lint --workspace web
+   npm run test:web
+   npm run build --workspace web
+   ```
+
+5. 배포: [배포하기](docs/deploy.md)
+
+## 일정
+
+| 날짜 | 내용 |
+|---|---|
+| 12/20(일) 23:59 | 코드 제출 마감. 12/21 0시부터 기능 코드 커밋 금지 |
+| 12/21 ~ 12/22 | README, 발표 자료만 수정 |
+| 12/23(수) | 발표 |
+
+## 디자인 출처
+
+- UI 키트: Open Fashion - Free eCommerce UI Kit (Figma Community, https://www.figma.com/community/file/복사한주소)

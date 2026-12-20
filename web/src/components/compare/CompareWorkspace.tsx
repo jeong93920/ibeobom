@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element */
 
-import {useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   makeBody,
@@ -12,7 +12,10 @@ import {
   type BodyType,
 } from '@ibeobom/fitting';
 import {
+  buildFittingRoomHref,
   CATEGORY_LABEL,
+  formatMeasureText,
+  formatSizeDiffText,
   hydrateLookItems,
   mapCartApiToGarments,
   mapClosetApiToGarments,
@@ -58,8 +61,8 @@ function MiniMannequin({ input }: { input: BodyInput }) {
         <path
           key={index}
           d={d}
-          fill="#E7E5E4"
-          stroke="#78716C"
+          fill="#E2E6EB"
+          stroke="#5E6773"
           strokeWidth={0.6}
           strokeLinejoin="round"
         />
@@ -71,8 +74,8 @@ function MiniMannequin({ input }: { input: BodyInput }) {
           cy={ellipse.cy}
           rx={ellipse.rx}
           ry={ellipse.ry}
-          fill="#E7E5E4"
-          stroke="#78716C"
+          fill="#E2E6EB"
+          stroke="#5E6773"
           strokeWidth={0.6}
         />
       ))}
@@ -104,7 +107,7 @@ export function CompareWorkspace() {
     [cartGarments, closetGarments],
   );
 
-useEffect(() => {
+  useEffect(() => {
     let cancelled = false;
 
     async function loadAll() {
@@ -189,7 +192,11 @@ useEffect(() => {
     const nextId = `slot-${Date.now()}`;
     setSlots((prev) => [
       ...prev,
-      { id: nextId, label: SLOT_LABELS[nextIndex] ?? `코디 ${nextIndex + 1}`, items: [] },
+      {
+        id: nextId,
+        label: SLOT_LABELS[nextIndex] ?? `코디 ${nextIndex + 1}`,
+        items: [],
+      },
     ]);
     setActiveSlotId(nextId);
   }
@@ -198,7 +205,10 @@ useEffect(() => {
     if (slots.length <= 2) return;
     const nextSlots = slots
       .filter((s) => s.id !== slotId)
-      .map((s, idx) => ({ ...s, label: SLOT_LABELS[idx] ?? `코디 ${idx + 1}` }));
+      .map((s, idx) => ({
+        ...s,
+        label: SLOT_LABELS[idx] ?? `코디 ${idx + 1}`,
+      }));
     setSlots(nextSlots);
     if (activeSlotId === slotId) {
       setActiveSlotId(nextSlots[0].id);
@@ -337,7 +347,7 @@ useEffect(() => {
 
   if (loading) {
     return (
-      <div className="rounded-xl border border-[#E5E5E5] bg-white p-8 text-center text-sm text-[#666666]">
+      <div className="rounded-xl border border-[#E2E6EB] bg-white p-8 text-center text-sm text-[#5E6773]">
         코디 비교 데이터를 불러오는 중...
       </div>
     );
@@ -345,13 +355,13 @@ useEffect(() => {
 
   if (needsLogin) {
     return (
-      <div className="rounded-xl border border-[#E5E5E5] bg-white p-8 text-center">
-        <p className="text-sm font-medium text-[#111111]">
+      <div className="rounded-xl border border-[#E2E6EB] bg-white p-8 text-center">
+        <p className="text-sm font-medium text-[#0F1217]">
           나란히 비교와 코디 저장 기능은 로그인 후 사용할 수 있습니다.
         </p>
         <Link
           href="/"
-          className="mt-4 inline-flex rounded-lg bg-[#111111] px-4 py-2 text-sm font-medium text-white hover:bg-[#333333]"
+          className="mt-4 inline-flex h-10 items-center bg-[#0F1217] px-5 text-sm font-semibold text-white hover:bg-[#2D333C]"
         >
           로그인하러 가기
         </Link>
@@ -364,32 +374,21 @@ useEffect(() => {
   return (
     <div className="space-y-6">
       {/* 상단 헤더 */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-[#111111]">
-            나란히 비교 &amp; 코디 저장
-          </h1>
-          <p className="mt-1 text-sm text-[#666666]">
-            같은 옷의 M/L 사이즈를 비교하거나, 서로 다른 코디 2~3개를 나란히 놓고 저장하세요.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
+      <div className="flex justify-end gap-2">
           {slots.length < 3 && (
             <button
               type="button"
               onClick={handleAddSlot}
-              className="rounded-lg border border-[#111111] bg-white px-3 py-1.5 text-xs font-semibold text-[#111111] hover:bg-[#F5F5F5]"
+              className="inline-flex h-10 items-center border border-[#0F1217] bg-white px-4 text-sm font-semibold text-[#0F1217] hover:bg-[#F3F5F8]"
             >
               + 비교 슬롯 추가 ({slots.length}/3)
             </button>
           )}
-        </div>
-      </div>
+          </div>
 
       {/* 안내 / 에러 배너 */}
       {notice && (
-        <div className="rounded-lg border border-[#D4D4D4] bg-[#FAFAFA] px-4 py-2.5 text-xs text-[#111111]">
+        <div className="rounded-lg border border-[#D3D8DE] bg-[#F7F9FB] px-4 py-2.5 text-xs text-[#0F1217]">
           {notice}
         </div>
       )}
@@ -411,6 +410,9 @@ useEffect(() => {
             (sum, entry) => sum + (entry.garment.price ?? 0),
             0,
           );
+          const fittingHref = buildFittingRoomHref(
+            slot.items.map((entry) => entry.garment.id),
+          );
 
           return (
             <section
@@ -418,18 +420,18 @@ useEffect(() => {
               onClick={() => setActiveSlotId(slot.id)}
               className={`flex flex-col rounded-xl border bg-white p-4 transition ${
                 isActive
-                  ? 'border-[#111111] ring-1 ring-[#111111]'
-                  : 'border-[#E5E5E5] hover:border-[#BDBDBD]'
+                  ? 'border-[#0F1217] ring-1 ring-[#0F1217]'
+                  : 'border-[#E2E6EB] hover:border-[#BCC3CB]'
               }`}
             >
               {/* 슬롯 상단 바 */}
               <div className="mb-3 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold text-[#111111]">
+                  <span className="text-sm font-bold text-[#0F1217]">
                     {slot.label}
                   </span>
                   {isActive && (
-                    <span className="rounded-full bg-[#111111] px-2 py-0.5 text-[10px] font-medium text-white">
+                    <span className="bg-[#0F1217] px-2 py-0.5 text-[10px] font-medium text-white">
                       편집 중
                     </span>
                   )}
@@ -443,7 +445,7 @@ useEffect(() => {
                       handleCopyToNextSlot(slot);
                     }}
                     disabled={slot.items.length === 0}
-                    className="rounded border border-[#E5E5E5] px-2 py-1 text-[11px] text-[#333333] hover:bg-[#F5F5F5] disabled:opacity-40"
+                    className="rounded border border-[#E2E6EB] px-2 py-1 text-[11px] text-[#2D333C] hover:bg-[#F3F5F8] disabled:opacity-40"
                     title="같은 코디를 옆 슬롯으로 복사해 사이즈만 바꿔 비교할 수 있습니다"
                   >
                     옆 슬롯 복사
@@ -455,7 +457,7 @@ useEffect(() => {
                       handleClearSlot(slot.id);
                     }}
                     disabled={slot.items.length === 0}
-                    className="rounded border border-[#E5E5E5] px-2 py-1 text-[11px] text-[#666666] hover:bg-[#F5F5F5] disabled:opacity-40"
+                    className="rounded border border-[#E2E6EB] px-2 py-1 text-[11px] text-[#5E6773] hover:bg-[#F3F5F8] disabled:opacity-40"
                   >
                     비우기
                   </button>
@@ -466,7 +468,7 @@ useEffect(() => {
                         e.stopPropagation();
                         handleRemoveSlot(slot.id);
                       }}
-                      className="rounded border border-[#E5E5E5] px-2 py-1 text-[11px] text-red-600 hover:bg-red-50"
+                      className="rounded border border-[#E2E6EB] px-2 py-1 text-[11px] text-red-600 hover:bg-red-50"
                     >
                       닫기
                     </button>
@@ -475,119 +477,157 @@ useEffect(() => {
               </div>
 
               {/* 마네킹 + 착용 옷 미리보기 */}
-              <div className="flex flex-col items-center gap-3 rounded-lg bg-[#FAFAFA] p-3 sm:flex-row sm:items-start">
+              <div className="flex flex-col items-center gap-3 rounded-lg bg-[#F7F9FB] p-3 sm:flex-row sm:items-start">
                 <div className="flex shrink-0 flex-col items-center">
                   <MiniMannequin input={bodyInput} />
-                  <span className="mt-1 text-[10px] text-[#666666]">
+                  <span className="mt-1 text-[10px] text-[#5E6773]">
                     {bodyInput.heightCm}cm · {bodyInput.weightKg}kg
                   </span>
                 </div>
 
                 <div className="w-full flex-1 space-y-2">
                   {slot.items.length === 0 ? (
-                    <div className="flex h-40 items-center justify-center rounded-lg border border-dashed border-[#D4D4D4] bg-white p-3 text-center text-xs text-[#666666]">
+                    <div className="flex h-40 items-center justify-center rounded-lg border border-dashed border-[#D3D8DE] bg-white p-3 text-center text-xs text-[#5E6773]">
                       아래 옷 목록에서 {slot.label}에 입힐 옷을 선택하세요.
                     </div>
                   ) : (
-                    slot.items.map(({ garment, selectedSize }) => (
-                      <div
-                        key={`${garment.source}-${garment.id}`}
-                        className="flex items-center gap-2.5 rounded-lg border border-[#E5E5E5] bg-white p-2"
-                      >
-                        {garment.imageUrl ? (
-                          <img
-                            src={garment.imageUrl}
-                            alt={garment.name}
-                            className="h-12 w-12 shrink-0 rounded object-cover"
-                          />
-                        ) : (
-                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded bg-[#F0F0F0] text-[10px] text-[#666666]">
-                            사진 없음
-                          </div>
-                        )}
+                    slot.items.map(({ garment, selectedSize }) => {
+                      const measure = formatMeasureText(
+                        garment.sizeTable,
+                        selectedSize,
+                        garment.category,
+                      );
+                      const firstSlotMatch = slots[0]?.items.find(
+                        (entry) =>
+                          entry.garment.id === garment.id &&
+                          entry.garment.source === garment.source,
+                      );
+                      const compareBaseSize =
+                        slot.id !== slots[0]?.id &&
+                        firstSlotMatch &&
+                        firstSlotMatch.selectedSize !== selectedSize
+                          ? firstSlotMatch.selectedSize
+                          : garment.defaultSize;
+                      const diff = formatSizeDiffText(
+                        garment,
+                        selectedSize,
+                        compareBaseSize,
+                      );
 
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1">
-                            <span className="rounded bg-[#F3F3F3] px-1.5 py-0.5 text-[10px] font-medium text-[#555555]">
-                              {CATEGORY_LABEL[garment.category]}
-                            </span>
-                            {garment.brand && (
-                              <span className="truncate text-[10px] text-[#666666]">
-                                {garment.brand}
-                              </span>
-                            )}
-                          </div>
-                          <p className="truncate text-xs font-medium text-[#111111]">
-                            {garment.name}
-                          </p>
-
-                          <div className="mt-1 flex items-center gap-2">
-                            {garment.availableSizes.length > 0 ? (
-                              <select
-                                value={selectedSize}
-                                onClick={(e) => e.stopPropagation()}
-                                onChange={(e) =>
-                                  handleChangeItemSize(
-                                    slot.id,
-                                    garment.id,
-                                    garment.source,
-                                    e.target.value,
-                                  )
-                                }
-                                aria-label={`${garment.name} 사이즈 선택`}
-                                className="rounded border border-[#D4D4D4] bg-white px-1.5 py-0.5 text-[11px] font-medium text-[#111111]"
-                              >
-                                {garment.availableSizes.map((size) => (
-                                  <option key={size} value={size}>
-                                    {size}
-                                  </option>
-                                ))}
-                              </select>
-                            ) : (
-                              <span className="text-[11px] text-[#666666]">
-                                {selectedSize || '사이즈 정보 없음'}
-                              </span>
-                            )}
-
-                            {garment.price !== null && (
-                              <span className="text-[11px] text-[#666666]">
-                                {garment.price.toLocaleString()}원
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSlots((prev) =>
-                              prev.map((s) =>
-                                s.id === slot.id
-                                  ? {
-                                      ...s,
-                                      items: toggleSlotGarment(s.items, garment),
-                                    }
-                                  : s,
-                              ),
-                            );
-                          }}
-                          className="shrink-0 rounded px-1.5 py-1 text-[11px] text-[#666666] hover:bg-[#F5F5F5]"
-                          aria-label={`${garment.name} 벗기기`}
+                      return (
+                        <div
+                          key={`${garment.source}-${garment.id}`}
+                          className="flex items-center gap-2.5 rounded-lg border border-[#E2E6EB] bg-white p-2"
                         >
-                          ✕
-                        </button>
-                      </div>
-                    ))
+                          {garment.imageUrl ? (
+                            <img
+                              src={garment.imageUrl}
+                              alt={garment.name}
+                              className="h-12 w-12 shrink-0 rounded object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded bg-[#EEF1F4] text-[10px] text-[#5E6773]">
+                              사진 없음
+                            </div>
+                          )}
+
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1">
+                              <span className="rounded bg-[#F3F3F3] px-1.5 py-0.5 text-[10px] font-medium text-[#4F5864]">
+                                {CATEGORY_LABEL[garment.category]}
+                              </span>
+                              {garment.brand && (
+                                <span className="truncate text-[10px] text-[#5E6773]">
+                                  {garment.brand}
+                                </span>
+                              )}
+                            </div>
+                            <p className="truncate text-xs font-medium text-[#0F1217]">
+                              {garment.name}
+                            </p>
+
+                            <div className="mt-1 flex items-center gap-2">
+                              {garment.availableSizes.length > 0 ? (
+                                <select
+                                  value={selectedSize}
+                                  onClick={(e) => e.stopPropagation()}
+                                  onChange={(e) =>
+                                    handleChangeItemSize(
+                                      slot.id,
+                                      garment.id,
+                                      garment.source,
+                                      e.target.value,
+                                    )
+                                  }
+                                  aria-label={`${garment.name} 사이즈 선택`}
+                                  className="rounded border border-[#D3D8DE] bg-white px-1.5 py-0.5 text-[11px] font-medium text-[#0F1217]"
+                                >
+                                  {garment.availableSizes.map((size) => (
+                                    <option key={size} value={size}>
+                                      {size}
+                                    </option>
+                                  ))}
+                                </select>
+                              ) : (
+                                <span className="text-[11px] text-[#5E6773]">
+                                  {selectedSize || '사이즈 정보 없음'}
+                                </span>
+                              )}
+
+                              {garment.price !== null && (
+                                <span className="text-[11px] text-[#5E6773]">
+                                  {garment.price.toLocaleString()}원
+                                </span>
+                              )}
+                            </div>
+
+                            {measure && (
+                              <p className="mt-1 text-[10px] text-[#5E6773]">
+                                {measure}
+                              </p>
+                            )}
+                            {diff && (
+                              <p className="mt-0.5 text-[10px] font-medium text-[#0F1217]">
+                                {diff}
+                              </p>
+                            )}
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSlots((prev) =>
+                                prev.map((s) =>
+                                  s.id === slot.id
+                                    ? {
+                                        ...s,
+                                        items: toggleSlotGarment(
+                                          s.items,
+                                          garment,
+                                        ),
+                                      }
+                                    : s,
+                                ),
+                              );
+                            }}
+                            className="shrink-0 rounded px-1.5 py-1 text-[11px] text-[#5E6773] hover:bg-[#F3F5F8]"
+                            aria-label={`${garment.name} 벗기기`}
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      );
+                    })
                   )}
                 </div>
               </div>
 
               {/* 슬롯 하단 요약 및 저장 */}
-              <div className="mt-3 flex flex-col gap-2 border-t border-[#EFEFEF] pt-3">
-                <div className="flex items-center justify-between text-xs text-[#666666]">
+              <div className="mt-3 flex flex-col gap-2 border-t border-[#EDF0F4] pt-3">
+                <div className="flex items-center justify-between text-xs text-[#5E6773]">
                   <span>착용 {slot.items.length}개</span>
-                  <span className="font-semibold text-[#111111]">
+                  <span className="font-semibold text-[#0F1217]">
                     합계 {totalPrice.toLocaleString()}원
                   </span>
                 </div>
@@ -603,13 +643,13 @@ useEffect(() => {
                       onChange={(e) => setLookNameInput(e.target.value)}
                       placeholder="예: 출근용 M 사이즈 코디"
                       maxLength={50}
-                      className="min-w-0 flex-1 rounded-lg border border-[#D4D4D4] px-2.5 py-1.5 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+                      className="min-w-0 flex-1 rounded-lg border border-[#D3D8DE] px-2.5 py-1.5 text-xs text-[#0F1217] focus:border-[#0F1217] focus:outline-none"
                     />
                     <button
                       type="button"
                       disabled={submitting}
                       onClick={() => handleSaveLook(slot)}
-                      className="rounded-lg bg-[#111111] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#333333] disabled:opacity-50"
+                      className="rounded-lg bg-[#0F1217] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#2D333C] disabled:opacity-50"
                     >
                       {submitting ? '저장 중' : '확인'}
                     </button>
@@ -619,24 +659,35 @@ useEffect(() => {
                         setSavingSlotId(null);
                         setLookNameInput('');
                       }}
-                      className="rounded-lg border border-[#E5E5E5] px-2.5 py-1.5 text-xs text-[#666666]"
+                      className="rounded-lg border border-[#E2E6EB] px-2.5 py-1.5 text-xs text-[#5E6773]"
                     >
                       취소
                     </button>
                   </div>
                 ) : (
-                  <button
-                    type="button"
-                    disabled={slot.items.length === 0}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSavingSlotId(slot.id);
-                      setLookNameInput(`${slot.label} 조합`);
-                    }}
-                    className="w-full rounded-lg bg-[#111111] py-2 text-xs font-semibold text-white hover:bg-[#333333] disabled:bg-[#CCCCCC]"
-                  >
-                    이 코디 저장하기
-                  </button>
+                  <div className="flex items-center gap-2">
+                    {fittingHref && (
+                      <Link
+                        href={fittingHref}
+                        onClick={(e) => e.stopPropagation()}
+                        className="flex-1 rounded-lg border border-[#0F1217] bg-white py-2 text-center text-xs font-semibold text-[#0F1217] hover:bg-[#F3F5F8]"
+                      >
+                        코디 보드에서 보기
+                      </Link>
+                    )}
+                    <button
+                      type="button"
+                      disabled={slot.items.length === 0}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSavingSlotId(slot.id);
+                        setLookNameInput(`${slot.label} 조합`);
+                      }}
+                      className="flex-1 rounded-lg bg-[#0F1217] py-2 text-xs font-semibold text-white hover:bg-[#2D333C] disabled:bg-[#CBD1D8]"
+                    >
+                      이 코디 저장하기
+                    </button>
+                  </div>
                 )}
               </div>
             </section>
@@ -645,25 +696,25 @@ useEffect(() => {
       </div>
 
       {/* 옷 선택 영역 (장바구니 / 내 옷장) */}
-      <section className="rounded-xl border border-[#E5E5E5] bg-white p-4">
+      <section className="rounded-xl border border-[#E2E6EB] bg-white p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-bold text-[#111111]">
+            <h2 className="text-sm font-bold text-[#0F1217]">
               {activeSlot.label}에 입힐 옷 선택
             </h2>
-            <p className="text-xs text-[#666666]">
+            <p className="text-xs text-[#5E6773]">
               옷을 클릭하면 현재 편집 중인 슬롯({activeSlot.label})에 입히거나 벗길 수 있습니다.
             </p>
           </div>
 
-          <div className="flex rounded-lg border border-[#E5E5E5] p-0.5 text-xs">
+          <div className="flex rounded-lg border border-[#E2E6EB] p-0.5 text-xs">
             <button
               type="button"
               onClick={() => setPickerTab('cart')}
               className={`rounded-md px-3 py-1 font-medium ${
                 pickerTab === 'cart'
-                  ? 'bg-[#111111] text-white'
-                  : 'text-[#666666] hover:text-[#111111]'
+                  ? 'bg-[#0F1217] text-white'
+                  : 'text-[#5E6773] hover:text-[#0F1217]'
               }`}
             >
               장바구니 ({cartGarments.length})
@@ -673,8 +724,8 @@ useEffect(() => {
               onClick={() => setPickerTab('closet')}
               className={`rounded-md px-3 py-1 font-medium ${
                 pickerTab === 'closet'
-                  ? 'bg-[#111111] text-white'
-                  : 'text-[#666666] hover:text-[#111111]'
+                  ? 'bg-[#0F1217] text-white'
+                  : 'text-[#5E6773] hover:text-[#0F1217]'
               }`}
             >
               내 옷장 ({closetGarments.length})
@@ -683,7 +734,7 @@ useEffect(() => {
         </div>
 
         {pickerList.length === 0 ? (
-          <div className="rounded-lg bg-[#FAFAFA] p-6 text-center text-xs text-[#666666]">
+          <div className="rounded-lg bg-[#F7F9FB] p-6 text-center text-xs text-[#5E6773]">
             {pickerTab === 'cart'
               ? '장바구니에 담긴 옷이 없습니다. 먼저 상품을 담아 주세요.'
               : '내 옷장에 등록된 옷이 없습니다.'}
@@ -704,11 +755,11 @@ useEffect(() => {
                   onClick={() => handleToggleGarment(garment)}
                   className={`flex flex-col rounded-lg border p-2 text-left transition ${
                     worn
-                      ? 'border-[#111111] bg-[#FAFAFA] ring-1 ring-[#111111]'
-                      : 'border-[#E5E5E5] bg-white hover:border-[#BDBDBD]'
+                      ? 'border-[#0F1217] bg-[#F7F9FB] ring-1 ring-[#0F1217]'
+                      : 'border-[#E2E6EB] bg-white hover:border-[#BCC3CB]'
                   }`}
                 >
-                  <div className="relative mb-2 aspect-square w-full overflow-hidden rounded bg-[#F5F5F5]">
+                  <div className="relative mb-2 aspect-square w-full overflow-hidden rounded bg-[#F3F5F8]">
                     {garment.imageUrl ? (
                       <img
                         src={garment.imageUrl}
@@ -716,22 +767,22 @@ useEffect(() => {
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center text-[11px] text-[#666666]">
+                      <div className="flex h-full w-full items-center justify-center text-[11px] text-[#5E6773]">
                         사진 없음
                       </div>
                     )}
                     {worn && (
-                      <span className="absolute right-1.5 top-1.5 rounded bg-[#111111] px-1.5 py-0.5 text-[10px] font-medium text-white">
+                      <span className="absolute right-1.5 top-1.5 rounded bg-[#0F1217] px-1.5 py-0.5 text-[10px] font-medium text-white">
                         착용 중
                       </span>
                     )}
                   </div>
 
-                  <span className="text-[10px] font-medium text-[#666666]">
+                  <span className="text-[10px] font-medium text-[#5E6773]">
                     {CATEGORY_LABEL[garment.category]}
                     {garment.defaultSize ? ` · ${garment.defaultSize}` : ''}
                   </span>
-                  <span className="line-clamp-2 text-xs font-medium text-[#111111]">
+                  <span className="line-clamp-2 text-xs font-medium text-[#0F1217]">
                     {garment.name}
                   </span>
                 </button>
@@ -742,74 +793,88 @@ useEffect(() => {
       </section>
 
       {/* 저장된 코디 목록 */}
-      <section className="rounded-xl border border-[#E5E5E5] bg-white p-4">
+      <section className="rounded-xl border border-[#E2E6EB] bg-white p-4">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-bold text-[#111111]">
+          <h2 className="text-sm font-bold text-[#0F1217]">
             저장된 코디 ({savedLooks.length})
           </h2>
         </div>
 
         {savedLooks.length === 0 ? (
-          <p className="rounded-lg bg-[#FAFAFA] p-6 text-center text-xs text-[#666666]">
+          <p className="rounded-lg bg-[#F7F9FB] p-6 text-center text-xs text-[#5E6773]">
             아직 저장된 코디가 없습니다. 위 슬롯에서 옷을 조합한 뒤 &ldquo;이 코디 저장하기&rdquo;를 눌러 보세요.
           </p>
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {savedLooks.map((look) => (
-              <div
-                key={look.id}
-                className="flex flex-col justify-between rounded-lg border border-[#E5E5E5] p-3"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-sm font-semibold text-[#111111]">
-                      {look.name}
-                    </h3>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteSavedLook(look)}
-                      className="text-[11px] text-red-600 hover:underline"
-                    >
-                      삭제
-                    </button>
-                  </div>
-                  <p className="mt-1 text-[11px] text-[#666666]">
-                    옷 {look.items.length}개 ·{' '}
-                    {new Date(look.created_at).toLocaleDateString('ko-KR')}
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-1">
-                    {look.items.map((item, idx) => (
-                      <span
-                        key={`${item.item_id}-${idx}`}
-                        className="rounded bg-[#F5F5F5] px-1.5 py-0.5 text-[10px] text-[#555555]"
+            {savedLooks.map((look) => {
+              const lookFittingHref = buildFittingRoomHref(
+                look.items.map((item) => item.item_id),
+              );
+
+              return (
+                <div
+                  key={look.id}
+                  className="flex flex-col justify-between rounded-lg border border-[#E2E6EB] p-3"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="text-sm font-semibold text-[#0F1217]">
+                        {look.name}
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteSavedLook(look)}
+                        className="text-[11px] text-red-600 hover:underline"
                       >
-                        {CATEGORY_LABEL[
-                          item.category === 'outer' ||
-                          item.category === 'top' ||
-                          item.category === 'bottom'
-                            ? item.category
-                            : 'other'
-                        ]}
-                        {item.selected_size ? ` (${item.selected_size})` : ''}
-                      </span>
+                        삭제
+                      </button>
+                    </div>
+                    <p className="mt-1 text-[11px] text-[#5E6773]">
+                      옷 {look.items.length}개 ·{' '}
+                      {new Date(look.created_at).toLocaleDateString('ko-KR')}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      {look.items.map((item, idx) => (
+                        <span
+                          key={`${item.item_id}-${idx}`}
+                          className="rounded bg-[#F3F5F8] px-1.5 py-0.5 text-[10px] text-[#4F5864]"
+                        >
+                          {CATEGORY_LABEL[
+                            item.category === 'outer' ||
+                            item.category === 'top' ||
+                            item.category === 'bottom'
+                              ? item.category
+                              : 'other'
+                          ]}
+                          {item.selected_size ? ` (${item.selected_size})` : ''}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[#EFEFEF] pt-2.5">
+                    {lookFittingHref && (
+                      <Link
+                        href={lookFittingHref}
+                        className="rounded border border-[#0F1217] bg-[#0F1217] px-2 py-1 text-[11px] font-medium text-white hover:bg-[#2D333C]"
+                      >
+                        코디 보드에서 보기
+                      </Link>
+                    )}
+                    {slots.map((slot) => (
+                      <button
+                        key={slot.id}
+                        type="button"
+                        onClick={() => handleApplySavedLook(look, slot.id)}
+                        className="rounded border border-[#D3D8DE] px-2 py-1 text-[11px] font-medium text-[#0F1217] hover:bg-[#F3F5F8]"
+                      >
+                        {slot.label}에 불러오기
+                      </button>
                     ))}
                   </div>
                 </div>
-
-                <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[#EFEFEF] pt-2.5">
-                  {slots.map((slot) => (
-                    <button
-                      key={slot.id}
-                      type="button"
-                      onClick={() => handleApplySavedLook(look, slot.id)}
-                      className="rounded border border-[#D4D4D4] px-2 py-1 text-[11px] font-medium text-[#111111] hover:bg-[#F5F5F5]"
-                    >
-                      {slot.label}에 불러오기
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>

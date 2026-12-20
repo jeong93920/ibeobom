@@ -36,7 +36,7 @@ const CATEGORIES: FixCategory[] = ['top', 'bottom', 'outer'];
 
 function Section({ title, missing, children }: { title: string; missing?: boolean; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-3 border-t border-gray-200 py-5">
+    <section className="flex flex-col gap-3 border-t border-slate-200 py-5">
       <h2 className="flex items-center gap-2 text-sm font-semibold">
         {title}
         {missing && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-800">비어 있음</span>}
@@ -144,26 +144,26 @@ export default function FixForm({ cartItemId, back, product, initial }: FixFormP
   return (
     <main className="mx-auto w-full max-w-lg p-5">
       <header className="flex flex-col gap-1 pb-4">
-        <div className="flex items-center justify-between text-xs text-gray-500">
+        <div className="flex items-center justify-between text-xs text-slate-500">
           <p>정보 채우기</p>
           <Link href="/cart" className="underline">
             장바구니
           </Link>
         </div>
         <h1 className="text-lg font-semibold leading-snug">
-          {product.brand && <span className="mr-1 text-gray-500">{product.brand}</span>}
+          {product.brand && <span className="mr-1 text-slate-500">{product.brand}</span>}
           {product.pending ? name || product.name : product.name}
         </h1>
-        <a href={product.url} target="_blank" rel="noreferrer" className="text-xs text-gray-500 underline">
+        <a href={product.url} target="_blank" rel="noreferrer" className="text-xs text-slate-500 underline">
           {shop}에서 상품 보기
         </a>
         {initial.needsFix.length > 0 && (
-          <p className="mt-2 text-sm text-gray-700">
-            비어 있는 정보: {initial.needsFix.map((f) => FIX_LABELS[f]).join(', ')}. 채우면 피팅룸에서 입어 볼 수 있어요.
+          <p className="mt-2 text-sm text-slate-700">
+            비어 있는 정보: {initial.needsFix.map((f) => FIX_LABELS[f]).join(', ')}. 채우면 AI 피팅과 코디 보드에서 쓸 수 있어요.
           </p>
         )}
         {product.pending && product.shop === 'musinsa' && (
-          <p className="mt-2 rounded bg-gray-100 p-3 text-xs leading-relaxed text-gray-700">
+          <p className="mt-2 rounded bg-slate-100 p-3 text-xs leading-relaxed text-slate-700">
             PC 크롬에서 입어봄 확장 프로그램을 켜고 이 상품 페이지에서 <b>피팅룸에 담기</b>를 누르면 이름, 이미지,
             실측이 자동으로 채워져요.
           </p>
@@ -178,7 +178,7 @@ export default function FixForm({ cartItemId, back, product, initial }: FixFormP
               onChange={(e) => setName(e.target.value)}
               maxLength={100}
               placeholder={`${shop} 상품 페이지에 있는 이름`}
-              className="rounded border border-gray-300 px-3 py-2 text-sm"
+              className="rounded border border-slate-300 px-3 py-2 text-sm"
             />
           </Section>
         )}
@@ -193,7 +193,7 @@ export default function FixForm({ cartItemId, back, product, initial }: FixFormP
                 aria-checked={category === c}
                 onClick={() => setCategory(c)}
                 className={`flex-1 rounded border px-3 py-2 text-sm ${
-                  category === c ? 'border-black bg-black text-white' : 'border-gray-300'
+                  category === c ? 'border-black bg-black text-white' : 'border-slate-300'
                 }`}
               >
                 {CATEGORY_LABELS[c]}
@@ -205,7 +205,7 @@ export default function FixForm({ cartItemId, back, product, initial }: FixFormP
         <Section title="입힐 이미지" missing={missing.has('image')}>
           {product.images.length ? (
             <>
-              <p className="text-xs text-gray-500">옷만 찍힌 사진을 고르면 더 자연스럽게 입혀져요.</p>
+              <p className="text-xs text-slate-500">옷만 찍힌 사진을 고르면 더 자연스럽게 입혀져요.</p>
               <div className="grid grid-cols-4 gap-2">
                 {product.images.map((src, i) => (
                   <button
@@ -226,7 +226,7 @@ export default function FixForm({ cartItemId, back, product, initial }: FixFormP
               </div>
             </>
           ) : (
-            <p className="text-sm text-gray-500">아직 이 상품의 이미지를 가져오지 못했어요.</p>
+            <p className="text-sm text-slate-500">아직 이 상품의 이미지를 가져오지 못했어요.</p>
           )}
         </Section>
 
@@ -240,7 +240,7 @@ export default function FixForm({ cartItemId, back, product, initial }: FixFormP
                   aria-pressed={sameSize(opt, size)}
                   onClick={() => chooseSize(opt)}
                   className={`min-w-12 rounded border px-3 py-1.5 text-sm ${
-                    sameSize(opt, size) ? 'border-black bg-black text-white' : 'border-gray-300'
+                    sameSize(opt, size) ? 'border-black bg-black text-white' : 'border-slate-300'
                   }`}
                 >
                   {opt}
@@ -253,17 +253,17 @@ export default function FixForm({ cartItemId, back, product, initial }: FixFormP
               onChange={(e) => setSize(e.target.value)}
               maxLength={20}
               placeholder="예: M, 95, 30"
-              className="w-32 rounded border border-gray-300 px-3 py-2 text-sm"
+              className="w-32 rounded border border-slate-300 px-3 py-2 text-sm"
             />
           )}
         </Section>
 
         <Section title={`실측${size ? ` (${size})` : ''}`} missing={missing.has('measurements') && !hasShopTable}>
           {!category ? (
-            <p className="text-sm text-gray-500">옷 종류를 먼저 골라 주세요.</p>
+            <p className="text-sm text-slate-500">옷 종류를 먼저 골라 주세요.</p>
           ) : (
             <>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-slate-500">
                 {hasShopTable
                   ? `${shop} 실측표에 이 사이즈가 있어서 그대로 써요. 다르면 직접 입력하세요.`
                   : `${shop} 상품 페이지의 실측 사이즈 표에서 고른 사이즈 한 줄만 옮겨 적어 주세요. 단위는 cm예요.`}
@@ -280,9 +280,9 @@ export default function FixForm({ cartItemId, back, product, initial }: FixFormP
                       value={values[f.name] ?? ''}
                       onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
                       aria-invalid={!!fieldErrors[f.name]}
-                      className={`rounded border px-3 py-2 ${fieldErrors[f.name] ? 'border-red-500' : 'border-gray-300'}`}
+                      className={`rounded border px-3 py-2 ${fieldErrors[f.name] ? 'border-red-500' : 'border-slate-300'}`}
                     />
-                    <span className={`text-xs ${fieldErrors[f.name] ? 'text-red-600' : 'text-gray-400'}`}>
+                    <span className={`text-xs ${fieldErrors[f.name] ? 'text-red-600' : 'text-slate-400'}`}>
                       {fieldErrors[f.name] ?? f.hint}
                     </span>
                   </label>
@@ -297,11 +297,11 @@ export default function FixForm({ cartItemId, back, product, initial }: FixFormP
             {error}
           </p>
         )}
-        <div className="flex gap-2 border-t border-gray-200 pt-5">
+        <div className="flex gap-2 border-t border-slate-200 pt-5">
           <button
             type="button"
             onClick={() => router.push(back)}
-            className="flex-1 rounded border border-gray-300 px-4 py-2.5 text-sm"
+            className="flex-1 rounded border border-slate-300 px-4 py-2.5 text-sm"
           >
             취소
           </button>

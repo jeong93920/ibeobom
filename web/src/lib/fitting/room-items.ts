@@ -9,9 +9,13 @@ import { effectiveItem, type RawSizeTable } from '../cart/effective.ts';
 
 export interface RoomItem {
   id: string;
+  /** 장바구니 옷의 상품 id. 옷장 옷이면 null */
+  productId: string | null;
   source: 'cart' | 'closet';
   name: string;
   brand: string;
+  /** 장바구니 옷의 가격(원). 내 옷장 옷이거나 모르면 null */
+  price: number | null;
   /** 옷 종류를 모르면 null. 정보를 채워야 입힐 수 있다 */
   category: GarmentCategory | null;
   images: string[];
@@ -30,11 +34,13 @@ export interface RoomItem {
 /** GET /api/cart 응답의 항목 중 쓰는 값 */
 export interface CartEntry {
   id: string;
+  product_id?: string;
   selected_size: string;
   overrides: CartItemOverrides;
   product: {
     name: string;
     brand: string;
+    price?: number | null;
     category: string;
     images: string[];
     size_table: RawSizeTable | null;
@@ -100,9 +106,11 @@ export function fromCart(entry: CartEntry): RoomItem {
   const usesOwn = Boolean(overrides.measurements?.length) && sameSize(overrides.measurementsSize ?? '', e.selectedSize);
   return {
     id: entry.id,
+    productId: entry.product_id ?? null,
     source: 'cart',
     name: e.name,
     brand: e.brand,
+    price: product.price == null ? null : Number(product.price) || 0,
     category,
     images: product.images,
     pickedImage: picked && product.images.includes(picked) ? picked : null,
@@ -125,9 +133,11 @@ export function fromCloset(entry: ClosetEntry): RoomItem {
     : toSizeTable(category, entry.size_table);
   return {
     id: entry.id,
+    productId: null,
     source: 'closet',
     name: entry.name,
     brand: entry.brand ?? '',
+    price: null,
     category,
     images: entry.image_url ? [entry.image_url] : [],
     pickedImage: null,
@@ -159,6 +169,20 @@ export function initialWorn(items: RoomItem[], ids: string[]): string[] {
     used.add(category);
     return true;
   });
+}
+
+/**
+ * AI 피팅을 열 때 입혀 둘 옷과 AI에 먼저 맡길 옷.
+ * 고르고 온 옷(?items=)이 있으면 그 옷부터, 없으면 장바구니 순서대로 종류마다 한 벌씩 입힌다.
+ * missing: 고르고 왔지만 장바구니에 없는 옷의 수 (내 옷장 옷이거나 그사이 지운 옷)
+ */
+export function fittingStart(items: RoomItem[], ids: string[], autoCount: number) {
+  const asked = [...new Set(ids.filter(Boolean))];
+  const wearableIds = items.filter((i) => i.category).map((i) => i.id);
+  const picked = asked.filter((id) => wearableIds.includes(id));
+  const worn = initialWorn(items, picked.length ? picked : wearableIds);
+  const auto = [...new Set([...worn, ...picked, ...wearableIds])].slice(0, autoCount);
+  return { worn, auto, missing: asked.filter((id) => !items.some((i) => i.id === id)).length };
 }
 
 const FIELD_LABELS: Record<string, string> = {
