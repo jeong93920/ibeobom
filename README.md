@@ -175,15 +175,3 @@ npm run build --workspace web
 `fitting/`, `extension/`, `mcp-server/`는 각 폴더에서 `npm test`로 돌립니다. `extension/`과 `mcp-server/`는 먼저 `npm ci`가 필요합니다.
 
 Claude에 연결하는 방법은 [MCP 서버 안내](mcp-server/README.md)에, 배포하는 방법은 [배포하기](docs/deploy.md)에 있습니다.
-
-## 일정
-
-| 날짜 | 내용 |
-|---|---|
-| 12/20(일) 23:59 | 코드 제출 마감. 12/21 0시부터 기능 코드 커밋 금지 |
-| 12/21 ~ 12/22 | README, 발표 자료만 수정 |
-| 12/23(수) | 발표 |
-
-## 디자인 출처
-
-- UI 키트: Open Fashion - Free eCommerce UI Kit (Figma Community)

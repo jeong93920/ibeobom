@@ -56,3 +56,6 @@
 - **크롬 사이드 패널:** `360px` ~ `400px` (가로 스크롤 금지, 모든 텍스트 `min-w-0` 적용)
 - **모바일 시안 기준:** `390px`
 - **PC 웹 컨테이너:** 최대 `1024px` (단일 페이지 폼·장바구니는 중앙 정렬)
+## 디자인 출처
+
+- UI 키트: Open Fashion - Free eCommerce UI Kit (Figma Community)
