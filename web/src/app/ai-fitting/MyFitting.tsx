@@ -332,8 +332,8 @@ function Room({ onStale }: { onStale: () => void }) {
       }
     };
     window.addEventListener('message', onMessage);
-    // 준비되기 전에 다른 메뉴에 다녀오면 그사이 온 '준비됐다'는 답을 놓친다. 마네킹 화면을 다시 열어 답을 다시 받는다
-    if (gen.current && !genReadyRef.current) gen.current.setAttribute('src', gen.current.src);
+    // 준비되기 전에 다른 메뉴에 다녀오면 그사이 온 '준비됐다'는 답을 놓친다. 그래서 준비됐는지 다시 묻는다
+    if (!genReadyRef.current) gen.current?.contentWindow?.postMessage({ type: 'ibeobom-hello' }, window.location.origin);
     return () => window.removeEventListener('message', onMessage);
   }, [ask, pump]);
 

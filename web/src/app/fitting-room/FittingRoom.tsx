@@ -88,7 +88,7 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
   const [tab, setTab] = useState<Source>('cart');
   const [kind, setKind] = useState<BoardKind>('top');
   const boardTop = useRef<HTMLDivElement>(null);
-  // 처음 옷을 놓을 때의 주소. 다른 메뉴에 다녀와도 놓은 옷과 자리를 그대로 두려고 기억한다
+  // 옷을 놓을 때의 주소. 같은 주소로 돌아온 것이면 다른 메뉴에 다녀온 것으로 본다
   const openedWith = useRef<string | null>(null);
   // 보드에 놓은 옷. 뒤에 있을수록 위에 겹쳐 보인다
   const [placedIds, setPlacedIds] = useState<string[]>([]);
@@ -120,14 +120,14 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
       // 장바구니·옷장에서 골라 온 옷은 모두 놓고, 그냥 열면 종류마다 한 벌씩 놓는다
       const asked = initialIds.split(',').filter((id) => items.some((i) => i.id === id && i.images.length > 0));
       const placed = asked.length ? [...new Set(asked)] : initialWorn(items, items.filter((i) => i.images.length > 0).map((i) => i.id));
-      if (openedWith.current !== initialIds) {
-        // 담은 옷이 없을 때 연 것은 세지 않는다. 옷을 담고 돌아오면 그때 놓는다
-        if (items.length > 0) openedWith.current = initialIds;
-        setPlacedIds(placed);
-        setSpots(autoSpots(items.filter((i) => placed.includes(i.id))));
-      } else {
-        setPlacedIds((prev) => prev.filter((id) => items.some((i) => i.id === id)));
-      }
+      const again = openedWith.current === initialIds;
+      if (placed.length > 0) openedWith.current = initialIds;
+      // 다른 메뉴에 다녀온 것이면 놓아둔 옷과 자리를 지키고, 장바구니에서 골라 온 옷 중 내린 것만 다시 놓는다
+      setPlacedIds((prev) => {
+        const kept = again ? prev.filter((id) => items.some((i) => i.id === id)) : [];
+        return kept.length > 0 ? [...kept, ...placed.filter((id) => asked.includes(id) && !kept.includes(id))] : placed;
+      });
+      setSpots((prev) => ({ ...autoSpots(items.filter((i) => placed.includes(i.id))), ...(again ? prev : {}) }));
       // 보드에 놓은 옷부터 준비한다
       const queue = [...items].sort((a, b) => Number(placed.includes(b.id)) - Number(placed.includes(a.id)));
       const work = async () => {
