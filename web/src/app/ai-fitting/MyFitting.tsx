@@ -684,12 +684,6 @@ function Room({ onStale }: { onStale: () => void }) {
                               {fitLabels[i.id]?.[size] && <span className="font-semibold text-[#0F1217]"> · 내 몸에 {fitLabels[i.id][size]}</span>}
                             </p>
                           )}
-                          {bases[i.id] && !i.isCutout && (
-                            <div className="text-xs leading-5 text-[#5E6773]">
-                              {/* 코디 보드의 추천은 내 기준 옷과 비교한 것이라 여기와 다를 수 있다 */}
-                              <p className="font-semibold text-[#0F1217]">추천 사이즈 {bases[i.id]} · 내 몸 기준</p>
-                            </div>
-                          )}
                         </div>
                       )}
                     </li>
