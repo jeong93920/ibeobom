@@ -192,7 +192,6 @@ flowchart TB
 | GET | `/api/cart` | 통합 장바구니 |
 | PATCH | `/api/cart/:id` | 사이즈 변경, 옷장으로 이동, 삭제 |
 | GET/PUT | `/api/body-profile` | 키, 몸무게, 체형, 세부 치수 |
-| POST | `/api/images/cutout` | 옷 이미지 배경 제거 후 저장 |
 | DELETE | `/api/me/data` | 내 정보 한 번에 삭제 (범위는 F-60) |
 | GET/PUT | `/api/reference-garments` | 내 기준 옷 |
 | GET | `/api/size/:productId` | 사이즈 비교 결과와 설명 |
