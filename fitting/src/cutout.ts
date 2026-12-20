@@ -167,6 +167,8 @@ export function cropTo(img: RgbaImage, box: Box): RgbaImage {
 
 export interface FlatLayCheck {
   flatLay: boolean;
+  /** 흰 배경 앞의 흰 옷처럼 옷 색이 배경과 비슷해서 옷까지 지워짐 */
+  leaked: boolean;
   /** 클수록 단독컷에 가깝다 (0~1). 여러 장 중 고를 때 쓴다 */
   score: number;
   /** 단독컷이 아니라고 본 이유. 화면이나 기록에 그대로 보여줄 수 있게 한국어로 */
@@ -197,6 +199,17 @@ function skinRatio(img: RgbaImage, box: Box): number {
 }
 
 /**
+ * 배경과 함께 옷까지 지워졌는지 본다. 오차를 줄였을 때 남는 부분이 크게 늘면 옷이 지워진 것이다.
+ * 실제 상품 사진에서 깨끗한 단독컷은 1.05배, 1.4배까지만 늘었고 조각난 흰 티는 1.8배, 2.4배 늘었다.
+ */
+function garmentLeaked(img: RgbaImage, cutout: CutoutResult): boolean {
+  const kept = 1 - cutout.removedRatio;
+  return [[20, 1.3], [12, 1.6]].some(
+    ([tolerance, growth]) => 1 - removeSolidBackground(img, { tolerance }).removedRatio > kept * growth,
+  );
+}
+
+/**
  * 한 장이 옷만 찍힌 단독컷인지 본다. 기준은 실제 상품 이미지를 보고 정했다.
  * - 가장자리가 거의 한 가지 색 (스튜디오 배경)
  * - 지우고 남은 옷이 이미지 가장자리에 닿지 않음 (착용컷은 보통 다리나 머리가 잘림)
@@ -215,7 +228,7 @@ export function checkFlatLay(img: RgbaImage, options: CutoutOptions = {}): FlatL
 
   if (!box) {
     reasons.push('지우고 나니 남은 부분이 없음');
-    return { flatLay: false, score: 0, reasons, cutout };
+    return { flatLay: false, leaked: false, score: 0, reasons, cutout };
   }
 
   const marginX = Math.ceil(img.width * 0.01);
@@ -236,13 +249,17 @@ export function checkFlatLay(img: RgbaImage, options: CutoutOptions = {}): FlatL
   const personLike = topSkin > 0.15 && topSkin > allSkin * 1.8;
   if (personLike) reasons.push('위쪽에 살색이 많음 (모델 착용컷일 수 있음)');
 
+  // 배경이 고르지 않은 사진은 오차를 줄이면 배경이 남아서 판단할 수 없다
+  const leaked = reasons.length === 0 && garmentLeaked(img, cutout);
+  if (leaked) reasons.push('옷 색이 배경과 비슷해서 옷까지 지워짐');
+
   const score =
     (Math.min(1, uniform / 0.95) * 0.4 +
       (touches ? 0 : 0.3) +
       (personLike ? 0 : 0.3)) *
     (cutout.removedRatio < 0.25 || cutout.removedRatio > 0.95 ? 0.5 : 1);
 
-  return { flatLay: reasons.length === 0, score: Math.round(score * 100) / 100, reasons, cutout };
+  return { flatLay: reasons.length === 0, leaked, score: Math.round(score * 100) / 100, reasons, cutout };
 }
 
 export interface FlatLayPick {

@@ -18,6 +18,8 @@ const OTHER_LENGTH = { bag: 52, small: 34 };
 const BAG = /가방|백팩|[가-힣]백(?![가-힣])|bag/i;
 /** 옷이 보드 밖으로 나가서 못 잡게 되지 않도록 가운데 점이 머무는 범위 */
 const EDGE = 8;
+/** 상의가 세 벌부터는 양 끝 옷이 보드 밖으로 잘린다. 소매까지 들어오게 하는 자리 (휴대폰 보드 기준) */
+const UPPER_EDGE = 24;
 
 const clamp = (v: number) => Math.min(100 - EDGE, Math.max(EDGE, v));
 
@@ -44,14 +46,16 @@ function insideY(item: Laid, y: number): number {
 /** 처음 놓는 자리: 상의와 아우터는 윗줄, 하의는 아랫줄에 고르게 나눈다 */
 export function autoSpots(items: Laid[]): Record<string, Spot> {
   const spots: Record<string, Spot> = {};
-  const lay = (row: Laid[], y: number) =>
+  const lay = (row: Laid[], y: number, edge = 0) =>
     row.forEach((item, i) => {
-      spots[item.id] = { x: ((i + 0.5) / row.length) * 100, y: insideY(item, y) };
+      const even = ((i + 0.5) / row.length) * 100;
+      const x = 50 / row.length >= edge ? even : edge + (i / (row.length - 1)) * (100 - 2 * edge);
+      spots[item.id] = { x, y: insideY(item, y) };
     });
   const bottoms = items.filter((i) => i.category === 'bottom');
   const uppers = items.filter((i) => i.category !== 'bottom');
   // 한 줄만 있으면 가운데에 놓는다
-  lay(uppers, bottoms.length ? 25 : 50);
+  lay(uppers, bottoms.length ? 25 : 50, UPPER_EDGE);
   lay(bottoms, uppers.length ? 70 : 50);
   return spots;
 }

@@ -118,6 +118,16 @@ test('배경이 여러 색이면 아니라고 본다', () => {
   assert.ok(c.reasons.includes('배경이 한 가지 색이 아님'));
 });
 
+test('흰 배경 앞의 흰 옷이 조각만 남으면 단독컷으로 보지 않는다', () => {
+  const img = flatLay([232, 232, 232]);
+  // 주름 그림자만 기본 오차를 넘어서 남는다
+  fillRect(img, 45, 30, 12, 60, [200, 200, 200]);
+  const check = checkFlatLay(img);
+  assert.equal(check.leaked, true);
+  assert.equal(check.flatLay, false);
+  assert.equal(checkFlatLay(flatLay()).leaked, false);
+});
+
 test('여러 장 중 단독컷을 고르고, 없으면 null', () => {
   assert.equal(pickFlatLay([modelShot(), flatLay(), modelShot()]).index, 1);
   assert.equal(pickFlatLay([modelShot(), modelShot()]).index, null);
