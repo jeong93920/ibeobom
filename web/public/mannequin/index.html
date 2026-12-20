@@ -1292,9 +1292,11 @@ async function fitCut(id, raw) {
     const low = dilate(P.fit, Math.round(1 * P.ppc), Math.round(1 * P.ppc)); for (let i = (Math.round(P.hemY) + 2) * AW; i < AW * AH; i++) if (!low[i]) allowed[i] = 0; }
   let fitN = 0, cover = 0, spill = 0, topN = 0, topC = 0;
   const tint = new Float32Array(AW * AH); // 초록이 다른 색의 몇 배인지
+  const G0 = new Uint8ClampedArray(AW * AH); // 초록을 빼기 전 값
   for (let i = 0; i < AW * AH; i++) {
     const r = D[i * 4], g = D[i * 4 + 1], b = D[i * 4 + 2], ex = g - Math.max(r, b);
     tint[i] = ex > 12 ? g / Math.max(1, r, b) : 1;
+    G0[i] = g;
     let a = allowed[i] ? Math.min(1, Math.max(0, (45 - ex) / 25)) : 0; // 확실한 초록(G가 R·B보다 45 넘게 큼)은 0, 20 아래는 옷
     if (a > 0 && ex > 0) D[i * 4 + 1] = Math.max(r, b); // 가장자리에 비친 초록 빼기
     D[i * 4 + 3] = Math.round(a * 255);
@@ -1305,6 +1307,12 @@ async function fitCut(id, raw) {
   const hole = new Uint8Array(AW * AH); for (let i = 0; i < AW * AH; i++) if (D[i * 4 + 3] < 128) hole[i] = 1;
   const rim = dilate(hole, 4, 4);
   let inN = 0, inG = 0; for (let i = 0; i < AW * AH; i++) if (!rim[i]) { inN++; if (tint[i] > 1.2) inG++; }
+  // 초록 옷은 위에서 초록을 빼면 회색이 된다. 안쪽은 원래 색으로 되돌리고, 가장자리는 안쪽만큼만 초록을 남긴다
+  if (inG > inN * 0.3) {
+    let sum = 0; for (let i = 0; i < AW * AH; i++) if (!rim[i] && tint[i] > 1.2) sum += tint[i];
+    const own = sum / inG;
+    for (let i = 0; i < AW * AH; i++) if (D[i * 4 + 3]) D[i * 4 + 1] = rim[i] ? Math.min(G0[i], Math.max(D[i * 4], D[i * 4 + 2]) * own) : G0[i];
+  }
   if (P.neck && inG < inN * 0.1) for (let i = 0; i < AW * AH; i++) if (rim[i] && D[i * 4 + 3] && tint[i] > 1.2) D[i * 4 + 3] = Math.round(D[i * 4 + 3] * Math.max(0, 1 - (tint[i] - 1.2) / 0.3));
   if (P.neck) { dropPlaceholder(D, P.neck, top, P.ppc); coverBody(D, P.area, P.neck, P.ppc); tidy(D, P.area); }
   x.putImageData(img, 0, 0);
