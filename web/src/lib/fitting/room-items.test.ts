@@ -4,6 +4,7 @@ import {
   fittingStart,
   fromCart,
   fromCloset,
+  fromPurchased,
   initialWorn,
   measureText,
   photoOverrides,
@@ -11,6 +12,7 @@ import {
   sizesOf,
   toggleWorn,
   type CartEntry,
+  type ClosetEntry,
 } from './room-items.ts';
 
 const row = (size: string, length: number, chest: number) => ({
@@ -139,4 +141,26 @@ test('AI 피팅: 고른 옷이 없거나 입힐 수 없으면 종류마다 첫 �
     assert.deepEqual(r.auto, ['top1', 'bottom1', 'top2']);
   }
   assert.deepEqual(fittingStart([], [], 6), { worn: [], auto: [], missing: 0 });
+});
+
+test('AI 피팅: 산 옷은 장바구니 옷과 섞어 입히고, 사진으로 올린 옷은 뺀다', () => {
+  const owned = (id: string, over: Partial<ClosetEntry> = {}): ClosetEntry => ({
+    id,
+    source: 'purchased',
+    category: 'bottom',
+    name: '청바지',
+    brand: null,
+    image_url: 'https://img/j.jpg',
+    selected_size: '30',
+    size_table: { unit: 'cm', rows: [{ size: '30', measurements: [{ name: '총장', value: 101 }] }] },
+    measurements: null,
+    ...over,
+  });
+  const closet = fromPurchased([owned('own1'), owned('own2'), owned('photo', { source: 'uploaded' }), owned('shoes', { category: 'shoes' })]);
+  assert.deepEqual(closet.map((i) => [i.id, i.source, i.savedSize]), [['own1', 'closet', '30'], ['own2', 'closet', '30']]);
+
+  const r = fittingStart([fromCart(cart('top1')), fromCart(cart('top2')), ...closet], [], 6);
+  assert.deepEqual(r.worn, ['top1', 'own1']);
+  // 입어 두지 않은 산 옷(own2)은 누를 때만 AI에 맡긴다
+  assert.deepEqual(r.auto, ['top1', 'own1', 'top2']);
 });
