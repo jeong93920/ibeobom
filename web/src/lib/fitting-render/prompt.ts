@@ -67,11 +67,18 @@ const inColor = (base: string, color: string) =>
     .replace('from image 2: fabric, color,', 'from image 2: fabric,')
     .replace('- Plain studio lighting', () => `- The garment is sold in several colors. This one is "${color}".\n- Plain studio lighting`);
 
+/**
+ * AI가 알아들을 수 있는 색 이름인지 본다. 'CNGR', 'OLNA'처럼 쇼핑몰이 코드로 적은 색은 보내면 아무 색이나 그릴 수 있어서,
+ * 이런 옷은 색을 안 고른 것처럼 사진 속 색으로 입힌다
+ */
+const COLOR_WORDS =
+  /[가-힣]|black|white|gr[ae]y|navy|blue|green|yellow|orange|pink|purple|violet|brown|beige|ivory|cream|ecru|khaki|olive|charcoal|burgundy|wine|maroon|silver|gold|mint|lavender|lilac|camel|mocha|coffee|choco|oatmeal|sand|stone|taupe|indigo|denim|coral|peach|mustard|rust|teal|melange|natural|\b(?:red|tan|sky|aqua|rose|plum|lime|nude|bone|oat)\b/i;
+
 export function renderPrompt(kind: 'top' | 'bottom', desc: string, cm: number, h: Heights, color = ''): string {
   const t = heightText(kind, cm, h);
   // 상품 이름은 사용자가 고칠 수 있는 값이라 길이와 글자를 줄여서 넣는다
   const safe = desc.replace(/[\r\n{}]/g, ' ').slice(0, 80).trim() || 'the garment';
-  const safeColor = color.replace(/[\r\n{}"]/g, ' ').slice(0, 40).trim();
+  const safeColor = COLOR_WORDS.test(color) ? color.replace(/[\r\n{}"]/g, ' ').slice(0, 40).trim() : '';
   const base = kind === 'top' ? TOP : BOTTOM;
   return (safeColor ? inColor(base, safeColor) : base).replace('{desc}', safe).replace('{waist}', t.waist).replace('{hem}', t.hem);
 }
