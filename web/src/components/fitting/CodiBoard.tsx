@@ -146,7 +146,7 @@ export function CodiBoard({ pieces, selectedId, onSelect, onMove, onRemove }: Co
                   type="button"
                   aria-label={`${piece.name} 보드에서 내리기`}
                   onClick={() => onRemove(piece.id)}
-                  className="pointer-events-auto absolute right-0 top-0 flex h-8 w-8 items-center justify-center bg-[#0F1217] text-white"
+                  className="pointer-events-auto absolute -right-4 -top-4 flex h-8 w-8 items-center justify-center bg-[#0F1217] text-white"
                 >
                   <Icon name="close" size={14} />
                 </button>
@@ -158,13 +158,13 @@ export function CodiBoard({ pieces, selectedId, onSelect, onMove, onRemove }: Co
                   onPointerUp={onResizeEnd}
                   onPointerCancel={onResizeEnd}
                   onKeyDown={(e) => onKey(e, piece)}
-                  className="pointer-events-auto absolute bottom-0 right-0 flex h-8 w-8 cursor-nwse-resize touch-none items-center justify-center bg-[#0F1217] text-white"
+                  className="pointer-events-auto absolute -bottom-4 -right-4 flex h-8 w-8 cursor-nwse-resize touch-none items-center justify-center bg-[#0F1217] text-white"
                 >
                   <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5">
                     <path d="M3 8V3h5M13 8v5H8M3 3l10 10" />
                   </svg>
                 </button>
-                <span className="absolute bottom-0 left-0 max-w-[calc(100%-2rem)] truncate bg-white px-2 py-1 text-[11px] text-[#0F1217]">
+                <span className="absolute bottom-0 left-0 max-w-[calc(100%-1rem)] truncate bg-white px-2 py-1 text-[11px] text-[#0F1217]">
                   {piece.size && <b>{piece.size} </b>}
                   {piece.name}
                   <span className="text-[#5E6773]"> · {piece.owned ? '옷장' : '장바구니'}</span>
