@@ -29,6 +29,7 @@
     }
   ],
   "host_permissions": [
+    "https://ibeobom.vercel.app/*",
     "http://localhost:3000/*"
   ]
 }

@@ -303,8 +303,8 @@ export default function MyFitting() {
     load().catch(() => setPhase('error'));
   }, [load]);
 
-  if (phase === 'loading') return <StateView type="loading" title="피팅룸을 준비하는 중이에요" />;
-  if (phase === 'error') return <StateView type="error" title="피팅룸을 불러오지 못했어요" actionLabel="다시 시도" onAction={() => location.reload()} />;
+  if (phase === 'loading') return <StateView type="loading" title="AI 피팅을 준비하는 중이에요" />;
+  if (phase === 'error') return <StateView type="error" title="AI 피팅을 불러오지 못했어요" actionLabel="다시 시도" onAction={() => location.reload()} />;
   if (phase === 'login')
     return (
       <StateView
@@ -312,7 +312,7 @@ export default function MyFitting() {
         title="로그인이 필요합니다"
         description="로그인하고 내 마네킹을 확정하면 장바구니 옷을 입혀 볼 수 있어요."
         extra={
-          <Link href="/" className="inline-flex h-9 items-center rounded-lg bg-[#111111] px-4 text-xs font-semibold text-white">
+          <Link href="/" className="inline-flex h-9 items-center rounded-lg bg-[#0F1217] px-4 text-xs font-semibold text-white">
             로그인하러 가기
           </Link>
         }
@@ -325,7 +325,7 @@ export default function MyFitting() {
         title="마네킹부터 정해 주세요"
         description="마네킹 설정에서 내 몸을 만들고 '이 마네킹으로 확정'을 누르면, 그 마네킹에 장바구니 옷을 입혀 볼 수 있어요."
         extra={
-          <Link href="/body-profile" className="inline-flex h-9 items-center rounded-lg bg-[#111111] px-4 text-xs font-semibold text-white">
+          <Link href="/body-profile" className="inline-flex h-9 items-center rounded-lg bg-[#0F1217] px-4 text-xs font-semibold text-white">
             마네킹 설정하러 가기
           </Link>
         }
@@ -345,7 +345,7 @@ export default function MyFitting() {
   return (
     <div className="md:grid md:grid-cols-2 md:items-start md:gap-8">
       <section className="sticky top-[var(--site-nav-height,0px)] z-10 -mx-4 bg-white px-4 pb-3 md:mx-0 md:px-0">
-        <div className="relative flex h-[50svh] min-h-72 justify-center overflow-hidden rounded-xl border border-[#E5E5E5] bg-[#E3E3E3] md:h-[calc(100svh-var(--site-nav-height,0px)-9rem)]">
+        <div className="relative flex h-[50svh] min-h-72 justify-center overflow-hidden rounded-xl border border-[#E2E6EB] bg-[#E3E3E3] md:h-[calc(100svh-var(--site-nav-height,0px)-9rem)]">
           <div
             role="img"
             aria-label={`내 마네킹${layers.length ? `, 입은 옷: ${layers.map((l) => `${l.item.name} ${sizeOf(l.item)}`).join(', ')}` : ''}`}
@@ -361,14 +361,14 @@ export default function MyFitting() {
             ))}
           </div>
           {running && (
-            <p className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-[#111111]">
+            <p className="absolute left-3 top-3 bg-white/90 px-3 py-1 text-xs font-semibold text-[#0F1217]">
               옷을 입히는 중이에요
             </p>
           )}
           {worn.length > 0 && (
             <button
               type="button"
-              className="absolute bottom-3 right-3 rounded-lg border border-[#E5E5E5] bg-white px-3 py-1.5 text-xs font-semibold"
+              className="absolute bottom-3 right-3 rounded-lg border border-[#E2E6EB] bg-white px-3 py-1.5 text-xs font-semibold"
               onClick={() => setWorn([])}
             >
               모두 벗기
@@ -389,14 +389,14 @@ export default function MyFitting() {
 
       <section>
         <div className="mb-3 flex items-center justify-between gap-2">
-          <p className="text-xs text-[#666666]">
+          <p className="text-xs text-[#5E6773]">
             확정한 내 마네킹 ({fit.body.sex === 'f' ? '여자' : '남자'} · {fit.body.cm}cm · {fit.body.kg}kg)
           </p>
-          <Link href="/body-profile" className="text-xs font-semibold text-[#111111] underline">
+          <Link href="/body-profile" className="text-xs font-semibold text-[#0F1217] underline">
             마네킹 바꾸기
           </Link>
         </div>
-        {!genReady && wearable.length > 0 && <p className="mb-2 text-xs text-[#666666]">옷 입힐 준비를 하는 중이에요…</p>}
+        {!genReady && wearable.length > 0 && <p className="mb-2 text-xs text-[#5E6773]">옷 입힐 준비를 하는 중이에요…</p>}
 
         {wearable.length === 0 && (
           <StateView
@@ -404,7 +404,7 @@ export default function MyFitting() {
             title="장바구니에 입혀 볼 옷이 없어요"
             description="무신사나 29CM 상품을 담으면 여기서 내 마네킹에 입혀 볼 수 있어요."
             extra={
-              <Link href="/add" className="inline-flex h-9 items-center rounded-lg bg-[#111111] px-4 text-xs font-semibold text-white">
+              <Link href="/add" className="inline-flex h-9 items-center rounded-lg bg-[#0F1217] px-4 text-xs font-semibold text-white">
                 링크로 담기
               </Link>
             }
@@ -420,7 +420,7 @@ export default function MyFitting() {
             const on = worn.includes(i.id);
             const img = i.pickedImage ?? i.images[0];
             return (
-              <li key={i.id} className={`rounded-xl border bg-white p-3 ${on ? 'border-[#111111]' : 'border-[#E5E5E5]'}`}>
+              <li key={i.id} className={`rounded-xl border bg-white p-3 ${on ? 'border-[#0F1217]' : 'border-[#E2E6EB]'}`}>
                 <button
                   type="button"
                   aria-pressed={on}
@@ -430,16 +430,16 @@ export default function MyFitting() {
                   }}
                   className="flex w-full items-center gap-3 text-left"
                 >
-                  <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#F5F5F5]">
+                  <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#F3F5F8]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     {img && <img src={img} alt="" className="h-full w-full object-cover" />}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-xs text-[#666666]">
+                    <span className="block truncate text-xs text-[#5E6773]">
                       {KIND_LABEL[i.category!]} · {i.brand} · 담은 사이즈 {i.savedSize}
                     </span>
-                    <span className="block truncate text-sm font-semibold text-[#111111]">{i.name}</span>
-                    <span className={`block text-xs ${on ? 'font-semibold text-[#111111]' : 'text-[#666666]'}`}>
+                    <span className="block truncate text-sm font-semibold text-[#0F1217]">{i.name}</span>
+                    <span className={`block text-xs ${on ? 'font-semibold text-[#0F1217]' : 'text-[#5E6773]'}`}>
                       {job ? (job.state === 'failed' ? '입히지 못했어요' : job.text) : !has ? '누르면 AI가 입혀요 (처음 한 번 15~30초)' : on ? `${size} 입는 중 · 누르면 벗겨요` : '누르면 입혀요'}
                     </span>
                   </span>
@@ -447,13 +447,13 @@ export default function MyFitting() {
                 {job?.state === 'failed' && (
                   <div className="mt-2 flex items-center justify-between gap-2 text-xs text-[#DC2626]">
                     <span>{job.text}</span>
-                    <button type="button" className="shrink-0 font-semibold text-[#111111] underline" onClick={() => ensure(i, size)}>
+                    <button type="button" className="shrink-0 font-semibold text-[#0F1217] underline" onClick={() => ensure(i, size)}>
                       다시 입히기
                     </button>
                   </div>
                 )}
                 {on && (
-                  <div className="mt-3 border-t border-[#E5E5E5] pt-3">
+                  <div className="mt-3 border-t border-[#E2E6EB] pt-3">
                     <div role="group" aria-label={`${i.name} 사이즈`} className="mb-2 flex flex-wrap gap-1.5">
                       {sizesOf(i.sizeTable).map((s) => (
                         <button
@@ -465,7 +465,7 @@ export default function MyFitting() {
                             ensure(i, s);
                           }}
                           className={`${chip} ${
-                            s === size ? 'border-[#111111] bg-[#111111] text-white' : 'border-[#E5E5E5] bg-white text-[#111111] hover:bg-[#F5F5F5]'
+                            s === size ? 'border-[#0F1217] bg-[#0F1217] text-white' : 'border-[#E2E6EB] bg-white text-[#0F1217] hover:bg-[#F3F5F8]'
                           }`}
                         >
                           {s}
@@ -473,11 +473,11 @@ export default function MyFitting() {
                         </button>
                       ))}
                     </div>
-                    <p className="text-xs leading-5 text-[#666666]">
+                    <p className="text-xs leading-5 text-[#5E6773]">
                       {measureText(i.sizeTable, size) ?? '실측이 없어요'}
-                      {fitLabels[i.id]?.[size] && <span className="font-semibold text-[#111111]"> · 내 몸에 {fitLabels[i.id][size]}</span>}
+                      {fitLabels[i.id]?.[size] && <span className="font-semibold text-[#0F1217]"> · 내 몸에 {fitLabels[i.id][size]}</span>}
                     </p>
-                    {bases[i.id] && <p className="text-xs leading-5 text-[#666666]">AI는 내 몸에 맞는 {bases[i.id]}만 입히고, 다른 사이즈는 실측 비율대로 늘이거나 줄여서 보여 줘요.</p>}
+                    {bases[i.id] && <p className="text-xs leading-5 text-[#5E6773]">AI는 내 몸에 맞는 {bases[i.id]}만 입히고, 다른 사이즈는 실측 비율대로 늘이거나 줄여서 보여 줘요.</p>}
                   </div>
                 )}
               </li>
@@ -486,17 +486,17 @@ export default function MyFitting() {
         </ul>
 
         {notReady.length > 0 && (
-          <div className="mt-4 rounded-xl border border-[#E5E5E5] bg-[#F5F5F5]/60 p-3 text-xs text-[#666666]">
-            <p className="mb-1 font-semibold text-[#111111]">정보를 채워야 입힐 수 있는 옷 {notReady.length}벌</p>
+          <div className="mt-4 rounded-xl border border-[#E2E6EB] bg-[#F3F5F8]/60 p-3 text-xs text-[#5E6773]">
+            <p className="mb-1 font-semibold text-[#0F1217]">정보를 채워야 입힐 수 있는 옷 {notReady.length}벌</p>
             <p>
               옷 종류를 몰라서 입히지 못했어요.{' '}
-              <Link href="/cart" className="font-semibold text-[#111111] underline">
+              <Link href="/cart" className="font-semibold text-[#0F1217] underline">
                 장바구니에서 정보 채우기
               </Link>
             </p>
           </div>
         )}
-        <p className="mt-4 text-xs leading-5 text-[#999999]">
+        <p className="mt-4 text-xs leading-5 text-[#939BA6]">
           처음 입히는 옷은 AI가 내 마네킹에 맞춰 그려서 15~30초 걸려요. 한 번 입힌 옷은 저장돼서 다음부터 바로 보여요.
         </p>
       </section>
