@@ -55,7 +55,7 @@ export function GarmentCard({
         <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white">
           {thumbnail && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={thumbnail} alt="" className="h-full w-full object-contain" />
+            <img src={thumbnail} alt="" className={`h-full w-full ${ready ? 'object-contain' : 'object-cover'}`} />
           )}
         </span>
         <span className="min-w-0 flex-1">

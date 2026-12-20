@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { KINDS, KindTabs, type BoardKind } from '@/app/ai-fitting/KindTabs';
 import { CodiBoard, type BoardPiece } from '@/components/fitting/CodiBoard';
@@ -87,6 +87,7 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
   const [attempt, setAttempt] = useState(0);
   const [tab, setTab] = useState<Source>('cart');
   const [kind, setKind] = useState<BoardKind>('top');
+  const boardTop = useRef<HTMLDivElement>(null);
   // 보드에 놓은 옷. 뒤에 있을수록 위에 겹쳐 보인다
   const [placedIds, setPlacedIds] = useState<string[]>([]);
   const [spots, setSpots] = useState<Record<string, Spot>>({});
@@ -349,10 +350,10 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
   ];
 
   return (
-    <div className="md:grid md:grid-cols-[1.15fr_1fr] md:items-start md:gap-10">
+    <div className="flex flex-col md:grid md:grid-cols-[1.15fr_1fr] md:items-start md:gap-10">
       {/* 넓은 화면에서는 옷 목록을 내려도 보드가 따라온다. 화면보다 길면 안에서 내려서 저장한 코디까지 본다 */}
-      <section className="mb-8 md:sticky md:top-[calc(var(--site-nav-height,0px)+1.5rem)] md:mb-0 md:max-h-[calc(100svh-var(--site-nav-height,0px)-3rem)] md:overflow-y-auto">
-        <div className="relative">
+      <section className="contents md:sticky md:block md:top-[calc(var(--site-nav-height,0px)+1.5rem)] md:max-h-[calc(100svh-var(--site-nav-height,0px)-3rem)] md:overflow-y-auto">
+        <div ref={boardTop} className="relative scroll-mt-[calc(var(--site-nav-height,0px)+1rem)]">
           <CodiBoard
             pieces={pieces}
             selectedId={selectedId}
@@ -377,7 +378,7 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
           </div>
           <div className="flex gap-1.5">
             <Button size="sm" variant="outline" disabled={!placed.length} onClick={() => setSpots(autoSpots(placed))}>
-              가지런히
+              자동 정렬
             </Button>
             <Button
               size="sm"
@@ -418,18 +419,25 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
           <Icon name="arrowRight" size={18} />
         </Link>
 
+        {/* 휴대폰에서는 보드 다음에 바로 옷을 고르게 저장한 코디를 맨 아래로 보낸다 */}
         {room.looks.length > 0 && (
-          <LookCards
-            looks={room.looks}
-            items={items}
-            deletingId={deletingLookId}
-            onOpen={openLook}
-            onDelete={(look) => void deleteLook(look)}
-          />
+          <div className="order-last md:order-none">
+            <LookCards
+              looks={room.looks}
+              items={items}
+              deletingId={deletingLookId}
+              onOpen={(look) => {
+                openLook(look);
+                // 휴대폰에서는 보드가 한참 위에 있어서 펼친 코디가 보이게 올려 준다
+                if (!window.matchMedia('(min-width: 768px)').matches) boardTop.current?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              onDelete={(look) => void deleteLook(look)}
+            />
+          </div>
         )}
       </section>
 
-      <section>
+      <section className="mt-8 md:mt-0">
         <div className="mb-4 flex items-baseline gap-2 text-[#0F1217]">
           <h2 className="text-lg font-semibold">옷 고르기</h2>
         </div>
