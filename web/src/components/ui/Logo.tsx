@@ -19,18 +19,21 @@ function Ticks({ variant }: { variant: LogoVariant }) {
     const width = variant === 'size' ? 1 + (i / count) * 2.4 : variant === 'ruler' ? (major ? 2 : 1.5) : major ? 1.6 : middle ? 1.3 : 0.9;
     return <line key={i} x1={x} x2={x} y1={1} y2={1 + length} strokeWidth={width} vectorEffect="non-scaling-stroke" />;
   });
+  // 그림은 자리만 채우고 폭을 정하지 않게 띄워 둔다. 아이폰 사파리는 svg의 원래 폭을 글자 폭으로 쳐서 눈금이 길게 늘어났다
   return (
-    <svg
-      viewBox="0 0 100 12"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-      className={`block w-full overflow-visible ${variant === 'ruler' ? 'h-[0.3em]' : 'h-[0.24em]'}`}
-      stroke="currentColor"
-      strokeLinecap="butt"
-    >
-      <line x1={0} x2={100} y1={1} y2={1} strokeWidth={variant === 'ruler' ? 2 : 1.6} vectorEffect="non-scaling-stroke" />
-      {ticks}
-    </svg>
+    <span className={`relative block ${variant === 'ruler' ? 'h-[0.3em]' : 'h-[0.24em]'}`}>
+      <svg
+        viewBox="0 0 100 12"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        className="absolute inset-0 block h-full w-full overflow-visible"
+        stroke="currentColor"
+        strokeLinecap="butt"
+      >
+        <line x1={0} x2={100} y1={1} y2={1} strokeWidth={variant === 'ruler' ? 2 : 1.6} vectorEffect="non-scaling-stroke" />
+        {ticks}
+      </svg>
+    </span>
   );
 }
 

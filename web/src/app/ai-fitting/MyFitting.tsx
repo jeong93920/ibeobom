@@ -40,7 +40,7 @@ const chip = 'min-w-9 rounded-lg border px-2.5 py-1.5 text-xs font-semibold tran
 const Z = { bottom: 0, top: 1, outer: 2 } as const;
 const SOURCES = [
   { source: 'cart', title: '장바구니' },
-  { source: 'closet', title: '내 옷장' },
+  { source: 'closet', title: '옷장' },
 ] as const;
 const AUTO_COUNT = 6;
 const UPLOAD_NOTICE =
@@ -449,7 +449,7 @@ function Room({ onStale }: { onStale: () => void }) {
       <StateView
         type="empty"
         title="마네킹부터 정해 주세요"
-        description="마네킹 설정에서 내 몸을 만들고 '이 마네킹으로 확정'을 누르면, 그 마네킹에 장바구니 옷을 입혀 볼 수 있어요."
+        description="키와 체형을 정하면 옷을 입혀 볼 수 있어요."
         extra={
           <Link href="/body-profile" className="inline-flex h-9 items-center rounded-lg bg-[#0F1217] px-4 text-xs font-semibold text-white">
             마네킹 설정하러 가기
@@ -520,7 +520,7 @@ function Room({ onStale }: { onStale: () => void }) {
       <section>
         <div className="mb-3 flex items-center justify-between gap-2">
           <p className="text-xs text-[#5E6773]">
-            확정한 내 마네킹 ({fit.body.sex === 'f' ? '여자' : '남자'} · {fit.body.cm}cm · {fit.body.kg}kg)
+            {fit.body.sex === 'f' ? '여자' : '남자'} · {fit.body.cm}cm · {fit.body.kg}kg
           </p>
           <Link href="/body-profile" className="text-xs font-semibold text-[#0F1217] underline">
             마네킹 바꾸기
@@ -530,13 +530,13 @@ function Room({ onStale }: { onStale: () => void }) {
 
         {missing > 0 && (
           <p role="status" className="mb-2 text-xs text-[#666666]">
-            고른 옷 중 {missing}벌은 장바구니와 내 옷장에 없어서 입히지 못했어요.
+            고른 옷 중 {missing}벌은 장바구니와 옷장에 없어서 입히지 못했어요.
           </p>
         )}
 
         {closetFailed && (
           <p role="status" className="mb-2 text-xs text-[#666666]">
-            내 옷장을 불러오지 못해서 장바구니 옷만 보여요.
+            옷장을 불러오지 못해서 장바구니 옷만 보여요.
           </p>
         )}
 
@@ -544,7 +544,7 @@ function Room({ onStale }: { onStale: () => void }) {
           <StateView
             type="empty"
             title="장바구니에 입혀 볼 옷이 없어요"
-            description="무신사나 29CM 상품을 담으면 여기서 내 마네킹에 입혀 볼 수 있어요."
+            description="무신사나 29CM 옷을 먼저 담아 주세요."
             extra={
               <Link href="/add" className="inline-flex h-9 items-center rounded-lg bg-[#0F1217] px-4 text-xs font-semibold text-white">
                 링크로 담기
@@ -619,11 +619,11 @@ function Room({ onStale }: { onStale: () => void }) {
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-xs text-[#5E6773]">
-                              {i.isCutout ? '직접 올린 옷' : `${i.brand} · ${i.source === 'closet' ? '산' : '담은'} 사이즈 ${i.savedSize}`}
+                              {i.isCutout ? '직접 올린 옷' : `${i.brand} · ${i.savedSize}`}
                             </span>
                             <span className="block truncate text-sm font-semibold text-[#0F1217]">{i.name}</span>
                             <span className={`block text-xs ${on ? 'font-semibold text-[#0F1217]' : 'text-[#5E6773]'}`}>
-                              {job ? (job.state === 'failed' ? '입히지 못했어요' : job.text) : !has ? (i.isCutout ? '누르면 사진을 구글 AI로 보내 입혀요 (처음 한 번 15~30초)' : '누르면 AI가 입혀요 (처음 한 번 15~30초)') : on ? `${!measured ? `${STANDARD_SIZE} ` : i.isCutout ? '' : `${size} `}입는 중 · 누르면 벗겨요` : '누르면 입혀요'}
+                              {job ? (job.state === 'failed' ? '입히지 못했어요' : job.text) : !has ? (i.isCutout ? '눌러서 입히기 (사진을 구글 AI로 보내요)' : '눌러서 입히기') : on ? `${!measured ? `${STANDARD_SIZE} ` : i.isCutout ? '' : `${size} `}입는 중` : '눌러서 입히기'}
                             </span>
                           </span>
                         </button>
@@ -685,15 +685,6 @@ function Room({ onStale }: { onStale: () => void }) {
                               {fitLabels[i.id]?.[size] && <span className="font-semibold text-[#0F1217]"> · 내 몸에 {fitLabels[i.id][size]}</span>}
                             </p>
                           )}
-                          {bases[i.id] && !i.isCutout && (
-                            <div className="text-xs leading-5 text-[#5E6773]">
-                              {/* 코디 보드의 추천은 내 기준 옷과 비교한 것이라 여기와 다를 수 있다 */}
-                              <p>
-                                <span className="font-semibold text-[#0F1217]">추천 사이즈 {bases[i.id]} · 내 몸 기준</span> (코디 보드는 내 기준 옷과 비교해서 다를 수 있어요)
-                              </p>
-                              <p>AI는 {bases[i.id]}만 입히고, 다른 사이즈는 실측 비율대로 늘이거나 줄여서 보여 줘요.</p>
-                            </div>
-                          )}
                         </div>
                       )}
                     </li>
@@ -718,7 +709,7 @@ function Room({ onStale }: { onStale: () => void }) {
           </div>
         )}
         <p className="mt-4 text-xs leading-5 text-[#939BA6]">
-          처음 입히는 옷은 AI가 내 마네킹에 맞춰 그려서 15~30초 걸려요. 한 번 입힌 옷은 저장돼서 다음부터 바로 보여요.
+          처음 입히는 옷은 15~30초 걸려요.
         </p>
       </section>
     </div>

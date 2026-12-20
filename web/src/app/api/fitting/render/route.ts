@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
     if (!s.version) return json({ error: '마네킹 설정에 마네킹을 먼저 확정해 주세요.' }, 409);
     const body = await request.json().catch(() => null);
     const found = await fittingItem(s.supabase, s.user.id, String(body?.cartItemId ?? ''));
-    if (!found) return json({ error: '장바구니와 내 옷장에 없는 옷이에요.' }, 404);
+    if (!found) return json({ error: '장바구니와 옷장에 없는 옷이에요.' }, 404);
     const { item, photoPath } = found;
     if (!item.category) return json({ error: '옷 종류를 먼저 채워 주세요.' }, 400);
     // 내 옷장에 올린 사진은 사용자가 보내도 된다고 동의한 요청만 구글 AI로 보낸다

@@ -106,7 +106,6 @@ export default function ReferenceGarmentsPage() {
           <ul className="mb-4 list-disc rounded-lg bg-[#F3F5F8] py-3 pl-7 pr-3 text-xs leading-5 text-[#4F5864]">
             <li>옷을 바닥에 펼쳐 놓고 재요. 단면은 둘레가 아니라 한쪽 면의 가로 길이예요.</li>
             <li>그 옷을 산 쇼핑몰의 실측표를 보고 적어도 돼요.</li>
-            <li>총장만 넣어도 저장되지만, 많이 넣을수록 비교가 정확해요.</li>
           </ul>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start">
             {(['top', 'bottom'] as const).map((category) => {

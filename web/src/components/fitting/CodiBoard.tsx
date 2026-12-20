@@ -131,7 +131,7 @@ export function CodiBoard({ pieces, selectedId, onSelect, onMove, onRemove }: Co
                 <span className="absolute bottom-0 left-0 max-w-full truncate bg-white px-2 py-1 text-[11px] text-[#0F1217]">
                   {piece.size && <b>{piece.size} </b>}
                   {piece.name}
-                  <span className="text-[#5E6773]"> · {piece.owned ? '내 옷장' : '장바구니'}</span>
+                  <span className="text-[#5E6773]"> · {piece.owned ? '옷장' : '장바구니'}</span>
                 </span>
               </>
             )}

@@ -112,7 +112,7 @@ export default function ClosetPage() {
       <PageHeader
         label="My wardrobe"
         word="Closet"
-        title="내 옷장: 산 옷과 가진 옷"
+        title="옷장"
         count={status === 'ready' ? items.length : undefined}
         actions={
           <>
@@ -131,7 +131,7 @@ export default function ClosetPage() {
               }}
               className="inline-flex h-10 items-center gap-1.5 bg-[#0F1217] px-4 text-sm font-semibold text-white hover:bg-[#2D333C]"
             >
-              <Icon name="plus" size={16} /> 내 옷 사진 등록
+              <Icon name="plus" size={16} /> 옷 등록
             </button>
           )}
           </>
@@ -146,7 +146,7 @@ export default function ClosetPage() {
         <StateView
           type="empty"
           title="로그인이 필요합니다"
-          description="로그인하면 산 옷과 내 옷 사진을 옷장에 모아 둘 수 있습니다."
+          description="로그인하면 가진 옷을 모아 둘 수 있습니다."
           extra={
             <Link
               href="/"
@@ -206,7 +206,7 @@ export default function ClosetPage() {
             <StateView
               type="empty"
               title="아직 옷장이 비어 있습니다"
-              description='가진 옷 사진을 등록하거나, 장바구니에서 "샀어요"를 눌러 옮겨 보세요.'
+              description="옷 사진을 등록하거나 장바구니에서 옮겨 올 수 있습니다."
             />
           ) : (
             <>

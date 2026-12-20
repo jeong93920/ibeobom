@@ -135,7 +135,7 @@ export default function BodyProfilePage() {
       }
       setConfirmed(true);
       setInitial({ sex: body.sex, cm: body.cm, kg: body.kg, u: body.u, bodyType: body.bodyType });
-      setMessage({ type: 'success', text: '내 마네킹을 확정했어요. 이제 AI 피팅에서 장바구니 옷을 이 몸에 입혀 볼 수 있어요.' });
+      setMessage({ type: 'success', text: '마네킹을 확정했어요.' });
     } catch (err) {
       setMessage({ type: 'error', text: err instanceof Error ? err.message : '저장에 실패했습니다.' });
     } finally {
@@ -148,8 +148,7 @@ export default function BodyProfilePage() {
       <PageHeader
         label="My body"
         word="Mannequin"
-        title="내 마네킹 설정"
-        description="성별, 키·몸무게, 체형을 정하면 실제 사람 몸 비율로 내 마네킹이 만들어지고 가슴·허리·허벅지 둘레까지 재 줘요."
+        title="마네킹 설정"
         actions={
           <Link
             href="/cart"
@@ -161,14 +160,14 @@ export default function BodyProfilePage() {
       />
 
       {status === 'loading' && (
-        <StateView type="loading" title="체형 정보를 불러오는 중입니다" description="저장된 마네킹 설정을 확인하고 있습니다." />
+        <StateView type="loading" title="체형 정보를 불러오는 중입니다" />
       )}
 
       {status === 'unauthorized' && (
         <StateView
           type="empty"
           title="로그인이 필요합니다"
-          description="로그인하면 내 키와 체형에 맞춘 마네킹을 저장하고 AI 피팅에서 바로 입어볼 수 있습니다."
+          description="로그인하면 내 키와 체형에 맞춘 마네킹을 저장할 수 있습니다."
           extra={
             <Link
               href="/"
