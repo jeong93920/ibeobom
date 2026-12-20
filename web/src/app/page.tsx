@@ -11,23 +11,12 @@ import { afterLoginCookie } from '@/lib/auth/after-login';
 import { createClient } from '@/lib/supabase/client';
 
 
-// AI 피팅용 마네킹 그림 (가장자리를 흐리게 지운다)
-const FADE = {
-  maskImage:
-    'linear-gradient(to right, transparent 12%, #000 30%, #000 70%, transparent 88%), linear-gradient(to bottom, transparent, #000 6%)',
-  maskComposite: 'intersect',
-  WebkitMaskComposite: 'source-in',
-} as const;
-
-function Look({ body, layers, className }: { body: string; layers: string[]; className?: string }) {
+/** 예시 코디를 입은 마네킹 그림 */
+function Look({ src, className = '' }: { src: string; className?: string }) {
   return (
-    <div className={`relative aspect-[600/1324] ${className ?? ''}`} style={FADE}>
+    <div className={`relative aspect-[600/1324] h-full ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/ai-fitting/${body}/mannequin.webp`} alt="" className="absolute inset-0 h-full w-full" />
-      {layers.map((layer) => (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img key={layer} src={`/ai-fitting/${body}/${layer}.webp`} alt="" className="absolute inset-0 h-full w-full" />
-      ))}
+      <img src={src} alt="" className="absolute inset-0 h-full w-full" />
     </div>
   );
 }
@@ -197,8 +186,8 @@ export default function HomePage() {
           </Link>
         </div>
         <div className="flex h-[420px] items-end justify-center sm:h-full">
-          <Look body="f160-52" layers={['sweatp-S', 'sweat-S']} className="-mr-[8%] h-full" />
-          <Look body="m175-70" layers={['jean-32', 'tee-M']} className="h-full" />
+          <Look src="/home/look-f.webp" className="-mr-[8%]" />
+          <Look src="/home/look-m.webp" />
         </div>
       </section>
 
