@@ -95,13 +95,18 @@ export default function ReferenceGarmentsPage() {
             <li>총장만 넣어도 저장되지만, 많이 넣을수록 비교가 정확해요.</li>
           </ul>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start">
-            {(['top', 'bottom'] as const).map((category) => (
-              <ReferenceGarmentForm
-                key={category}
-                category={category}
-                saved={state.garments.find((g) => g.category === category)?.measurements}
-              />
-            ))}
+            {(['top', 'bottom'] as const).map((category) => {
+              const saved = state.garments.find((g) => g.category === category)?.measurements;
+              // 메뉴를 옮겨도 화면이 숨겨졌다 그대로 다시 보인다(cacheComponents).
+              // 그사이 내 정보를 삭제하는 등 저장된 값이 바뀌었으면 입력칸을 새로 만든다
+              return (
+                <ReferenceGarmentForm
+                  key={`${category}-${JSON.stringify(saved)}`}
+                  category={category}
+                  saved={saved}
+                />
+              );
+            })}
           </div>
         </>
       )}
