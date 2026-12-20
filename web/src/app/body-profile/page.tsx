@@ -25,7 +25,7 @@ interface BodyProfileResponse {
   } | null;
 }
 
-// 다른 화면(담은 옷 입혀보기, 코디 비교)은 아직 마름·보통·통통 세 가지로 체형을 쓴다.
+// 다른 화면(담은 옷 입혀보기)은 아직 마름·보통·통통 세 가지로 체형을 쓴다.
 // 마네킹 만들기에서 고른 체형 이름을 그 셋 중 가까운 것으로 바꿔 같이 저장한다
 function toBodyType(name: string | null): BodyType {
   if (name === '마른') return 'slim';

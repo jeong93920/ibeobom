@@ -55,7 +55,7 @@ export function boardSummary(items: Pick<RoomItem, 'source' | 'price'>[]) {
   };
 }
 
-/** 저장할 코디 (POST /api/looks). 코디 비교 화면과 같은 모양이라 양쪽에서 같이 쓴다 */
+/** 저장할 코디 (POST /api/looks) */
 export function toLookItems(items: RoomItem[], sizeOf: (item: RoomItem) => string): LookItem[] {
   return items.map((item, layer) => {
     const size = sizeOf(item);

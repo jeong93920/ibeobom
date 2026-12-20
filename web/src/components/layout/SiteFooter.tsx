@@ -10,7 +10,6 @@ const COLUMNS = [
       { href: '/cart', label: '장바구니' },
       { href: '/ai-fitting', label: 'AI 피팅' },
       { href: '/fitting-room', label: '코디 보드' },
-      { href: '/compare', label: '코디 비교' },
     ],
   },
   {
