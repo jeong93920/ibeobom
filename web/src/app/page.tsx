@@ -35,7 +35,7 @@ function Look({ body, layers, className }: { body: string; layers: string[]; cla
 const STEPS = [
   { no: '01', title: '담기', text: '무신사·29CM에서 버튼 한 번', href: '/add', img: '/ai-fitting/thumb-sweat.webp' },
   { no: '02', title: '입어보기', text: 'AI가 내 마네킹에 입혀 줘요', href: '/ai-fitting', img: '/ai-fitting/thumb-tee.webp' },
-  { no: '03', title: '비교', text: '사이즈·코디를 나란히', href: '/compare', img: '/ai-fitting/thumb-jean.webp' },
+  { no: '03', title: '비교', text: '사이즈·코디를 나란히', href: '/fitting-room', img: '/ai-fitting/thumb-jean.webp' },
 ];
 
 const FEATURES: { icon: IconName; title: string; text: string }[] = [
