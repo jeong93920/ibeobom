@@ -11,26 +11,6 @@ import { afterLoginCookie } from '@/lib/auth/after-login';
 import { createClient } from '@/lib/supabase/client';
 
 
-// AI 피팅용 마네킹 그림 (가장자리를 흐리게 지운다)
-const FADE = {
-  maskImage:
-    'linear-gradient(to right, transparent 12%, #000 30%, #000 70%, transparent 88%), linear-gradient(to bottom, transparent, #000 6%)',
-  maskComposite: 'intersect',
-  WebkitMaskComposite: 'source-in',
-} as const;
-
-/** outfit: 예시 옷 그림의 색을 바꿔 한 장으로 겹쳐 둔 코디 (public/home) */
-function Look({ body, outfit, className }: { body: string; outfit: string; className?: string }) {
-  return (
-    <div className={`relative aspect-[600/1324] ${className ?? ''}`} style={FADE}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/ai-fitting/${body}/mannequin.webp`} alt="" className="absolute inset-0 h-full w-full" />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/home/${outfit}.webp`} alt="" className="absolute inset-0 h-full w-full" />
-    </div>
-  );
-}
-
 const STEPS = [
   { no: '01', title: '담기', text: '무신사 · 29CM', href: '/add', img: '/ai-fitting/thumb-sweat.webp' },
   { no: '02', title: '입어보기', text: 'AI 피팅', href: '/ai-fitting', img: '/ai-fitting/thumb-tee.webp' },
@@ -196,8 +176,10 @@ export default function HomePage() {
           </Link>
         </div>
         <div className="flex h-[420px] items-end justify-center sm:h-full">
-          <Look body="f160-52" outfit="look-f" className="-mr-[8%] h-full" />
-          <Look body="m175-70" outfit="look-m" className="h-full" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/home/look-f.webp" alt="" className="-mr-[8%] h-full aspect-[600/1324]" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/home/look-m.webp" alt="" className="h-full aspect-[600/1324]" />
         </div>
       </section>
 
