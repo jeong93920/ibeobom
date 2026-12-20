@@ -114,7 +114,7 @@ export default function PasteForm({ initialText }: { initialText: string }) {
           onClick={pasteFromClipboard}
           className="rounded-xl border border-slate-300 py-3 text-sm font-semibold"
         >
-          📋 복사한 링크 붙여넣기
+          복사한 링크 붙여넣기
         </button>
 
         <label className="flex flex-col gap-1 text-sm">
