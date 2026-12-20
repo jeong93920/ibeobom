@@ -7,6 +7,7 @@ import { ImportError, type PagePayload, type ProductRef } from './types.ts';
 export type FetchLike = (input: URL, init: RequestInit) => Promise<Response>;
 
 const TIMEOUT_MS = 8000;
+const OPTIONS_TIMEOUT_MS = 3000;
 const MAX_HTML_BYTES = 3 * 1024 * 1024;
 const USER_AGENT = 'ibeobom/0.1 (+https://github.com/jeong93920/ibeobom)';
 
@@ -43,7 +44,7 @@ export function cm29Colors(scriptTexts: string[]): string[] {
 }
 
 // 12/18 확인: 29CM이 옵션을 페이지 안에 넣지 않고 화면이 뜬 뒤 아래 주소에서 따로 불러온다.
-// 확장 프로그램이 29CM 화면에서 이 주소를 읽는다 (화면이 부르는 것과 같은 요청).
+// 확장 프로그램은 29CM 화면에서, 서버는 링크로 담을 때 이 주소를 읽는다 (화면이 부르는 것과 같은 요청).
 export function cm29OptionsUrl(productId: string): string {
   return `https://bff-api.29cm.co.kr/api/v6/product-detail/${encodeURIComponent(productId)}/options`;
 }
@@ -136,5 +137,30 @@ export async function fetch29cm(ref: ProductRef, fetchFn: FetchLike = fetch): Pr
 
   const html = await res.text();
   if (html.length > MAX_HTML_BYTES) throw new Error('29CM 페이지가 너무 큼');
-  return parse29cmHtml(html, ref.productId);
+  const page = parse29cmHtml(html, ref.productId);
+  if (page.options.length > 0 && page.colors?.length) return page;
+
+  // 옵션이 페이지 안에 없는 상품은 29CM 화면이 따로 부르는 옵션 목록에서 채운다
+  const { sizes, colors } = await fetch29cmChoices(ref.productId, fetchFn);
+  return {
+    ...page,
+    options: page.options.length > 0 ? page.options : sizes,
+    colors: page.colors?.length ? page.colors : colors,
+  };
+}
+
+// 못 읽어도 옷은 담을 수 있으니 실패하면 빈 목록 (정보 채우기에서 직접 적는다)
+async function fetch29cmChoices(productId: string, fetchFn: FetchLike): Promise<{ sizes: string[]; colors: string[] }> {
+  try {
+    const res = await fetchFn(new URL(cm29OptionsUrl(productId)), {
+      redirect: 'manual',
+      headers: { 'user-agent': USER_AGENT, accept: 'application/json' },
+      signal: AbortSignal.timeout(OPTIONS_TIMEOUT_MS),
+    });
+    if (res.status !== 200) return { sizes: [], colors: [] };
+    const json: unknown = await res.json();
+    return { sizes: cm29OptionsFromApi(json), colors: cm29ColorsFromApi(json) };
+  } catch {
+    return { sizes: [], colors: [] };
+  }
 }
