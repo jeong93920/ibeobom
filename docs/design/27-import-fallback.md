@@ -123,8 +123,9 @@ alter table public.import_failures enable row level security;
 AI 렌더를 쓰지 않거나, 써도 실패하는 경우가 있을 때만 만든다.
 
 - 브라우저에서 Supabase Storage에 바로 올림 (로그인 세션 사용)
-- 경로: `{user_id}/cart/{cart_item_id}.jpg`, 긴 변 1200px로 줄여서
+- 경로: `{user_id}/{cart_item_id}.jpg`, 긴 변 1200px로 줄여서
 - 버킷: 지금 있는 비공개 버킷 `closet-images`를 같이 쓸지, 새로 만들지 jwa와 정함
+- `closet-images`를 같이 쓰면 하위 폴더를 만들지 않는다. 내 정보 삭제(#20)가 `{user_id}/` 바로 아래 파일만 지우고, 하위 폴더가 있으면 실패로 끝난다
 - `overrides.imagePath`에 경로 저장 (`{user_id}/`로 시작하는 경로만 받음)
 - 배경 지우기는 B의 `removeSolidBackground`를 쓸지 B가 정함
 

@@ -125,6 +125,16 @@ export function isSameProduct(idText: string, productId: string): boolean {
   return new RegExp(`(^|\\D)${productId}(\\D|$)`).test(idText);
 }
 
+// 옵션 이름이 "COLOR:SIZE"처럼 묶이고 값도 "블랙:M"처럼 붙은 상품 (12/18 29CM 리허설)
+// 사이즈 자리의 값만 돌려준다. 묶인 옵션이 아니면 null
+export function sizeOfCombined(name: string, value: string): string | null {
+  const names = name.split(':');
+  const values = value.split(':');
+  if (names.length < 2 || names.length !== values.length) return null;
+  const at = names.findIndex((n) => /사이즈|size/i.test(n));
+  return at < 0 ? null : values[at].trim() || null;
+}
+
 export function uniqueOptions(values: string[]): string[] {
   return [...new Set(values.map((v) => v.trim()).filter(Boolean))];
 }

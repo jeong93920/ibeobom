@@ -5,6 +5,16 @@ export interface MyDataStore {
   // 장바구니에서 "샀어요"로 옮긴 옷 (cart_items.status = 'closet', #23)
   deleteBoughtClothes(): Promise<void>;
   removePhotos(): Promise<void>;
+  // 피팅룸에 저장한 내 마네킹 그림과 입혀 본 옷 그림
+  removeFittingImages?(): Promise<void>;
+}
+
+const BODY_PROFILE = '체형 정보';
+
+// 다른 정보를 못 지워 실패로 끝나도 체형 정보는 이미 지워졌을 수 있다.
+// 그때도 화면의 입력칸을 비워야 다시 저장해서 되살리는 일이 없다.
+export function isBodyProfileDeleted(failed: unknown): boolean {
+  return Array.isArray(failed) && !failed.includes(BODY_PROFILE);
 }
 
 // 하나가 실패해도 나머지는 지운다. 이미 지운 것을 또 지워도 괜찮아서 그대로 다시 시도하면 된다.
@@ -12,7 +22,7 @@ export async function deleteMyData(
   store: MyDataStore,
 ): Promise<{ failed: string[] }> {
   const steps: Array<[label: string, run: () => Promise<void>]> = [
-    ['체형 정보', () => store.deleteRows('body_profiles')],
+    [BODY_PROFILE, () => store.deleteRows('body_profiles')],
     ['기준 옷 치수', () => store.deleteRows('reference_garments')],
     ['공유 링크', () => store.deleteRows('shares')],
     ['저장한 코디', () => store.deleteRows('looks')],
@@ -26,6 +36,8 @@ export async function deleteMyData(
       },
     ],
   ];
+
+  if (store.removeFittingImages) steps.push(['피팅룸 마네킹 그림', () => store.removeFittingImages!()]);
 
   const failed: string[] = [];
   for (const [label, run] of steps) {

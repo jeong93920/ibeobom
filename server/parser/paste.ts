@@ -36,6 +36,15 @@ export function checkPastedText(text: string): PasteCheck {
   return { ok: false, message: '지금은 무신사와 29CM 상품만 담을 수 있어요.' };
 }
 
+// 로그인한 뒤 돌아올 담기 화면 주소. 공유 문구 전체가 아니라 링크만 남긴다.
+export function addPathFor(text: string): string {
+  try {
+    return `/add?url=${encodeURIComponent(extractUrl(text).href)}`;
+  } catch {
+    return '/add';
+  }
+}
+
 // 공유하기(share_target)로 열리면 앱마다 제목·글·링크를 나눠 보내는 방식이 다르다.
 // 링크가 있는 칸을 찾아 하나의 글로 합친다.
 export function sharedText(params: { title?: string; text?: string; url?: string }): string {

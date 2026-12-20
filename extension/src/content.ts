@@ -20,7 +20,7 @@ import {
   type ReadResult,
 } from './messages.ts';
 import { summarize, type CartRow } from './shops/cart.ts';
-import { read29cm } from './shops/cm29.ts';
+import { read29cm, read29cmOptions } from './shops/cm29.ts';
 import { collectCm29Cart, isCm29CartPage } from './shops/cm29-cart.ts';
 import { isMusinsaCartPage, readMusinsaCart } from './shops/musinsa-cart.ts';
 import { readMusinsa, readMusinsaSelectedSize } from './shops/musinsa.ts';
@@ -58,14 +58,17 @@ function currentProduct() {
   return parseProductUrl(new URL(location.href));
 }
 
-function readPage(): { page: PagePayload; preselected: string } {
+async function readPage(): Promise<{ page: PagePayload; preselected: string }> {
   const ref = currentProduct();
   if (!ref) throw new Error('상품 페이지가 아니에요.');
   if (ref.shop === 'musinsa') {
     const page = readMusinsa(document, ref.productId);
     return { page, preselected: readMusinsaSelectedSize(document, page.options) };
   }
-  return { page: read29cm(document, ref.productId), preselected: '' };
+  const page = read29cm(document, ref.productId);
+  // 화면에 실측표도 사이즈 목록도 없으면 29CM이 따로 불러오는 옵션 목록을 읽는다
+  if (page.options.length === 0) page.options = await read29cmOptions(ref.productId);
+  return { page, preselected: '' };
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -79,7 +82,7 @@ async function readPageWhenReady(): Promise<ReadResult> {
   let last: ReadResult = { ok: false, readError: '상품 정보를 찾지 못했어요.' };
   while (Date.now() < deadline) {
     try {
-      const { page } = readPage();
+      const { page } = await readPage();
       last = { ok: true, page };
       if (page.sizeTable) return last;
     } catch (e) {
@@ -160,15 +163,20 @@ function mount() {
     );
   };
 
-  main.onclick = () => {
+  let reading = false;
+  main.onclick = async () => {
+    // 옵션 목록을 받는 동안(최대 5초) 다시 눌러도 한 번만 읽는다
+    if (reading) return;
     if (!panel.hidden) {
       panel.hidden = true;
       return;
     }
     const url = location.href;
-    let read: ReturnType<typeof readPage>;
+    let read: Awaited<ReturnType<typeof readPage>>;
+    reading = true;
+    show(el('div', { className: 'msg', textContent: '상품 정보를 읽는 중…' }));
     try {
-      read = readPage();
+      read = await readPage();
     } catch (e) {
       // 화면을 못 읽어도 링크만으로 "정보 대기 중" 담기는 할 수 있다
       // 못 읽은 이유는 서버의 실패 기록(#27)에 남도록 같이 보낸다
@@ -179,6 +187,8 @@ function mount() {
         el('div', { className: 'row' }, el('button', { className: 'sub', textContent: '링크만 담기', onclick: () => submit({ url, readError }) })),
       );
       return;
+    } finally {
+      reading = false;
     }
 
     const { page, preselected } = read;

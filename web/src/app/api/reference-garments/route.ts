@@ -71,38 +71,20 @@ export async function PUT(request: Request) {
     throw e;
   }
 
-  // 동일한 사용자의 동일한 종류 기준 옷 조회
-  const { data: existing, error: findError } = await supabase
+  // 사용자별 의류 종류를 기준으로 등록 또는 수정한다.
+  const { data: saved, error: saveError } = await supabase
     .from('reference_garments')
-    .select('id')
-    .eq('user_id', user.id)
-    .eq('category', parsed.category)
-    .maybeSingle();
-
-  if (findError) {
-    console.error('[reference-garments] 기존 데이터 조회 실패', findError);
-    return errorResponse('DB_ERROR', '기준 옷을 확인하지 못했어요.', 500);
-  }
-
-  // UNIQUE 제약조건 추가 전 임시 저장 방식.
-  // 동시 요청에 대한 중복 방지는 D 담당자와 협의 필요.
-  const query = existing
-    ? supabase
-        .from('reference_garments')
-        .update({
-          measurements: parsed.measurements,
-          source: parsed.source,
-        })
-        .eq('id', existing.id)
-        .eq('user_id', user.id)
-    : supabase.from('reference_garments').insert({
+    .upsert(
+      {
         user_id: user.id,
         category: parsed.category,
         measurements: parsed.measurements,
         source: parsed.source,
-      });
-
-  const { data: saved, error: saveError } = await query
+      },
+      {
+        onConflict: 'user_id,category',
+      },
+    )
     .select('id, user_id, category, measurements, source, created_at')
     .single();
 
