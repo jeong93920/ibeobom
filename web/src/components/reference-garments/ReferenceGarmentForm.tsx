@@ -70,13 +70,13 @@ export function ReferenceGarmentForm({ category, saved }: Props) {
       onSubmit={handleSubmit}
       noValidate
       aria-labelledby={`${category}-title`}
-      className="flex flex-col gap-4 rounded-xl border border-[#E5E5E5] bg-white p-4 sm:p-5"
+      className="flex flex-col gap-4 rounded-xl border border-[#E2E6EB] bg-white p-4 sm:p-5"
     >
       <div className="flex items-center justify-between">
-        <h2 id={`${category}-title`} className="text-sm font-semibold text-[#111111]">
+        <h2 id={`${category}-title`} className="text-sm font-semibold text-[#0F1217]">
           {label}
         </h2>
-        <span className="text-xs text-[#666666]">{registered ? '등록됨' : '아직 없음'}</span>
+        <span className="text-xs text-[#5E6773]">{registered ? '등록됨' : '아직 없음'}</span>
       </div>
 
       <div className="grid grid-cols-2 gap-x-3 gap-y-4">
@@ -85,7 +85,7 @@ export function ReferenceGarmentForm({ category, saved }: Props) {
           const error = errors[field.name];
           return (
             <div key={field.name} className="flex min-w-0 flex-col gap-1.5">
-              <label htmlFor={id} className="text-xs font-semibold text-[#111111]">
+              <label htmlFor={id} className="text-xs font-semibold text-[#0F1217]">
                 {field.name} (cm){field.required && <span className="text-[#DC2626]"> *</span>}
               </label>
               <input
@@ -100,13 +100,13 @@ export function ReferenceGarmentForm({ category, saved }: Props) {
                 aria-invalid={Boolean(error)}
                 aria-describedby={`${id}-hint`}
                 className={[
-                  'h-10 w-full rounded-lg border bg-white px-3 text-sm text-[#111111] focus:border-[#111111] focus:outline-none',
-                  error ? 'border-[#DC2626]' : 'border-[#E5E5E5]',
+                  'h-10 w-full rounded-lg border bg-white px-3 text-sm text-[#0F1217] focus:border-[#0F1217] focus:outline-none',
+                  error ? 'border-[#DC2626]' : 'border-[#E2E6EB]',
                 ].join(' ')}
               />
               <span
                 id={`${id}-hint`}
-                className={`text-[11px] ${error ? 'text-[#DC2626]' : 'text-[#666666]'}`}
+                className={`text-[11px] ${error ? 'text-[#DC2626]' : 'text-[#5E6773]'}`}
               >
                 {error || field.hint}
               </span>
