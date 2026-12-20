@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StateView } from '@/components/ui/StateView';
 import { boardSummary } from '@/lib/fitting/board';
+import { drawnSize, LAYER_ORDER, layerKey } from '@/lib/fitting/look-figure';
 import { hasMeasures, outlineMeasures, STANDARD_SIZE, wearMeasures } from '@/lib/fitting-render/measures';
 import {
   fittingStart,
@@ -36,8 +37,6 @@ type Job = { state: 'waiting' | 'running' | 'failed'; text: string };
 type Phase = 'loading' | 'login' | 'unconfirmed' | 'ready' | 'error';
 
 const chip = 'min-w-9 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors';
-// 아래에 그릴수록 먼저
-const Z = { bottom: 0, top: 1, outer: 2 } as const;
 const SOURCES = [
   { source: 'cart', title: '장바구니' },
   { source: 'closet', title: '옷장' },
@@ -45,16 +44,6 @@ const SOURCES = [
 const AUTO_COUNT = 6;
 const UPLOAD_NOTICE =
   '직접 올린 옷이에요. AI로 입히려면 배경을 지운 옷 사진을 구글 AI(Gemini)로 보내야 해요. 보내고 입혀 볼까요?';
-
-/** 서버의 layerName과 같은 규칙: {장바구니 id}-{대문자 사이즈의 UTF-8 16진수} */
-function layerKey(id: string, size: string): string {
-  const hex = Array.from(new TextEncoder().encode(size.trim().toUpperCase()), (b) => b.toString(16).padStart(2, '0')).join('');
-  return `${id}-${hex.slice(0, 40)}`;
-}
-
-/** 그림을 저장하고 찾을 때 쓰는 사이즈. 실측이 없는 옷은 어느 사이즈든 보통 치수 그림 한 장을 쓴다 */
-const drawnSize = (item: RoomItem, size: string) =>
-  item.category && hasMeasures(item.category, item.sizeTable, item.name) ? size : STANDARD_SIZE;
 
 /** 저장된 그림 주소를 data URL로 (마네킹 화면에 넘겨 비율 맞추기에 쓴다) */
 async function toDataUrl(url: string): Promise<string> {
@@ -461,7 +450,7 @@ function Room({ onStale }: { onStale: () => void }) {
   const sizeOf = (i: RoomItem) => sizes[i.id] ?? i.savedSize;
   const layers = items
     .filter((i) => worn.includes(i.id) && i.category)
-    .sort((a, b) => Z[a.category!] - Z[b.category!])
+    .sort((a, b) => LAYER_ORDER[a.category!] - LAYER_ORDER[b.category!])
     .map((i) => ({ item: i, url: fit.layers[layerKey(i.id, drawnSize(i, sizeOf(i)))] }))
     .filter((l) => l.url);
   const wearable = items.filter((i) => i.category);

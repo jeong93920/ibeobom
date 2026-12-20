@@ -20,7 +20,8 @@ import {
 } from '@/lib/fitting/room-items';
 import type { References } from '@/lib/fitting/size-advice';
 import type { ReferenceGarment } from '../../../../shared/types.ts';
-import { LOOK_NAME_MAX_LENGTH, type LookItem } from '@/lib/looks/looks';
+import { LOOK_NAME_MAX_LENGTH } from '@/lib/looks/looks';
+import { LookCards, type SavedLook } from './LookCards';
 
 const LOADING: PhotoState = { status: 'loading' };
 // 사진 처리가 무거워서 한 번에 세 벌씩 준비한다
@@ -30,12 +31,6 @@ const CARD = { ratio: 4 / 5, height: 36 };
 
 type Source = RoomItem['source'];
 type ClosetState = 'ready' | 'notYet' | 'error';
-
-interface SavedLook {
-  id: string;
-  name: string;
-  items: LookItem[];
-}
 
 interface Room {
   items: RoomItem[];
@@ -409,27 +404,6 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
           {notice}
         </p>
 
-        {room.looks.length > 0 && (
-          <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="저장한 코디">
-            {room.looks.map((look) => (
-              <span key={look.id} className="flex shrink-0 bg-[#EFF2F5] text-xs text-[#0F1217]">
-                <button type="button" onClick={() => openLook(look)} className="h-8 pl-3 pr-1.5 hover:bg-[#E2E6EB]">
-                  {look.name}
-                </button>
-                <button
-                  type="button"
-                  aria-label={`${look.name} 코디 지우기`}
-                  disabled={deletingLookId === look.id}
-                  onClick={() => void deleteLook(look)}
-                  className="h-8 w-8 text-[#6E7783] hover:bg-[#E2E6EB] hover:text-[#0F1217] disabled:opacity-40"
-                >
-                  ×
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
-
         <Link
           href={placedIds.length ? `/ai-fitting?items=${encodeURIComponent(placedIds.join(','))}` : '/ai-fitting'}
           className="mt-4 flex items-center justify-between gap-3 bg-[#0F1217] px-5 py-4 text-white hover:bg-[#262C35]"
@@ -437,6 +411,16 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
           <span className="text-sm font-semibold">AI 피팅에서 입어 보기</span>
           <Icon name="arrowRight" size={18} />
         </Link>
+
+        {room.looks.length > 0 && (
+          <LookCards
+            looks={room.looks}
+            items={items}
+            deletingId={deletingLookId}
+            onOpen={openLook}
+            onDelete={(look) => void deleteLook(look)}
+          />
+        )}
       </section>
 
       <section>
