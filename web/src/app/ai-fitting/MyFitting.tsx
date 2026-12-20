@@ -52,7 +52,40 @@ async function readError(res: Response, fallback: string): Promise<string> {
   return body?.error ?? fallback;
 }
 
+type RoomData =
+  | { kind: 'login' | 'error' | 'unconfirmed' }
+  | { kind: 'ready'; fit: FitState; entries: CartEntry[]; cartOk: boolean };
+
+async function readRoom(): Promise<RoomData> {
+  try {
+    const res = await fetch('/api/fitting', { cache: 'no-store' });
+    if (res.status === 401) return { kind: 'login' };
+    if (!res.ok) return { kind: 'error' };
+    const data = (await res.json()) as ({ confirmed: true } & FitState) | { confirmed: false };
+    if (!data.confirmed) return { kind: 'unconfirmed' };
+    const cart = await fetch('/api/cart', { cache: 'no-store' });
+    const entries = cart.ok ? (((await cart.json()) as { items?: CartEntry[] }).items ?? []) : [];
+    return { kind: 'ready', fit: data, entries, cartOk: cart.ok };
+  } catch {
+    return { kind: 'error' };
+  }
+}
+
+/** 마네킹이나 장바구니가 바뀌었는지 비교할 값 */
+const signature = (room: RoomData) =>
+  room.kind === 'ready' ? JSON.stringify([room.fit.version, room.cartOk, room.entries]) : room.kind;
+
+const askedItems = () => new URLSearchParams(window.location.search).get('items') ?? '';
+
+// 다른 메뉴로 가도 Next가 이 화면을 지우지 않고 숨겨 두었다가 그대로 다시 보여 준다(cacheComponents).
+// 그사이 마네킹이나 장바구니가 바뀌었으면 key를 바꿔 처음부터 다시 띄운다
 export default function MyFitting() {
+  const [round, setRound] = useState(0);
+  const restart = useCallback(() => setRound((r) => r + 1), []);
+  return <Room key={round} onStale={restart} />;
+}
+
+function Room({ onStale }: { onStale: () => void }) {
   const [phase, setPhase] = useState<Phase>('loading');
   const [fit, setFit] = useState<FitState | null>(null);
   const [items, setItems] = useState<RoomItem[]>([]);
@@ -70,7 +103,8 @@ export default function MyFitting() {
   const busy = useRef(false);
   const fitRef = useRef<FitState | null>(null);
   const genReadyRef = useRef(false);
-  const loaded = useRef(false);
+  // 처음 불러온 내용. 화면으로 돌아왔을 때 지금 서버 내용과 비교한다
+  const loaded = useRef<Promise<{ signature: string; asked: string }> | null>(null);
   const baseRef = useRef<Record<string, string>>({});
 
   const setJob = (key: string, job: Job | null) =>
@@ -276,23 +310,23 @@ export default function MyFitting() {
   }, [genReady, items, pickBase]);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/fitting', { cache: 'no-store' });
-    if (res.status === 401) return setPhase('login');
-    if (!res.ok) return setPhase('error');
-    const data = (await res.json()) as ({ confirmed: true } & FitState) | { confirmed: false };
-    if (!data.confirmed) return setPhase('unconfirmed');
+    const asked = askedItems();
+    const room = await readRoom();
+    const seen = { signature: signature(room), asked };
+    if (room.kind !== 'ready') {
+      setPhase(room.kind);
+      return seen;
+    }
+    const { fit: data, entries, cartOk } = room;
     fitRef.current = data;
     setFit(data);
-    const cart = await fetch('/api/cart', { cache: 'no-store' });
-    const entries = cart.ok ? (((await cart.json()) as { items?: CartEntry[] }).items ?? []) : [];
     const list = entries.map(fromCart);
     setItems(list);
     setSizes(Object.fromEntries(list.map((i) => [i.id, i.savedSize])));
     // /ai-fitting?items=장바구니 항목 id,… 로 열면 고른 옷을 입혀 둔다. 없으면 종류마다 첫 옷
-    const asked = new URLSearchParams(window.location.search).get('items') ?? '';
     const start = fittingStart(list, asked.split(','), AUTO_COUNT);
     setWorn(start.worn);
-    setMissing(cart.ok ? start.missing : 0);
+    setMissing(cartOk ? start.missing : 0);
     setPhase('ready');
     // 담아 둔 사이즈로 아직 안 입혀 본 옷은 자동으로 입힌다
     // 장바구니에 옷이 많으면 하루 상한을 금방 쓰니, 6벌만 (입혀 둔 옷, 고르고 온 옷부터) 자동으로 입히고 나머지는 누를 때 입힌다
@@ -300,13 +334,28 @@ export default function MyFitting() {
       const item = list.find((i) => i.id === id);
       if (item) ensure(item, item.savedSize);
     }
+    return seen;
   }, [ensure]);
 
   useEffect(() => {
-    if (loaded.current) return;
-    loaded.current = true;
-    load().catch(() => setPhase('error'));
-  }, [load]);
+    const first = loaded.current;
+    if (!first) {
+      loaded.current = load();
+      loaded.current.catch(() => setPhase('error'));
+      return;
+    }
+    // 숨겨졌다가 다시 보일 때: 바뀐 게 없으면 고른 사이즈와 입은 옷을 그대로 둔다
+    let hidden = false;
+    (async () => {
+      const seen = await first;
+      const now = signature(await readRoom());
+      const asked = askedItems();
+      if (!hidden && (now !== seen.signature || (asked && asked !== seen.asked))) onStale();
+    })().catch(() => {});
+    return () => {
+      hidden = true;
+    };
+  }, [load, onStale]);
 
   if (phase === 'loading') return <StateView type="loading" title="AI 피팅을 준비하는 중이에요" />;
   if (phase === 'error') return <StateView type="error" title="AI 피팅을 불러오지 못했어요" actionLabel="다시 시도" onAction={() => location.reload()} />;
