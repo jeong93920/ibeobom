@@ -19,6 +19,7 @@ Claude 같은 AI가 내 장바구니와 옷장을 보고 코디를 만들고, �
 
 1. Node.js 22.18 이상이 필요합니다.
 2. `web/.env.local`에 `NEXT_PUBLIC_SUPABASE_URL`과 `NEXT_PUBLIC_SUPABASE_ANON_KEY`를 넣습니다. 서버 전용 키(`SUPABASE_SERVICE_ROLE_KEY`)는 이 서버에서 쓰지 않습니다.
+   - 내 컴퓨터에서 켠 사이트를 쓰면 `IBEOBOM_SITE_URL=http://localhost:3000`도 넣습니다. 없으면 코디 링크가 배포한 사이트로 열려서, 내 DB에 저장한 옷이 보이지 않습니다.
 3. 설치하고 로그인합니다.
 
 ```bash
