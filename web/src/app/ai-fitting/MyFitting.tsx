@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StateView } from '@/components/ui/StateView';
+import { boardSummary } from '@/lib/fitting/board';
 import { hasMeasures, outlineMeasures, STANDARD_SIZE, wearMeasures } from '@/lib/fitting-render/measures';
 import {
   fittingStart,
@@ -15,6 +16,7 @@ import {
   type ClosetEntry,
   type RoomItem,
 } from '@/lib/fitting/room-items';
+import { KIND_LABEL, KINDS, KindTabs, type Kind } from './KindTabs';
 
 // 피팅룸: 마네킹 설정에서 확정한 내 마네킹에 장바구니 옷과 내 옷장의 옷(산 옷, 직접 올린 옷)을 섞어 입힌다.
 // 아직 입혀 본 적 없는 옷(사이즈)은 자동으로 Gemini에 맡긴다. 순서는
@@ -34,9 +36,12 @@ type Job = { state: 'waiting' | 'running' | 'failed'; text: string };
 type Phase = 'loading' | 'login' | 'unconfirmed' | 'ready' | 'error';
 
 const chip = 'min-w-9 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors';
-const KIND_LABEL = { top: '상의', bottom: '하의', outer: '아우터' } as const;
 // 아래에 그릴수록 먼저
 const Z = { bottom: 0, top: 1, outer: 2 } as const;
+const SOURCES = [
+  { source: 'cart', title: '장바구니' },
+  { source: 'closet', title: '옷장' },
+] as const;
 const AUTO_COUNT = 6;
 const UPLOAD_NOTICE =
   '직접 올린 옷이에요. AI로 입히려면 배경을 지운 옷 사진을 구글 AI(Gemini)로 보내야 해요. 보내고 입혀 볼까요?';
@@ -116,6 +121,7 @@ function Room({ onStale }: { onStale: () => void }) {
   const [items, setItems] = useState<RoomItem[]>([]);
   const [sizes, setSizes] = useState<Record<string, string>>({});
   const [worn, setWorn] = useState<string[]>([]);
+  const [kind, setKind] = useState<Kind>('top');
   const [missing, setMissing] = useState(0);
   const [closetFailed, setClosetFailed] = useState(false);
   const [jobs, setJobs] = useState<Record<string, Job>>({});
@@ -361,6 +367,9 @@ function Room({ onStale }: { onStale: () => void }) {
     // /ai-fitting?items=장바구니 항목 id,… 로 열면 고른 옷을 입혀 둔다. 없으면 종류마다 첫 옷
     const start = fittingStart(list, asked.split(','), AUTO_COUNT);
     setWorn(start.worn);
+    // 입고 시작하는 옷이 있는 종류를 먼저 편다
+    const has = (k: Kind, ids?: string[]) => list.some((i) => i.category === k && (!ids || ids.includes(i.id)));
+    setKind(KINDS.find((k) => has(k, start.worn)) ?? KINDS.find((k) => has(k)) ?? 'top');
     setMissing(cartOk && closetOk ? start.missing : 0);
     setClosetFailed(!closetOk);
     setPhase('ready');
@@ -456,6 +465,9 @@ function Room({ onStale }: { onStale: () => void }) {
     .map((i) => ({ item: i, url: fit.layers[layerKey(i.id, drawnSize(i, sizeOf(i)))] }))
     .filter((l) => l.url);
   const wearable = items.filter((i) => i.category);
+  const shown = wearable.filter((i) => i.category === kind);
+  const summary = boardSummary(wearable.filter((i) => worn.includes(i.id)));
+  const noPrice = items.some((i) => worn.includes(i.id) && i.category && i.source === 'cart' && i.price === null);
   const notReady = items.filter((i) => !i.category);
   const running = Object.entries(jobs).some(([key, j]) => j.state !== 'failed' && items.some((i) => key.startsWith(i.id)));
 
@@ -540,114 +552,155 @@ function Room({ onStale }: { onStale: () => void }) {
           />
         )}
 
-        <ul className="flex flex-col gap-2">
-          {wearable.map((i) => {
-            const size = sizeOf(i);
-            const measured = hasMeasures(i.category!, i.sizeTable, i.name);
-            const key = layerKey(i.id, drawnSize(i, size));
-            const has = !!fit.layers[key];
-            const job = jobs[key];
-            const on = worn.includes(i.id);
-            const img = i.pickedImage ?? i.images[0];
-            return (
-              <li key={i.id} className={`rounded-xl border bg-white p-3 ${on ? 'border-[#0F1217]' : 'border-[#E2E6EB]'}`}>
-                <div className="flex items-start gap-2">
-                  <button
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => {
-                      const draw = !has && !job;
-                      if (draw && !ensure(i, size)) return;
-                      // 고르고 왔지만 아직 안 그린 옷은 벗기지 않고 바로 입힌다
-                      if (!(draw && on)) setWorn((prev) => toggleWorn(items, prev, i.id));
-                    }}
-                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
-                  >
-                    <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#F3F5F8]">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {img && <img src={img} alt="" className="h-full w-full object-cover" />}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-xs text-[#5E6773]">
-                        {i.source === 'closet' && <span className="font-semibold text-[#0F1217]">옷장 · </span>}
-                        {KIND_LABEL[i.category!]} · {i.isCutout ? '직접 올린 옷' : `${i.brand} · ${i.savedSize}`}
-                      </span>
-                      <span className="block truncate text-sm font-semibold text-[#0F1217]">{i.name}</span>
-                      <span className={`block text-xs ${on ? 'font-semibold text-[#0F1217]' : 'text-[#5E6773]'}`}>
-                        {job ? (job.state === 'failed' ? '입히지 못했어요' : job.text) : !has ? (i.isCutout ? '눌러서 입히기 (사진을 구글 AI로 보내요)' : '눌러서 입히기') : on ? `${!measured ? `${STANDARD_SIZE} ` : i.isCutout ? '' : `${size} `}입는 중` : '눌러서 입히기'}
-                      </span>
-                    </span>
-                  </button>
-                  {i.source === 'cart' && (
-                    <button
-                      type="button"
-                      disabled={removing === i.id}
-                      onClick={() => void remove(i)}
-                      aria-label={`${i.name} 장바구니에서 삭제`}
-                      className="shrink-0 px-1 py-0.5 text-xs text-[#5E6773] underline hover:text-[#0F1217] disabled:opacity-50"
-                    >
-                      삭제
-                    </button>
-                  )}
-                </div>
-                {job?.state === 'failed' && (
-                  <div className="mt-2 flex items-center justify-between gap-2 text-xs text-[#DC2626]">
-                    <span>{job.text}</span>
-                    <button type="button" className="shrink-0 font-semibold text-[#0F1217] underline" onClick={() => ensure(i, size)}>
-                      다시 입히기
-                    </button>
-                  </div>
-                )}
-                {on && (
-                  <div className="mt-3 border-t border-[#E2E6EB] pt-3">
-                    {/* 직접 올린 옷은 사이즈가 하나라 고를 것이 없다 */}
-                    <div role="group" aria-label={`${i.name} 사이즈`} className="mb-2 flex flex-wrap gap-1.5 empty:hidden">
-                      {(i.isCutout ? [] : sizesOf(i.sizeTable)).map((s) => (
+        {wearable.length > 0 && (
+          <>
+            <KindTabs
+              items={wearable}
+              worn={worn}
+              active={kind}
+              onPick={setKind}
+              statusOf={(i) => {
+                const job = jobs[layerKey(i.id, drawnSize(i, sizeOf(i)))];
+                return job ? (job.state === 'failed' ? '입히지 못했어요' : '입히는 중…') : null;
+              }}
+            />
+            <p className="mb-4 flex items-baseline justify-between gap-2 border-b border-[#E2E6EB] pb-3 text-xs text-[#5E6773]">
+              <span>
+                입은 옷 {summary.buying + summary.owned}벌{summary.owned > 0 && ` · 가진 옷 ${summary.owned}벌`}
+              </span>
+              <span>
+                새로 사는 금액 <b className="text-sm text-[#0F1217]">{summary.total.toLocaleString('ko-KR')}원</b>
+                {noPrice && ' (가격을 모르는 옷 제외)'}
+              </span>
+            </p>
+            {shown.length === 0 && (
+              <p className="rounded-xl border border-dashed border-[#C7CDD4] p-6 text-center text-xs leading-5 text-[#5E6773]">
+                입혀 볼 {KIND_LABEL[kind]}가 아직 없어요.{' '}
+                <Link href="/add" className="font-semibold text-[#0F1217] underline">
+                  링크로 담기
+                </Link>
+              </p>
+            )}
+            {SOURCES.map(({ source, title }) => {
+              const list = shown.filter((i) => i.source === source);
+              if (!list.length) return null;
+              return (
+                <section key={source} aria-label={`${title} ${KIND_LABEL[kind]}`} className="mb-5">
+                  <h2 className="mb-2 text-xs font-semibold text-[#0F1217]">
+                    {title} <span className="font-normal text-[#5E6773]">{list.length}</span>
+                  </h2>
+              <ul className="flex flex-col gap-2">
+                {list.map((i) => {
+                  const size = sizeOf(i);
+                  const measured = hasMeasures(i.category!, i.sizeTable, i.name);
+                  const key = layerKey(i.id, drawnSize(i, size));
+                  const has = !!fit.layers[key];
+                  const job = jobs[key];
+                  const on = worn.includes(i.id);
+                  const img = i.pickedImage ?? i.images[0];
+                  return (
+                    <li key={i.id} className={`rounded-xl border bg-white p-3 ${on ? 'border-[#0F1217]' : 'border-[#E2E6EB]'}`}>
+                      <div className="flex items-start gap-2">
                         <button
-                          key={s}
                           type="button"
-                          aria-pressed={s === size}
+                          aria-pressed={on}
                           onClick={() => {
-                            setSizes((prev) => ({ ...prev, [i.id]: s }));
-                            ensure(i, s);
+                            const draw = !has && !job;
+                            if (draw && !ensure(i, size)) return;
+                            // 고르고 왔지만 아직 안 그린 옷은 벗기지 않고 바로 입힌다
+                            if (!(draw && on)) setWorn((prev) => toggleWorn(items, prev, i.id));
                           }}
-                          className={`${chip} ${
-                            s === size ? 'border-[#0F1217] bg-[#0F1217] text-white' : 'border-[#E2E6EB] bg-white text-[#0F1217] hover:bg-[#F3F5F8]'
-                          }`}
+                          className="flex min-w-0 flex-1 items-center gap-3 text-left"
                         >
-                          {s}
-                          {bases[i.id] === s && <span className="ml-1 font-normal">추천</span>}
+                          <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#F3F5F8]">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            {img && <img src={img} alt="" className="h-full w-full object-cover" />}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-xs text-[#5E6773]">
+                              {i.isCutout ? '직접 올린 옷' : `${i.brand} · ${i.savedSize}`}
+                            </span>
+                            <span className="block truncate text-sm font-semibold text-[#0F1217]">{i.name}</span>
+                            <span className={`block text-xs ${on ? 'font-semibold text-[#0F1217]' : 'text-[#5E6773]'}`}>
+                              {job ? (job.state === 'failed' ? '입히지 못했어요' : job.text) : !has ? (i.isCutout ? '눌러서 입히기 (사진을 구글 AI로 보내요)' : '눌러서 입히기') : on ? `${!measured ? `${STANDARD_SIZE} ` : i.isCutout ? '' : `${size} `}입는 중` : '눌러서 입히기'}
+                            </span>
+                          </span>
                         </button>
-                      ))}
-                    </div>
-                    {!measured && (
-                      <p className="text-xs leading-5 text-[#5E6773]">
-                        <span className="font-semibold text-[#0F1217]">실측이 없어서 보통 치수로 입혀요.</span> 기장과 품은 실제와 다를 수 있어요.{' '}
                         {i.source === 'cart' && (
-                          <Link href="/cart" className="font-semibold text-[#0F1217] underline">
-                            장바구니에서 실측 넣기
-                          </Link>
+                          <button
+                            type="button"
+                            disabled={removing === i.id}
+                            onClick={() => void remove(i)}
+                            aria-label={`${i.name} 장바구니에서 삭제`}
+                            className="shrink-0 px-1 py-0.5 text-xs text-[#5E6773] underline hover:text-[#0F1217] disabled:opacity-50"
+                          >
+                            삭제
+                          </button>
                         )}
-                      </p>
-                    )}
-                    {measured && (
-                      <p className="text-xs leading-5 text-[#5E6773]">
-                        {measureText(i.sizeTable, size) ?? '실측이 없어요'}
-                        {fitLabels[i.id]?.[size] && <span className="font-semibold text-[#0F1217]"> · 내 몸에 {fitLabels[i.id][size]}</span>}
-                      </p>
-                    )}
-                    {bases[i.id] && !i.isCutout && (
-                      <div className="text-xs leading-5 text-[#5E6773]">
-                        {/* 코디 보드의 추천은 내 기준 옷과 비교한 것이라 여기와 다를 수 있다 */}
-                        <p className="font-semibold text-[#0F1217]">추천 사이즈 {bases[i.id]} · 내 몸 기준</p>
                       </div>
-                    )}
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                      {job?.state === 'failed' && (
+                        <div className="mt-2 flex items-center justify-between gap-2 text-xs text-[#DC2626]">
+                          <span>{job.text}</span>
+                          <button type="button" className="shrink-0 font-semibold text-[#0F1217] underline" onClick={() => ensure(i, size)}>
+                            다시 입히기
+                          </button>
+                        </div>
+                      )}
+                      {on && (
+                        <div className="mt-3 border-t border-[#E2E6EB] pt-3">
+                          {/* 직접 올린 옷은 사이즈가 하나라 고를 것이 없다 */}
+                          <div role="group" aria-label={`${i.name} 사이즈`} className="mb-2 flex flex-wrap gap-1.5 empty:hidden">
+                            {(i.isCutout ? [] : sizesOf(i.sizeTable)).map((s) => (
+                              <button
+                                key={s}
+                                type="button"
+                                aria-pressed={s === size}
+                                onClick={() => {
+                                  setSizes((prev) => ({ ...prev, [i.id]: s }));
+                                  ensure(i, s);
+                                }}
+                                className={`${chip} ${
+                                  s === size ? 'border-[#0F1217] bg-[#0F1217] text-white' : 'border-[#E2E6EB] bg-white text-[#0F1217] hover:bg-[#F3F5F8]'
+                                }`}
+                              >
+                                {s}
+                                {bases[i.id] === s && <span className="ml-1 font-normal">추천</span>}
+                              </button>
+                            ))}
+                          </div>
+                          {!measured && (
+                            <p className="text-xs leading-5 text-[#5E6773]">
+                              <span className="font-semibold text-[#0F1217]">실측이 없어서 보통 치수로 입혀요.</span> 기장과 품은 실제와 다를 수 있어요.{' '}
+                              {i.source === 'cart' && (
+                                <Link href="/cart" className="font-semibold text-[#0F1217] underline">
+                                  장바구니에서 실측 넣기
+                                </Link>
+                              )}
+                            </p>
+                          )}
+                          {measured && (
+                            <p className="text-xs leading-5 text-[#5E6773]">
+                              {measureText(i.sizeTable, size) ?? '실측이 없어요'}
+                              {fitLabels[i.id]?.[size] && <span className="font-semibold text-[#0F1217]"> · 내 몸에 {fitLabels[i.id][size]}</span>}
+                            </p>
+                          )}
+                          {bases[i.id] && !i.isCutout && (
+                            <div className="text-xs leading-5 text-[#5E6773]">
+                              {/* 코디 보드의 추천은 내 기준 옷과 비교한 것이라 여기와 다를 수 있다 */}
+                              <p className="font-semibold text-[#0F1217]">추천 사이즈 {bases[i.id]} · 내 몸 기준</p>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+                </section>
+              );
+            })}
+          </>
+        )}
 
         {notReady.length > 0 && (
           <div className="mt-4 rounded-xl border border-[#E2E6EB] bg-[#F3F5F8]/60 p-3 text-xs text-[#5E6773]">
