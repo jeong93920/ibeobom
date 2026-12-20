@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
       return json({ error: `오늘 입혀 볼 수 있는 양(${DAILY_LIMIT}장)을 다 썼어요. 내일 다시 시도해 주세요.` }, 429);
     }
     const kind = item.category === 'bottom' ? 'bottom' : 'top';
-    const prompt = renderPrompt(kind, `${item.brand} ${item.name}`.trim(), cm, { hem, waist });
+    const prompt = renderPrompt(kind, `${item.brand} ${item.name}`.trim(), cm, { hem, waist }, item.overrides.color);
     try {
       const raw = await renderImage(fill, image, prompt);
       return json({ raw });
