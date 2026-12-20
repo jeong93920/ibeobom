@@ -23,7 +23,8 @@ export async function POST(request: NextRequest) {
     if (!found) return json({ error: '장바구니와 내 옷장에 없는 옷이에요.' }, 404);
     const { item, photoPath } = found;
     if (!item.category) return json({ error: '옷 종류를 먼저 채워 주세요.' }, 400);
-    // 내 옷장에 올린 사진은 사용자가 그 옷을 눌러 입힐 때만 여기로 온다
+    // 내 옷장에 올린 사진은 사용자가 보내도 된다고 동의한 요청만 구글 AI로 보낸다
+    if (photoPath && body?.sendPhoto !== true) return json({ error: '옷 사진을 구글 AI로 보내도 되는지 먼저 확인해 주세요.' }, 400);
     const image = photoPath ? await closetPhoto(photoPath) : (item.pickedImage ?? item.images[0]);
     if (!image) return json({ error: '입힐 상품 사진이 없어요.' }, 400);
     const fill = fromDataUrl(body?.fill);

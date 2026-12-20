@@ -133,6 +133,8 @@ function Room({ onStale }: { onStale: () => void }) {
   // 처음 불러온 내용. 화면으로 돌아왔을 때 지금 서버 내용과 비교한다
   const loaded = useRef<Promise<{ room: RoomData; asked: string }> | null>(null);
   const baseRef = useRef<Record<string, string>>({});
+  // 사진을 구글 AI로 보내도 된다고 동의한, 직접 올린 옷
+  const agreed = useRef(new Set<string>());
 
   const setJob = (key: string, job: Job | null) =>
     setJobs((prev) => {
@@ -211,7 +213,7 @@ function Room({ onStale }: { onStale: () => void }) {
           res = await fetch('/api/fitting/render', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ cartItemId: item.id, fill: prep.fill, heights: prep.heights, cm: prep.cm }),
+            body: JSON.stringify({ cartItemId: item.id, fill: prep.fill, heights: prep.heights, cm: prep.cm, sendPhoto: agreed.current.has(item.id) }),
           });
           if (res.status !== 429 || (await res.clone().text()).includes('다 썼어요')) break;
           setJob(key, { state: 'running', text: '입히려는 옷이 많아서 잠깐 기다리는 중…' });
@@ -289,16 +291,21 @@ function Room({ onStale }: { onStale: () => void }) {
     }
   }, [renderOne]);
 
-  /** 아직 그림이 없는 옷이면 입히기 줄에 넣는다 */
+  /** 아직 그림이 없는 옷이면 입히기 줄에 넣는다. 직접 올린 옷은 사진을 보내도 되는지 먼저 물어보고, 거절하면 false */
   const ensure = useCallback(
     (item: RoomItem, picked: string) => {
       const size = drawnSize(item, picked);
       const key = layerKey(item.id, size);
-      if (!item.category || fitRef.current?.layers[key]) return;
-      if (queue.current.some((q) => layerKey(q.item.id, q.size) === key)) return;
+      if (!item.category || fitRef.current?.layers[key]) return true;
+      if (queue.current.some((q) => layerKey(q.item.id, q.size) === key)) return true;
+      if (item.isCutout && !agreed.current.has(item.id)) {
+        if (!window.confirm(UPLOAD_NOTICE)) return false;
+        agreed.current.add(item.id);
+      }
       queue.current.push({ item, size });
       setJob(key, { state: 'waiting', text: '입힐 차례를 기다리는 중…' });
       void pump();
+      return true;
     },
     [pump],
   );
@@ -550,11 +557,9 @@ function Room({ onStale }: { onStale: () => void }) {
                     aria-pressed={on}
                     onClick={() => {
                       const draw = !has && !job;
-                      // 직접 올린 사진은 구글 AI로 보내기 전에 꼭 물어본다
-                      if (draw && i.isCutout && !window.confirm(UPLOAD_NOTICE)) return;
+                      if (draw && !ensure(i, size)) return;
                       // 고르고 왔지만 아직 안 그린 옷은 벗기지 않고 바로 입힌다
                       if (!(draw && on)) setWorn((prev) => toggleWorn(items, prev, i.id));
-                      if (draw) ensure(i, size);
                     }}
                     className="flex min-w-0 flex-1 items-center gap-3 text-left"
                   >
@@ -569,7 +574,7 @@ function Room({ onStale }: { onStale: () => void }) {
                       </span>
                       <span className="block truncate text-sm font-semibold text-[#0F1217]">{i.name}</span>
                       <span className={`block text-xs ${on ? 'font-semibold text-[#0F1217]' : 'text-[#5E6773]'}`}>
-                        {job ? (job.state === 'failed' ? '입히지 못했어요' : job.text) : !has ? (i.isCutout ? '누르면 사진을 구글 AI로 보내 입혀요 (처음 한 번 15~30초)' : '누르면 AI가 입혀요 (처음 한 번 15~30초)') : on ? `${measured ? size : STANDARD_SIZE} 입는 중 · 누르면 벗겨요` : '누르면 입혀요'}
+                        {job ? (job.state === 'failed' ? '입히지 못했어요' : job.text) : !has ? (i.isCutout ? '누르면 사진을 구글 AI로 보내 입혀요 (처음 한 번 15~30초)' : '누르면 AI가 입혀요 (처음 한 번 15~30초)') : on ? `${!measured ? `${STANDARD_SIZE} ` : i.isCutout ? '' : `${size} `}입는 중 · 누르면 벗겨요` : '누르면 입혀요'}
                       </span>
                     </span>
                   </button>
@@ -595,8 +600,9 @@ function Room({ onStale }: { onStale: () => void }) {
                 )}
                 {on && (
                   <div className="mt-3 border-t border-[#E2E6EB] pt-3">
-                    <div role="group" aria-label={`${i.name} 사이즈`} className="mb-2 flex flex-wrap gap-1.5">
-                      {sizesOf(i.sizeTable).map((s) => (
+                    {/* 직접 올린 옷은 사이즈가 하나라 고를 것이 없다 */}
+                    <div role="group" aria-label={`${i.name} 사이즈`} className="mb-2 flex flex-wrap gap-1.5 empty:hidden">
+                      {(i.isCutout ? [] : sizesOf(i.sizeTable)).map((s) => (
                         <button
                           key={s}
                           type="button"
@@ -630,7 +636,7 @@ function Room({ onStale }: { onStale: () => void }) {
                         {fitLabels[i.id]?.[size] && <span className="font-semibold text-[#0F1217]"> · 내 몸에 {fitLabels[i.id][size]}</span>}
                       </p>
                     )}
-                    {bases[i.id] && (
+                    {bases[i.id] && !i.isCutout && (
                       <div className="text-xs leading-5 text-[#5E6773]">
                         {/* 코디 보드의 추천은 내 기준 옷과 비교한 것이라 여기와 다를 수 있다 */}
                         <p>
