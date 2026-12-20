@@ -1,6 +1,6 @@
 import { useRef, type KeyboardEvent, type PointerEvent } from 'react';
 import { Icon } from '@/components/ui/Icon';
-import { moveSpot, type Spot } from '@/lib/fitting/board';
+import { moveSpot, resizeSpot, type Spot } from '@/lib/fitting/board';
 
 export interface BoardPiece {
   id: string;
@@ -22,6 +22,7 @@ interface CodiBoardProps {
   pieces: BoardPiece[];
   selectedId: string | null;
   onSelect: (id: string | null) => void;
+  /** 옮기거나 크기를 바꿨을 때 */
   onMove: (id: string, spot: Spot) => void;
   onRemove: (id: string) => void;
 }
@@ -34,10 +35,12 @@ const ARROWS: Record<string, [number, number]> = {
   ArrowDown: [0, STEP],
 };
 
-// 옷을 펼쳐 놓고 끌어서 옮기는 판. 키보드로는 방향키로 옮기고 Delete로 내린다.
+// 옷을 펼쳐 놓고 끌어서 옮기는 판. 고른 옷은 오른쪽 아래 모서리를 끌어서 크기를 바꾼다.
+// 키보드로는 방향키로 옮기고, +와 -로 크기를 바꾸고, Delete로 내린다.
 export function CodiBoard({ pieces, selectedId, onSelect, onMove, onRemove }: CodiBoardProps) {
   const board = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: string; x: number; y: number; spot: Spot } | null>(null);
+  const resize = useRef<{ id: string; from: number; spot: Spot } | null>(null);
 
   // 겹친 순서가 바뀌어도 요소 자리는 그대로 둔다. 자리를 옮기면 끌던 손이 놓인다
   const ordered = pieces.map((piece, i) => ({ piece, z: i + 1 })).sort((a, b) => a.piece.id.localeCompare(b.piece.id));
@@ -60,9 +63,28 @@ export function CodiBoard({ pieces, selectedId, onSelect, onMove, onRemove }: Co
   const onEnd = () => {
     drag.current = null;
   };
+  /** 옷 가운데에서 손가락(마우스)까지의 거리 */
+  const reach = (e: PointerEvent, spot: Spot) => {
+    const rect = board.current!.getBoundingClientRect();
+    return Math.hypot(e.clientX - rect.left - (spot.x / 100) * rect.width, e.clientY - rect.top - (spot.y / 100) * rect.height);
+  };
+  const onResizeDown = (e: PointerEvent<HTMLButtonElement>, piece: BoardPiece) => {
+    if (e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    resize.current = { id: piece.id, from: Math.max(1, reach(e, piece.spot)), spot: piece.spot };
+  };
+  const onResize = (e: PointerEvent<HTMLButtonElement>) => {
+    const r = resize.current;
+    if (r) onMove(r.id, resizeSpot(r.spot, reach(e, r.spot) / r.from));
+  };
+  const onResizeEnd = () => {
+    resize.current = null;
+  };
   const onKey = (e: KeyboardEvent, piece: BoardPiece) => {
     const arrow = ARROWS[e.key];
     if (arrow) onMove(piece.id, moveSpot(piece.spot, ...arrow));
+    else if (e.key === '+' || e.key === '=') onMove(piece.id, resizeSpot(piece.spot, 1.1));
+    else if (e.key === '-') onMove(piece.id, resizeSpot(piece.spot, 1 / 1.1));
     else if (e.key === 'Delete' || e.key === 'Backspace') onRemove(piece.id);
     else return;
     e.preventDefault();
@@ -87,14 +109,14 @@ export function CodiBoard({ pieces, selectedId, onSelect, onMove, onRemove }: Co
             style={{
               left: `${piece.spot.x}%`,
               top: `${piece.spot.y}%`,
-              height: `${piece.height}%`,
+              height: `${piece.height * (piece.spot.scale ?? 1)}%`,
               aspectRatio: piece.ratio,
               zIndex: z,
             }}
           >
             <button
               type="button"
-              aria-label={`${piece.name}${piece.size ? ` ${piece.size}` : ''}, 끌거나 방향키로 옮기기`}
+              aria-label={`${piece.name}${piece.size ? ` ${piece.size}` : ''}, 끌거나 방향키로 옮기기, 더하기와 빼기로 크기 바꾸기`}
               aria-pressed={selected}
               onPointerDown={(e) => onDown(e, piece)}
               onPointerMove={onDrag}
@@ -128,7 +150,21 @@ export function CodiBoard({ pieces, selectedId, onSelect, onMove, onRemove }: Co
                 >
                   <Icon name="close" size={14} />
                 </button>
-                <span className="absolute bottom-0 left-0 max-w-full truncate bg-white px-2 py-1 text-[11px] text-[#0F1217]">
+                <button
+                  type="button"
+                  aria-label={`${piece.name} 크기 바꾸기`}
+                  onPointerDown={(e) => onResizeDown(e, piece)}
+                  onPointerMove={onResize}
+                  onPointerUp={onResizeEnd}
+                  onPointerCancel={onResizeEnd}
+                  onKeyDown={(e) => onKey(e, piece)}
+                  className="pointer-events-auto absolute bottom-0 right-0 flex h-8 w-8 cursor-nwse-resize touch-none items-center justify-center bg-[#0F1217] text-white"
+                >
+                  <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5">
+                    <path d="M3 8V3h5M13 8v5H8M3 3l10 10" />
+                  </svg>
+                </button>
+                <span className="absolute bottom-0 left-0 max-w-[calc(100%-2rem)] truncate bg-white px-2 py-1 text-[11px] text-[#0F1217]">
                   {piece.size && <b>{piece.size} </b>}
                   {piece.name}
                   <span className="text-[#5E6773]"> · {piece.owned ? '옷장' : '장바구니'}</span>
