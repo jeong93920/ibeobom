@@ -1,0 +1,82 @@
+// 코디 보드: 옷을 바닥에 펼쳐 놓듯 늘어놓을 때의 자리와 크기를 계산한다.
+// 자리는 보드 크기에 대한 %(옷의 가운데 점), 크기는 실측 총장(cm)으로 정해서 사이즈를 바꾸면 옷도 커지거나 작아진다.
+import type { GarmentCategory } from '../../../../shared/size-types.ts';
+import type { LookItem } from '../looks/looks.ts';
+import type { RoomItem } from './room-items.ts';
+
+export interface Spot {
+  x: number;
+  y: number;
+}
+
+/** 보드 세로 길이를 몇 cm로 볼지 */
+export const BOARD_CM = 190;
+/** 총장 실측이 없을 때 쓰는 길이 */
+const DEFAULT_LENGTH: Record<GarmentCategory, number> = { top: 68, outer: 72, bottom: 102 };
+/** 옷이 보드 밖으로 나가서 못 잡게 되지 않도록 가운데 점이 머무는 범위 */
+const EDGE = 8;
+
+const clamp = (v: number) => Math.min(100 - EDGE, Math.max(EDGE, v));
+
+/** 옷 사진의 높이(보드 높이의 %) */
+export function boardHeight(item: Pick<RoomItem, 'category' | 'sizeTable'>, size: string): number {
+  const row = item.sizeTable?.sizes[size] as Record<string, number | undefined> | undefined;
+  const cm = row?.length || DEFAULT_LENGTH[item.category ?? 'top'];
+  return (cm / BOARD_CM) * 100;
+}
+
+/** 처음 놓는 자리: 상의와 아우터는 윗줄, 하의는 아랫줄에 고르게 나눈다 */
+export function autoSpots(items: Pick<RoomItem, 'id' | 'category'>[]): Record<string, Spot> {
+  const spots: Record<string, Spot> = {};
+  const lay = (row: Pick<RoomItem, 'id' | 'category'>[], y: number) =>
+    row.forEach((item, i) => {
+      spots[item.id] = { x: ((i + 0.5) / row.length) * 100, y };
+    });
+  const bottoms = items.filter((i) => i.category === 'bottom');
+  const uppers = items.filter((i) => i.category !== 'bottom');
+  // 한 줄만 있으면 가운데에 놓는다
+  lay(uppers, bottoms.length ? 25 : 50);
+  lay(bottoms, uppers.length ? 70 : 50);
+  return spots;
+}
+
+/** 끌어서 옮긴 만큼(보드 크기에 대한 %) 더한다 */
+export function moveSpot(from: Spot, dx: number, dy: number): Spot {
+  return { x: clamp(from.x + dx), y: clamp(from.y + dy) };
+}
+
+/** 새로 살 옷(장바구니)과 가진 옷(옷장)을 나눠 세고, 새로 사는 금액만 더한다 */
+export function boardSummary(items: Pick<RoomItem, 'source' | 'price'>[]) {
+  const buying = items.filter((i) => i.source === 'cart');
+  return {
+    buying: buying.length,
+    owned: items.length - buying.length,
+    total: buying.reduce((sum, i) => sum + (i.price ?? 0), 0),
+  };
+}
+
+/** 저장할 코디 (POST /api/looks). 코디 비교 화면과 같은 모양이라 양쪽에서 같이 쓴다 */
+export function toLookItems(items: RoomItem[], sizeOf: (item: RoomItem) => string): LookItem[] {
+  return items.map((item, layer) => {
+    const size = sizeOf(item);
+    return {
+      item_id: item.id,
+      category: item.category ?? 'other',
+      layer,
+      source: item.source,
+      ...(size ? { selected_size: size } : {}),
+    };
+  });
+}
+
+/** 저장한 코디를 펼친다. 그 사이 지운 옷은 missing으로 센다 */
+export function fromLook(look: LookItem[], items: RoomItem[]) {
+  const found = [...look]
+    .sort((a, b) => (a.layer ?? 0) - (b.layer ?? 0))
+    .filter((l) => items.some((i) => i.id === l.item_id));
+  return {
+    ids: found.map((l) => l.item_id),
+    sizes: Object.fromEntries(found.flatMap((l) => (l.selected_size ? [[l.item_id, l.selected_size]] : []))),
+    missing: look.length - found.length,
+  };
+}

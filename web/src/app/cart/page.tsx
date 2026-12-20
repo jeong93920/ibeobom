@@ -1,8 +1,9 @@
 'use client';
 
+import { PageHeader } from '@/components/ui/PageHeader';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
 import { ProductCard } from '@/components/ui/ProductCard';
 import { StateView } from '@/components/ui/StateView';
 import {
@@ -46,6 +47,14 @@ interface CartResponse {
 }
 
 type ShopFilter = 'all' | 'musinsa' | '29cm';
+type CategoryFilter = 'all' | 'top' | 'bottom' | 'outer' | 'other';
+
+const CATEGORY_LABEL: Record<Exclude<CategoryFilter, 'all'>, string> = {
+  top: '상의',
+  bottom: '하의',
+  outer: '아우터',
+  other: '기타',
+};
 
 function isDisplayableUrl(path: string | null): path is string {
   return Boolean(
@@ -57,6 +66,7 @@ export default function CartPage() {
   const [items, setItems] = useState<CartItemWithProduct[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [shopFilter, setShopFilter] = useState<ShopFilter>('all');
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
   const [status, setStatus] = useState<'loading' | 'ready' | 'unauthorized' | 'error'>('loading');
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -95,10 +105,21 @@ export default function CartPage() {
     void fetchCart();
   }, [fetchCart]);
 
-  const filteredItems = useMemo(() => {
-    if (shopFilter === 'all') return items;
-    return items.filter((item) => item.product.shop === shopFilter);
-  }, [items, shopFilter]);
+  const categoryOf = useCallback(
+    (item: CartItemWithProduct) =>
+      effectiveItem({ selected_size: item.selected_size, overrides: item.overrides }, item.product).category,
+    []
+  );
+
+  const filteredItems = useMemo(
+    () =>
+      items.filter(
+        (item) =>
+          (shopFilter === 'all' || item.product.shop === shopFilter) &&
+          (categoryFilter === 'all' || categoryOf(item) === categoryFilter)
+      ),
+    [items, shopFilter, categoryFilter, categoryOf]
+  );
 
   const selectedItems = useMemo(
     () => items.filter((item) => selectedIds.includes(item.id)),
@@ -218,38 +239,56 @@ export default function CartPage() {
     }
   };
 
-  const fittingRoomHref =
+  const boardHref =
     selectedIds.length > 0
       ? `/fitting-room?items=${encodeURIComponent(selectedIds.join(','))}`
       : '/fitting-room';
 
+  const countBy = (pick: (item: CartItemWithProduct) => boolean) => items.filter(pick).length;
+  const categoryTabs: { key: CategoryFilter; label: string; count: number }[] = [
+    { key: 'all', label: '전체', count: items.length },
+    ...(Object.keys(CATEGORY_LABEL) as Exclude<CategoryFilter, 'all'>[]).map((key) => ({
+      key,
+      label: CATEGORY_LABEL[key],
+      count: countBy((item) => categoryOf(item) === key),
+    })),
+  ];
+  const shopTabs: { key: ShopFilter; label: string; count: number }[] = [
+    { key: 'all', label: '모든 쇼핑몰', count: items.length },
+    { key: 'musinsa', label: '무신사', count: countBy((item) => item.product.shop === 'musinsa') },
+    { key: '29cm', label: '29CM', count: countBy((item) => item.product.shop === '29cm') },
+  ];
+
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col px-4 pb-36 pt-6">
-      <header className="mb-5 flex items-center justify-between gap-2">
-        <div>
-          <h1 className="text-xl font-bold text-[#111111]">통합 장바구니</h1>
-          <p className="mt-0.5 text-xs text-[#666666]">
-            무신사·29CM에서 담은 옷을 모아 코디 총액과 사이즈를 확인하세요.
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <span className="rounded-full bg-[#F5F5F5] px-3 py-1 text-xs font-semibold text-[#111111]">
-            {items.length}개
-          </span>
+    <main className="mx-auto flex w-full max-w-6xl flex-col px-4 pb-6 pt-8 sm:px-8">
+      <PageHeader
+        label="Musinsa · 29CM"
+        word="Cart"
+        title="통합 장바구니"
+        count={items.length}
+        actions={
+          <>
+          <Link
+            href="/add"
+            className="inline-flex h-10 items-center gap-1.5 border border-[#E2E6EB] px-4 text-sm font-medium text-[#0F1217] hover:bg-[#F3F5F8]"
+          >
+            <Icon name="plus" size={16} /> 링크로 담기
+          </Link>
           <Link
             href="/closet"
-            className="rounded-lg border border-[#E5E5E5] bg-white px-3 py-1.5 text-xs font-semibold text-[#111111] hover:bg-[#F5F5F5]"
+            className="inline-flex h-10 items-center gap-1.5 border border-[#E2E6EB] px-4 text-sm font-medium text-[#0F1217] hover:bg-[#F3F5F8]"
           >
-            내 옷장
+            <Icon name="hanger" size={16} /> 내 옷장
           </Link>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       <div role="status">
         {movedName && (
-          <p className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">
-            옷장으로 옮겼습니다: {movedName}{' '}
-            <Link href="/closet" className="underline underline-offset-2">
+          <p className="mb-6 bg-[#EFF2F5] px-5 py-3 text-sm text-[#0F1217]">
+            옷장으로 옮겼어요: {movedName}{' '}
+            <Link href="/closet" className="font-semibold underline underline-offset-2">
               내 옷장 보기
             </Link>
           </p>
@@ -257,11 +296,7 @@ export default function CartPage() {
       </div>
 
       {status === 'loading' && (
-        <StateView
-          type="loading"
-          title="장바구니를 불러오는 중입니다"
-          description="담아둔 상품 정보를 확인하고 있습니다."
-        />
+        <StateView type="loading" title="장바구니를 불러오는 중입니다" description="담아둔 상품 정보를 확인하고 있습니다." />
       )}
 
       {status === 'unauthorized' && (
@@ -271,8 +306,8 @@ export default function CartPage() {
           description="로그인하면 무신사·29CM에서 담은 옷을 한곳에서 확인할 수 있습니다."
           extra={
             <Link
-              href="/"
-              className="inline-flex h-9 items-center justify-center rounded-lg bg-[#111111] px-4 text-xs font-semibold text-white hover:bg-[#2B2B2B]"
+              href="/?next=%2Fcart"
+              className="inline-flex h-10 items-center justify-center bg-[#0F1217] px-5 text-sm font-semibold text-white hover:bg-[#2D333C]"
             >
               로그인하러 가기
             </Link>
@@ -294,97 +329,89 @@ export default function CartPage() {
         <StateView
           type="empty"
           title="아직 담은 옷이 없습니다"
-          description="무신사나 29CM 상품 페이지에서 확장 프로그램 담기 버튼을 눌러 옷을 추가해 보세요."
+          description="무신사나 29CM 상품 페이지에서 확장 프로그램 담기 버튼을 누르거나, 상품 링크를 붙여 넣어 옷을 추가해 보세요."
+          extra={
+            <Link
+              href="/add"
+              className="inline-flex h-10 items-center justify-center bg-[#0F1217] px-5 text-sm font-semibold text-white hover:bg-[#2D333C]"
+            >
+              링크로 담기
+            </Link>
+          }
         />
       )}
 
       {status === 'ready' && items.length > 0 && (
-        <>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E5E5] pb-3">
-            <div className="flex items-center gap-1.5">
-              {(
-                [
-                  { key: 'all', label: `전체 (${items.length})` },
-                  {
-                    key: 'musinsa',
-                    label: `무신사 (${items.filter((i) => i.product.shop === 'musinsa').length})`,
-                  },
-                  {
-                    key: '29cm',
-                    label: `29CM (${items.filter((i) => i.product.shop === '29cm').length})`,
-                  },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => setShopFilter(tab.key)}
-                  className={[
-                    'rounded-full px-3 py-1 text-xs font-semibold transition-colors',
-                    shopFilter === tab.key
-                      ? 'bg-[#111111] text-white'
-                      : 'bg-[#F5F5F5] text-[#666666] hover:bg-[#E5E5E5]',
-                  ].join(' ')}
-                >
-                  {tab.label}
-                </button>
-              ))}
+        <div className="flex flex-col gap-8 md:flex-row">
+          <aside className="md:w-48 md:shrink-0">
+            <p className="mb-3 hidden text-base font-semibold text-[#0F1217] md:block">카테고리</p>
+            <FilterList tabs={categoryTabs} value={categoryFilter} onChange={setCategoryFilter} />
+            <p className="mb-3 mt-6 hidden text-base font-semibold text-[#0F1217] md:block">쇼핑몰</p>
+            <div className="mt-2 md:mt-0">
+              <FilterList tabs={shopTabs} value={shopFilter} onChange={setShopFilter} />
             </div>
-
             <button
               type="button"
               onClick={toggleSelectAll}
-              className="text-xs font-semibold text-[#666666] underline underline-offset-2 hover:text-[#111111]"
+              className="mt-4 block text-sm text-[#6E7783] underline underline-offset-2 hover:text-[#0F1217]"
             >
-              {allFilteredSelected ? '선택 해제' : '전체 선택'}
+              {allFilteredSelected ? '모두 선택 해제' : '모두 선택'}
             </button>
-          </div>
+          </aside>
 
-          {filteredItems.length === 0 ? (
-            <StateView
-              type="empty"
-              title="선택한 쇼핑몰의 상품이 없습니다"
-              description="다른 쇼핑몰 필터를 선택해 보세요."
-              actionLabel="전체 보기"
-              onAction={() => setShopFilter('all')}
-            />
-          ) : (
-            <section className="flex flex-col gap-3">
-              {filteredItems.map((item) => {
-                const effective = effectiveItem(
-                  { selected_size: item.selected_size, overrides: item.overrides },
-                  item.product
-                );
-                const needsFix =
-                  item.needs_fix.length > 0 ? item.needs_fix : effective.needsFix;
-                const missingText = needsFix
-                  .map((field) => FIX_LABELS[field])
-                  .join(', ');
+          <div className="min-w-0 flex-1">
+            {filteredItems.length === 0 ? (
+              <StateView
+                type="empty"
+                title="조건에 맞는 옷이 없습니다"
+                description="다른 카테고리나 쇼핑몰을 골라 보세요."
+                actionLabel="전체 보기"
+                onAction={() => {
+                  setShopFilter('all');
+                  setCategoryFilter('all');
+                }}
+              />
+            ) : (
+              <section className="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-3">
+                {filteredItems.map((item) => {
+                  const effective = effectiveItem(
+                    { selected_size: item.selected_size, overrides: item.overrides },
+                    item.product
+                  );
+                  const needsFix = item.needs_fix.length > 0 ? item.needs_fix : effective.needsFix;
+                  const missingText = needsFix.map((field) => FIX_LABELS[field]).join(', ');
+                  const sizeOptions = Array.from(
+                    new Set([item.selected_size, ...item.product.options].filter(Boolean))
+                  );
+                  const isBusy = busyId === item.id;
+                  const displayImage = isDisplayableUrl(item.product.cutout_image_path)
+                    ? item.product.cutout_image_path
+                    : effective.image;
 
-                const sizeOptions = Array.from(
-                  new Set(
-                    [item.selected_size, ...item.product.options].filter(Boolean)
-                  )
-                );
-                const isBusy = busyId === item.id;
-                const displayImage = isDisplayableUrl(item.product.cutout_image_path)
-                  ? item.product.cutout_image_path
-                  : effective.image;
-
-                return (
-                  <ProductCard
-                    key={item.id}
-                    mall={item.product.shop}
-                    brand={effective.brand}
-                    name={effective.name}
-                    price={item.product.price}
-                    imageUrl={displayImage}
-                    selectedSize={effective.selectedSize || '미선택'}
-                    isSelected={selectedIds.includes(item.id)}
-                    onSelect={() => toggleSelect(item.id)}
-                    actions={
-                      <div className="flex w-full flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-2">
+                  return (
+                    <ProductCard
+                      key={item.id}
+                      mall={item.product.shop}
+                      brand={effective.brand}
+                      name={effective.name}
+                      price={item.product.price}
+                      imageUrl={displayImage}
+                      tag={CATEGORY_LABEL[effective.category]}
+                      isSelected={selectedIds.includes(item.id)}
+                      onSelect={() => toggleSelect(item.id)}
+                      notice={
+                        needsFix.length > 0 ? (
+                          <Link
+                            href={`/cart/${item.id}/fix?back=/cart`}
+                            title={`보완 필요: ${missingText}`}
+                            className="flex h-8 items-center justify-center bg-white/95 text-xs font-semibold text-[#DC2626] hover:bg-white"
+                          >
+                            정보 채우기 ({needsFix.length})
+                          </Link>
+                        ) : undefined
+                      }
+                      meta={
+                        <div className="flex items-center justify-between gap-2">
                           <label className="sr-only" htmlFor={`size-${item.id}`}>
                             사이즈 선택
                           </label>
@@ -392,92 +419,138 @@ export default function CartPage() {
                             id={`size-${item.id}`}
                             value={item.selected_size}
                             disabled={isBusy || sizeOptions.length === 0}
-                            onChange={(e) =>
-                              void handleSizeChange(item.id, e.target.value)
-                            }
-                            className="h-8 rounded-lg border border-[#E5E5E5] bg-white px-2 text-xs font-medium text-[#111111] disabled:opacity-50"
+                            onChange={(e) => void handleSizeChange(item.id, e.target.value)}
+                            className="h-8 min-w-0 border border-[#E2E6EB] bg-white px-3 text-xs font-medium text-[#0F1217] disabled:opacity-50"
                           >
                             {sizeOptions.length === 0 ? (
                               <option value="">사이즈 없음</option>
                             ) : (
-                              sizeOptions.map((size) => (
-                                <option key={size} value={size}>
-                                  {size}
-                                </option>
-                              ))
+                              <>
+                                {/* 아직 안 골랐으면 첫 사이즈를 고른 것처럼 보이지 않게 */}
+                                {!item.selected_size && (
+                                  <option value="" disabled>
+                                    사이즈 선택
+                                  </option>
+                                )}
+                                {sizeOptions.map((size) => (
+                                  <option key={size} value={size}>
+                                    {size}
+                                  </option>
+                                ))}
+                              </>
                             )}
                           </select>
-
-                          {needsFix.length > 0 && (
-                            <Link
-                              href={`/cart/${item.id}/fix?back=/cart`}
-                              title={`보완 필요: ${missingText}`}
-                              className="inline-flex h-8 items-center rounded-lg border border-[#DC2626] bg-red-50 px-2.5 text-xs font-semibold text-[#DC2626] hover:bg-red-100"
+                          <div className="flex items-center">
+                            <a
+                              href={item.product.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label="쇼핑몰에서 보기"
+                              title="쇼핑몰에서 보기"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#6E7783] hover:bg-[#EFF2F5] hover:text-[#0F1217]"
                             >
-                              정보 채우기
-                            </Link>
-                          )}
+                              <Icon name="arrowUpRight" size={16} />
+                            </a>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => void handleDelete(item.id)}
+                              aria-label="장바구니에서 삭제"
+                              title="삭제"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#6E7783] hover:bg-[#EFF2F5] hover:text-[#0F1217] disabled:opacity-50"
+                            >
+                              <Icon name="close" size={16} />
+                            </button>
+                          </div>
                         </div>
-
-                        <div className="flex items-center gap-1.5">
-                          <a
-                            href={item.product.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex h-8 items-center rounded-lg border border-[#E5E5E5] bg-white px-2.5 text-xs font-semibold text-[#111111] hover:bg-[#F5F5F5]"
-                          >
-                            쇼핑몰 이동
-                          </a>
-                          <Button
-                            size="sm"
-                            variant="outline"
+                      }
+                      actions={
+                        <>
+                          <button
+                            type="button"
                             disabled={isBusy}
                             onClick={() => void handleBought(item.id, effective.name)}
+                            className="h-9 flex-1 border border-[#E2E6EB] text-xs font-semibold text-[#0F1217] hover:bg-[#F3F5F8] disabled:opacity-50"
                           >
                             샀어요
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            disabled={isBusy}
-                            onClick={() => void handleDelete(item.id)}
+                          </button>
+                          <Link
+                            href={`/fitting-room?items=${encodeURIComponent(item.id)}`}
+                            className="inline-flex h-9 flex-1 items-center justify-center bg-[#0F1217] text-xs font-semibold text-white hover:bg-[#2D333C]"
                           >
-                            삭제
-                          </Button>
-                        </div>
-                      </div>
-                    }
-                  />
-                );
-              })}
-            </section>
-          )}
-        </>
+                            코디하기
+                          </Link>
+                        </>
+                      }
+                    />
+                  );
+                })}
+              </section>
+            )}
+          </div>
+        </div>
       )}
 
+      {/* 총액 바: 화면 아래에 붙어 있다가, 목록이 끝나면 함께 올라가서 바닥글을 가리지 않는다 */}
       {status === 'ready' && items.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 border-t border-[#E5E5E5] bg-white/95 backdrop-blur">
-          <div className="mx-auto flex w-full max-w-2xl flex-col gap-2.5 px-4 py-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[#666666]">
-                선택한 코디 총액 ({selectedItems.length}개)
-              </span>
-              <span className="text-base font-bold text-[#111111]">
-                {selectedTotalPrice.toLocaleString('ko-KR')}원
-              </span>
+        <div className="sticky bottom-0 z-30 -mx-1 mt-10 pb-3 sm:mx-0">
+          <div className="mx-auto flex w-full max-w-3xl items-center gap-4 rounded-2xl bg-[#151A21] py-3 pl-5 pr-3 text-white shadow-[0_8px_30px_rgba(0,0,0,0.18)]">
+            <div className="min-w-0 flex-1">
+              <p className="text-xs text-[#A6ADB7]">고른 {selectedItems.length}벌 코디 총액</p>
+              <p className="text-lg font-bold">{selectedTotalPrice.toLocaleString('ko-KR')}원</p>
             </div>
-
-            <div className="flex items-center gap-2">
-              <Link
-                href={fittingRoomHref}
-                className="inline-flex h-11 flex-1 items-center justify-center rounded-lg bg-[#111111] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#2B2B2B]"
-              >
-                피팅룸에서 입어보기
-              </Link>
-            </div>
+            <Link
+              href={boardHref}
+              className="inline-flex h-11 shrink-0 items-center gap-1.5 bg-white px-5 text-sm font-semibold text-[#0F1217] hover:bg-[#ECEFF3]"
+            >
+              {selectedItems.length}벌 코디하기 <Icon name="arrowRight" size={16} />
+            </Link>
           </div>
         </div>
       )}
     </main>
+  );
+}
+
+function FilterList<T extends string>({
+  tabs,
+  value,
+  onChange,
+}: {
+  tabs: { key: T; label: string; count: number }[];
+  value: T;
+  onChange: (next: T) => void;
+}) {
+  return (
+    <ul className="flex gap-1.5 overflow-x-auto md:flex-col md:gap-0.5 md:overflow-visible">
+      {tabs.map((tab) => {
+        const active = value === tab.key;
+        return (
+          <li key={tab.key} className="shrink-0">
+            <button
+              type="button"
+              onClick={() => onChange(tab.key)}
+              aria-pressed={active}
+              className={[
+                'flex h-9 w-full items-center justify-between gap-3 px-4 text-sm transition-colors md:rounded-lg md:px-3',
+                active
+                  ? 'bg-[#0F1217] font-semibold text-white md:bg-[#EFF2F5] md:text-[#0F1217]'
+                  : 'bg-[#EFF2F5] text-[#5E6773] hover:text-[#0F1217] md:bg-transparent',
+              ].join(' ')}
+            >
+              {tab.label}
+              <span
+                className={[
+                  'rounded-md px-1.5 text-[11px] font-semibold',
+                  active ? 'bg-white/20 md:bg-[#0F1217] md:text-white' : 'text-[#939BA6]',
+                ].join(' ')}
+              >
+                {tab.count}
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
