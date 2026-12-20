@@ -35,6 +35,8 @@ export function GarmentCard({
   item, photo, placed, size, saving, references, fixHref, onToggle, onSize, onSaveSize, onPickPhoto, onRetry,
 }: GarmentCardProps) {
   const [choosing, setChoosing] = useState(false);
+  // 보드는 어울림을 보는 곳이라 사이즈와 실측은 누를 때만 보여 준다
+  const [sizing, setSizing] = useState(false);
   const ready = photo.status === 'ready';
   const sizes = sizesOf(item.sizeTable);
   const measures = measureText(item.sizeTable, size);
@@ -77,7 +79,7 @@ export function GarmentCard({
         </span>
       </button>
 
-      {placed && (
+      {placed && sizing && (
         <div className="mt-3 border-t border-[#E8ECF0] pt-3">
           {sizes.length > 1 && (
             <div role="group" aria-label={`${item.name} 사이즈`} className="mb-2 flex flex-wrap gap-1.5">
@@ -135,6 +137,11 @@ export function GarmentCard({
             className="underline underline-offset-2"
           >
             {choosing ? '사진 닫기' : photo.status === 'choose' ? '사진 고르기' : '다른 사진으로'}
+          </button>
+        )}
+        {placed && (
+          <button type="button" aria-expanded={sizing} onClick={() => setSizing((open) => !open)} className="underline underline-offset-2">
+            {sizing ? '사이즈 닫기' : '사이즈 보기'}
           </button>
         )}
         {item.source === 'cart' && (
