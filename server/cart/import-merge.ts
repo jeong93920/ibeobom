@@ -25,6 +25,23 @@ export function keepExistingProduct(
   return existing.info_status === 'ready';
 }
 
+interface ProductParts {
+  size_table: unknown;
+  options: string[];
+}
+
+/**
+ * 새로 읽은 정보에 실측표나 사이즈 목록이 비어 있으면 저장돼 있던 값을 남긴다.
+ * 상품은 모든 사용자가 같이 쓰고, 쇼핑몰 화면이 다 그려지기 전에 담으면 실측표를 못 읽을 때가 있다.
+ */
+export function keepSizeInfo<T extends ProductParts>(incoming: T, existing: Partial<ProductParts> | null): T {
+  return {
+    ...incoming,
+    size_table: incoming.size_table ?? existing?.size_table ?? null,
+    options: incoming.options.length > 0 ? incoming.options : (existing?.options ?? []),
+  };
+}
+
 interface CartRow {
   id: string;
   selected_size: string;

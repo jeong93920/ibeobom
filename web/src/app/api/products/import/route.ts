@@ -5,7 +5,7 @@ import { buildImport } from '../../../../../../server/parser/import.ts';
 import { ImportError } from '../../../../../../server/parser/types.ts';
 import { failureFromError, failuresFromImport } from '../../../../../../server/parser/failures.ts';
 import { recordImportFailures } from '@/lib/import-failures';
-import { fillSizeChange, findSameCartItem, findSizelessCartItem, keepExistingProduct } from '../../../../../../server/cart/import-merge.ts';
+import { fillSizeChange, findSameCartItem, findSizelessCartItem, keepExistingProduct, keepSizeInfo } from '../../../../../../server/cart/import-merge.ts';
 
 function errorResponse(code: string, message: string, status: number) {
   return NextResponse.json({ error: { code, message } }, { status });
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
   const admin = createAdminClient();
   const { data: existing, error: findError } = await admin
     .from('products')
-    .select('id, info_status')
+    .select('id, info_status, size_table, options')
     .eq('shop', product.shop)
     .eq('shop_product_id', product.shop_product_id)
     .maybeSingle();
@@ -68,7 +68,7 @@ export async function POST(request: Request) {
     : await admin
         .from('products')
         .upsert(
-          { ...product, updated_at: new Date().toISOString() },
+          { ...keepSizeInfo(product, existing), updated_at: new Date().toISOString() },
           { onConflict: 'shop,shop_product_id' },
         )
         .select('*')

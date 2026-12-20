@@ -35,8 +35,9 @@ export function buildComparisonTable(
   const effectiveTable = effective.sizeTable;
 
   // 상품 종류가 변경되면 기존 종류의 실측표를 재사용하지 않는다.
+  // 종류를 모르던 상품(other)에 종류만 채운 것은 변경이 아니므로 쇼핑몰 실측표를 그대로 쓴다.
   // 현재 사이즈에 적용되는 사용자 입력값만 허용한다.
-  if (effective.category !== product.category) {
+  if (product.category !== 'other' && effective.category !== product.category) {
     return {
       category: effective.category,
       sizeTable: effectiveTable && effectiveTable !== originalTable ? effectiveTable : null,

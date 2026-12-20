@@ -191,6 +191,9 @@ export function normalizeSizeTable(
 
       const basis = explicitBasis ?? item.basis;
 
+      // '가슴'처럼 단면인지 둘레인지 안 적힌 항목은 짐작하지 않고 뺀다. 나머지 실측은 그대로 쓴다
+      if (WIDTH_MEASUREMENTS.has(key) && !basis) continue;
+
       const value = normalizeMeasurementValue(key, item.value, basis);
 
       if (value === null) {

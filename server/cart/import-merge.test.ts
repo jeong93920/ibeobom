@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fillSizeChange, findSameCartItem, findSizelessCartItem, keepExistingProduct } from './import-merge.ts';
+import { fillSizeChange, findSameCartItem, findSizelessCartItem, keepExistingProduct, keepSizeInfo } from './import-merge.ts';
 
 const ready = { info_status: 'ready' as const };
 const pending = { info_status: 'pending' as const };
@@ -25,6 +25,16 @@ test('정보 대기 중이던 상품은 서버가 읽은 정보로 채운다', (
 
 test('확장 프로그램이 화면에서 읽은 정보는 항상 새로 저장한다', () => {
   assert.equal(keepExistingProduct(ready, ready, 'page'), false);
+});
+
+test('다시 담을 때 못 읽은 실측표와 사이즈 목록은 저장된 값을 남긴다', () => {
+  const table = { unit: 'cm', rows: [] };
+  const saved = { size_table: table, options: ['M', 'L'] };
+  const empty = { name: '셔츠', size_table: null, options: [] as string[] };
+  assert.deepEqual(keepSizeInfo(empty, saved), { name: '셔츠', size_table: table, options: ['M', 'L'] });
+  const fresh = { name: '셔츠', size_table: { unit: 'cm', rows: [1] }, options: ['XL'] };
+  assert.deepEqual(keepSizeInfo(fresh, saved), fresh);
+  assert.deepEqual(keepSizeInfo(empty, null), empty);
 });
 
 const rows = [
