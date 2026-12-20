@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { isBodyProfileDeleted } from '@/lib/me/delete-my-data';
 
@@ -10,6 +10,9 @@ type Step = 'idle' | 'confirm' | 'deleting' | 'done';
 export function DeleteMyData({ onDeleted }: { onDeleted: () => void }) {
   const [step, setStep] = useState<Step>('idle');
   const [error, setError] = useState('');
+
+  // 다른 화면에 다녀오면 "삭제했습니다" 안내를 지운다 (화면이 숨겨졌다 다시 보여서 그냥 두면 계속 남는다)
+  useEffect(() => () => setStep((s) => (s === 'done' ? 'idle' : s)), []);
 
   const handleDelete = async () => {
     setStep('deleting');
