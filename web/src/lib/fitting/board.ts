@@ -13,17 +13,22 @@ export interface Spot {
 export const BOARD_CM = 190;
 /** 총장 실측이 없을 때 쓰는 길이 */
 const DEFAULT_LENGTH: Record<GarmentCategory, number> = { top: 68, outer: 72, bottom: 102 };
-/** 가방·신발처럼 종류가 없는 상품은 실측이 없어서 옷보다 작게 놓는다 */
-const OTHER_LENGTH = 52;
+/** 종류가 없는 상품은 실측이 없어서 긴 쪽을 이 길이로 놓는다. 가방은 끈까지 나와서 모자·양말·신발보다 크다 */
+const OTHER_LENGTH = { bag: 52, small: 34 };
+const BAG = /가방|백팩|[가-힣]백(?![가-힣])|bag/i;
 /** 옷이 보드 밖으로 나가서 못 잡게 되지 않도록 가운데 점이 머무는 범위 */
 const EDGE = 8;
 
 const clamp = (v: number) => Math.min(100 - EDGE, Math.max(EDGE, v));
 
-/** 옷 사진의 높이(보드 높이의 %) */
-export function boardHeight(item: Pick<RoomItem, 'category' | 'sizeTable'>, size: string): number {
+/** 옷 사진의 높이(보드 높이의 %). ratio는 사진의 가로/세로 */
+export function boardHeight(item: Pick<RoomItem, 'category' | 'sizeTable' | 'name'>, size: string, ratio = 1): number {
+  if (!item.category) {
+    const long = BAG.test(item.name) ? OTHER_LENGTH.bag : OTHER_LENGTH.small;
+    return (long / Math.max(1, ratio) / BOARD_CM) * 100;
+  }
   const row = item.sizeTable?.sizes[size] as Record<string, number | undefined> | undefined;
-  const cm = row?.length || (item.category ? DEFAULT_LENGTH[item.category] : OTHER_LENGTH);
+  const cm = row?.length || DEFAULT_LENGTH[item.category];
   return (cm / BOARD_CM) * 100;
 }
 

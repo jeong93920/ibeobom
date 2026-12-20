@@ -196,7 +196,7 @@ export default function FittingRoom({ initialIds }: { initialIds: string }) {
         src: cut?.src ?? item.pickedImage ?? item.images[0],
         isCard: !cut,
         ratio: cut ? cut.width / cut.height : CARD.ratio,
-        height: cut ? boardHeight(item, size) : CARD.height,
+        height: cut ? boardHeight(item, size, cut.width / cut.height) : CARD.height,
         spot: spots[item.id] ?? { x: 50, y: 50 },
       },
     ];
