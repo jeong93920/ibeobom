@@ -56,6 +56,7 @@ export default function FixForm({ cartItemId, back, product, initial }: FixFormP
     o.category ?? (product.category === 'other' ? '' : product.category),
   );
   const [imageUrl, setImageUrl] = useState(o.imageUrl ?? product.images[0] ?? '');
+  const [color, setColor] = useState(o.color ?? '');
   const [size, setSize] = useState(initial.selectedSize);
   // 저장된 실측은 그 실측을 넣은 사이즈가 지금 사이즈일 때만 입력칸에 채운다
   const savedForThisSize = sameSize(o.measurementsSize ?? '', initial.selectedSize);
@@ -120,6 +121,7 @@ export default function FixForm({ cartItemId, back, product, initial }: FixFormP
             // 상품 종류와 같으면 굳이 저장하지 않는다
             category: category === product.category ? undefined : category,
             imageUrl: imageUrl && imageUrl !== product.images[0] ? imageUrl : undefined,
+            color: color.trim() || undefined,
             measurements,
           },
           selectedSize: size,
@@ -205,7 +207,7 @@ export default function FixForm({ cartItemId, back, product, initial }: FixFormP
         <Section title="입힐 이미지" missing={missing.has('image')}>
           {product.images.length ? (
             <>
-              <p className="text-xs text-slate-500">옷만 찍힌 사진을 고르면 더 자연스럽게 입혀져요. 다른 색상 사진을 고르면 그 색으로 다시 입혀요.</p>
+              <p className="text-xs text-slate-500">옷만 찍힌 사진을 고르면 더 자연스럽게 입혀져요.</p>
               <div className="grid grid-cols-4 gap-2">
                 {product.images.map((src, i) => (
                   <button
@@ -227,6 +229,38 @@ export default function FixForm({ cartItemId, back, product, initial }: FixFormP
             </>
           ) : (
             <p className="text-sm text-slate-500">아직 이 상품의 이미지를 가져오지 못했어요.</p>
+          )}
+        </Section>
+
+        <Section title="색상">
+          <p className="text-xs text-slate-500">
+            색상이 여러 개인 옷은 입고 싶은 색을 알려 주세요. AI 피팅에서 그 색으로 다시 입혀요. 비워 두면 사진 속 색으로 입혀요.
+          </p>
+          {o.colors?.length ? (
+            <div className="flex flex-wrap gap-2">
+              {o.colors.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  aria-pressed={color === c}
+                  onClick={() => setColor(color === c ? '' : c)}
+                  className={`rounded border px-3 py-1.5 text-sm ${
+                    color === c ? 'border-black bg-black text-white' : 'border-slate-300'
+                  }`}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <input
+              value={color}
+              onChange={(e) => setColor(e.target.value)}
+              maxLength={40}
+              aria-label="색상"
+              placeholder="예: 네이비"
+              className="rounded border border-slate-300 px-3 py-2 text-sm"
+            />
           )}
         </Section>
 

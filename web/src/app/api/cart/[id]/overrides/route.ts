@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { removeItemLayers } from '@/lib/fitting-render/store';
 import { createClient } from '@/lib/supabase/server';
 import { OverrideError, parseOverrideRequest } from '../../../../../../../server/cart/overrides.ts';
-import { effectiveItem, photoChanged } from '../../../../../../../shared/effective-item.ts';
+import { effectiveItem, needsRedraw } from '../../../../../../../shared/effective-item.ts';
 
 function errorResponse(code: string, message: string, status: number) {
   return NextResponse.json({ error: { code, message } }, { status });
@@ -55,8 +55,11 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     throw e;
   }
 
-  // 사진(색상)을 바꾸면 AI 피팅에서 예전 사진으로 입힌 그림을 지운다. 그래야 새 사진으로 다시 입힌다
-  if (photoChanged(item, parsed.overrides, product)) {
+  // 색상 목록은 담을 때 쇼핑몰에서 읽은 값이라 정보 채우기가 지우지 않는다
+  if (item.overrides?.colors) parsed.overrides.colors = item.overrides.colors;
+
+  // 사진이나 색상을 바꾸면 AI 피팅에서 예전 사진으로 입힌 그림을 지운다. 그래야 새 사진으로 다시 입힌다
+  if (needsRedraw(item, parsed.overrides, product)) {
     try {
       await removeItemLayers(user.id, id);
     } catch (e) {
