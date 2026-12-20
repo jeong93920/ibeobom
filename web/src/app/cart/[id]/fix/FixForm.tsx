@@ -237,7 +237,7 @@ export default function FixForm({ cartItemId, back, product, initial }: FixFormP
 
         <Section title="색상">
           <p className="text-xs text-slate-500">
-            색상이 여러 개인 옷은 입고 싶은 색을 알려 주세요. AI 피팅에서 그 색으로 다시 입혀요. 비워 두면 사진 속 색으로 입혀요. 그린, 라임, 민트처럼 초록에 가까운 색은 아직 잘 안 입혀질 수 있어요.
+            입고 싶은 색의 사진이 위에 있으면 그 사진을 고르는 게 가장 정확해요. 사진이 없으면 색을 알려 주세요. AI가 사진 속 옷을 그 색으로 바꿔 입혀요. 비워 두거나 색 이름이 코드(예: CNGR)면 사진 속 색으로 입혀요. 그린, 라임, 민트처럼 초록에 가까운 색은 아직 잘 안 입혀질 수 있어요.
           </p>
           {o.colors?.length ? (
             <div className="flex flex-wrap gap-2">

@@ -32,3 +32,9 @@ test('색상을 골랐을 때만 그 색으로 그리라고 적는다', () => {
     assert.equal(p.split('"레드"').length - 1, 2);
   }
 });
+
+test('코드로 적힌 색은 보내지 않고 사진 속 색으로 입힌다', () => {
+  const at = (color: string) => renderPrompt('top', '플리스', 170, { hem: 80 }, color);
+  for (const code of ['CNGR', 'OLNA', 'BLKP', 'DFGY', 'PBSU', '01', 'WASHED']) assert.equal(at(code), at(''), code);
+  for (const name of ['네이비', 'MELANGE GREY', 'LIGHT BLUE', 'RED', 'Stone beige', '(기모)블랙(Black)']) assert.ok(at(name).includes(`"${name}"`), name);
+});
