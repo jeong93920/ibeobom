@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StateView } from '@/components/ui/StateView';
-import { outlineMeasures } from '@/lib/fitting-render/measures';
+import { hasMeasures, outlineMeasures, STANDARD_SIZE, wearMeasures } from '@/lib/fitting-render/measures';
 import { fittingStart, fromCart, measureText, sizesOf, toggleWorn, type CartEntry, type RoomItem } from '@/lib/fitting/room-items';
 
 // 피팅룸: 마네킹 설정에서 확정한 내 마네킹에 장바구니 옷을 입힌다.
@@ -34,6 +34,10 @@ function layerKey(id: string, size: string): string {
   const hex = Array.from(new TextEncoder().encode(size.trim().toUpperCase()), (b) => b.toString(16).padStart(2, '0')).join('');
   return `${id}-${hex.slice(0, 40)}`;
 }
+
+/** 그림을 저장하고 찾을 때 쓰는 사이즈. 실측이 없는 옷은 어느 사이즈든 보통 치수 그림 한 장을 쓴다 */
+const drawnSize = (item: RoomItem, size: string) =>
+  item.category && hasMeasures(item.category, item.sizeTable, item.name) ? size : STANDARD_SIZE;
 
 /** 저장된 그림 주소를 data URL로 (마네킹 화면에 넘겨 비율 맞추기에 쓴다) */
 async function toDataUrl(url: string): Promise<string> {
@@ -93,6 +97,7 @@ function Room({ onStale }: { onStale: () => void }) {
   const [worn, setWorn] = useState<string[]>([]);
   const [missing, setMissing] = useState(0);
   const [jobs, setJobs] = useState<Record<string, Job>>({});
+  const [removing, setRemoving] = useState<string | null>(null);
   const [genReady, setGenReady] = useState(false);
   const [bases, setBases] = useState<Record<string, string>>({});
   const [fitLabels, setFitLabels] = useState<Record<string, Record<string, string>>>({});
@@ -104,7 +109,7 @@ function Room({ onStale }: { onStale: () => void }) {
   const fitRef = useRef<FitState | null>(null);
   const genReadyRef = useRef(false);
   // 처음 불러온 내용. 화면으로 돌아왔을 때 지금 서버 내용과 비교한다
-  const loaded = useRef<Promise<{ signature: string; asked: string }> | null>(null);
+  const loaded = useRef<Promise<{ room: RoomData; asked: string }> | null>(null);
   const baseRef = useRef<Record<string, string>>({});
 
   const setJob = (key: string, job: Job | null) =>
@@ -172,7 +177,7 @@ function Room({ onStale }: { onStale: () => void }) {
   const aiRender = useCallback(
     async (item: RoomItem, size: string, key: string) => {
       const kind = item.category === 'bottom' ? 'bottom' : 'top';
-      const m = outlineMeasures(item.category!, item.sizeTable, size, item.name)!;
+      const m = wearMeasures(item.category!, item.sizeTable, size, item.name)!;
       setJob(key, { state: 'running', text: '옷 자리를 계산하는 중…' });
       const prep = await ask('ibeobom-prep', { kind, m });
       let best: { layer: string; cover: number } | null = null;
@@ -211,9 +216,9 @@ function Room({ onStale }: { onStale: () => void }) {
       const f = fitRef.current;
       if (!f || !item.category) return;
       const key = layerKey(item.id, size);
-      const m = outlineMeasures(item.category, item.sizeTable, size, item.name);
+      const m = wearMeasures(item.category, item.sizeTable, size, item.name);
       if (!m) {
-        setJob(key, { state: 'failed', text: '이 사이즈의 총장 실측이 없어서 입힐 수 없어요.' });
+        setJob(key, { state: 'failed', text: '담은 사이즈의 실측이 없어요. 옷을 누르고 다른 사이즈를 골라 주세요.' });
         return;
       }
       const kind = item.category === 'bottom' ? 'bottom' : 'top';
@@ -264,7 +269,8 @@ function Room({ onStale }: { onStale: () => void }) {
 
   /** 아직 그림이 없는 옷이면 입히기 줄에 넣는다 */
   const ensure = useCallback(
-    (item: RoomItem, size: string) => {
+    (item: RoomItem, picked: string) => {
+      const size = drawnSize(item, picked);
       const key = layerKey(item.id, size);
       if (!item.category || fitRef.current?.layers[key]) return;
       if (queue.current.some((q) => layerKey(q.item.id, q.size) === key)) return;
@@ -312,7 +318,7 @@ function Room({ onStale }: { onStale: () => void }) {
   const load = useCallback(async () => {
     const asked = askedItems();
     const room = await readRoom();
-    const seen = { signature: signature(room), asked };
+    const seen = { room, asked };
     if (room.kind !== 'ready') {
       setPhase(room.kind);
       return seen;
@@ -350,12 +356,39 @@ function Room({ onStale }: { onStale: () => void }) {
       const seen = await first;
       const now = signature(await readRoom());
       const asked = askedItems();
-      if (!hidden && (now !== seen.signature || (asked && asked !== seen.asked))) onStale();
+      if (!hidden && (now !== signature(seen.room) || (asked && asked !== seen.asked))) onStale();
     })().catch(() => {});
     return () => {
       hidden = true;
     };
   }, [load, onStale]);
+
+  /** 장바구니에서 뺀다 (장바구니 화면의 삭제와 같은 요청) */
+  const remove = async (item: RoomItem) => {
+    if (!window.confirm(`'${item.name}'을(를) 장바구니에서 삭제할까요?`)) return;
+    setRemoving(item.id);
+    try {
+      const res = await fetch(`/api/cart/${item.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'deleted' }),
+      });
+      if (!res.ok) throw new Error(await readError(res, '삭제하지 못했어요. 다시 시도해 주세요.'));
+      queue.current = queue.current.filter((q) => q.item.id !== item.id);
+      setItems((prev) => prev.filter((i) => i.id !== item.id));
+      setWorn((prev) => prev.filter((id) => id !== item.id));
+      // 여기서 뺀 것은 이미 화면에 반영했으니, 다른 메뉴에 다녀와도 처음부터 다시 띄우지 않는다
+      loaded.current = loaded.current!.then((seen) =>
+        seen.room.kind === 'ready'
+          ? { ...seen, room: { ...seen.room, entries: seen.room.entries.filter((e) => e.id !== item.id) } }
+          : seen,
+      );
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : '삭제하지 못했어요. 다시 시도해 주세요.');
+    } finally {
+      setRemoving(null);
+    }
+  };
 
   if (phase === 'loading') return <StateView type="loading" title="AI 피팅을 준비하는 중이에요" />;
   if (phase === 'error') return <StateView type="error" title="AI 피팅을 불러오지 못했어요" actionLabel="다시 시도" onAction={() => location.reload()} />;
@@ -390,11 +423,11 @@ function Room({ onStale }: { onStale: () => void }) {
   const layers = items
     .filter((i) => worn.includes(i.id) && i.category)
     .sort((a, b) => Z[a.category!] - Z[b.category!])
-    .map((i) => ({ item: i, url: fit.layers[layerKey(i.id, sizeOf(i))] }))
+    .map((i) => ({ item: i, url: fit.layers[layerKey(i.id, drawnSize(i, sizeOf(i)))] }))
     .filter((l) => l.url);
   const wearable = items.filter((i) => i.category);
   const notReady = items.filter((i) => !i.category);
-  const running = Object.values(jobs).some((j) => j.state !== 'failed');
+  const running = Object.entries(jobs).some(([key, j]) => j.state !== 'failed' && items.some((i) => key.startsWith(i.id)));
 
   return (
     <div className="md:grid md:grid-cols-2 md:items-start md:gap-8">
@@ -474,36 +507,48 @@ function Room({ onStale }: { onStale: () => void }) {
         <ul className="flex flex-col gap-2">
           {wearable.map((i) => {
             const size = sizeOf(i);
-            const key = layerKey(i.id, size);
+            const measured = hasMeasures(i.category!, i.sizeTable, i.name);
+            const key = layerKey(i.id, drawnSize(i, size));
             const has = !!fit.layers[key];
             const job = jobs[key];
             const on = worn.includes(i.id);
             const img = i.pickedImage ?? i.images[0];
             return (
               <li key={i.id} className={`rounded-xl border bg-white p-3 ${on ? 'border-[#0F1217]' : 'border-[#E2E6EB]'}`}>
-                <button
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => {
-                    setWorn((prev) => toggleWorn(items, prev, i.id));
-                    if (!has && !job) ensure(i, size);
-                  }}
-                  className="flex w-full items-center gap-3 text-left"
-                >
-                  <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#F3F5F8]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {img && <img src={img} alt="" className="h-full w-full object-cover" />}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-xs text-[#5E6773]">
-                      {KIND_LABEL[i.category!]} · {i.brand} · 담은 사이즈 {i.savedSize}
+                <div className="flex items-start gap-2">
+                  <button
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => {
+                      setWorn((prev) => toggleWorn(items, prev, i.id));
+                      if (!has && !job) ensure(i, size);
+                    }}
+                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                  >
+                    <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#F3F5F8]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      {img && <img src={img} alt="" className="h-full w-full object-cover" />}
                     </span>
-                    <span className="block truncate text-sm font-semibold text-[#0F1217]">{i.name}</span>
-                    <span className={`block text-xs ${on ? 'font-semibold text-[#0F1217]' : 'text-[#5E6773]'}`}>
-                      {job ? (job.state === 'failed' ? '입히지 못했어요' : job.text) : !has ? '누르면 AI가 입혀요 (처음 한 번 15~30초)' : on ? `${size} 입는 중 · 누르면 벗겨요` : '누르면 입혀요'}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs text-[#5E6773]">
+                        {KIND_LABEL[i.category!]} · {i.brand} · 담은 사이즈 {i.savedSize}
+                      </span>
+                      <span className="block truncate text-sm font-semibold text-[#0F1217]">{i.name}</span>
+                      <span className={`block text-xs ${on ? 'font-semibold text-[#0F1217]' : 'text-[#5E6773]'}`}>
+                        {job ? (job.state === 'failed' ? '입히지 못했어요' : job.text) : !has ? '누르면 AI가 입혀요 (처음 한 번 15~30초)' : on ? `${measured ? size : STANDARD_SIZE} 입는 중 · 누르면 벗겨요` : '누르면 입혀요'}
+                      </span>
                     </span>
-                  </span>
-                </button>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={removing === i.id}
+                    onClick={() => void remove(i)}
+                    aria-label={`${i.name} 장바구니에서 삭제`}
+                    className="shrink-0 px-1 py-0.5 text-xs text-[#5E6773] underline hover:text-[#0F1217] disabled:opacity-50"
+                  >
+                    삭제
+                  </button>
+                </div>
                 {job?.state === 'failed' && (
                   <div className="mt-2 flex items-center justify-between gap-2 text-xs text-[#DC2626]">
                     <span>{job.text}</span>
@@ -533,10 +578,20 @@ function Room({ onStale }: { onStale: () => void }) {
                         </button>
                       ))}
                     </div>
-                    <p className="text-xs leading-5 text-[#5E6773]">
-                      {measureText(i.sizeTable, size) ?? '실측이 없어요'}
-                      {fitLabels[i.id]?.[size] && <span className="font-semibold text-[#0F1217]"> · 내 몸에 {fitLabels[i.id][size]}</span>}
-                    </p>
+                    {!measured && (
+                      <p className="text-xs leading-5 text-[#5E6773]">
+                        <span className="font-semibold text-[#0F1217]">실측이 없어서 보통 치수로 입혀요.</span> 기장과 품은 실제와 다를 수 있어요.{' '}
+                        <Link href="/cart" className="font-semibold text-[#0F1217] underline">
+                          장바구니에서 실측 넣기
+                        </Link>
+                      </p>
+                    )}
+                    {measured && (
+                      <p className="text-xs leading-5 text-[#5E6773]">
+                        {measureText(i.sizeTable, size) ?? '실측이 없어요'}
+                        {fitLabels[i.id]?.[size] && <span className="font-semibold text-[#0F1217]"> · 내 몸에 {fitLabels[i.id][size]}</span>}
+                      </p>
+                    )}
                     {bases[i.id] && (
                       <div className="text-xs leading-5 text-[#5E6773]">
                         {/* 코디 보드의 추천은 내 기준 옷과 비교한 것이라 여기와 다를 수 있다 */}

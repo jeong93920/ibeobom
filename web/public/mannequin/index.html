@@ -1316,7 +1316,9 @@ function fitPick(kind, list) {
   for (const { size, m } of list) {
     const o = (kind === 'bottom' ? bottomOutline : topOutline)(B, m), f = kind === 'bottom' ? o.fit.waist : o.fit.chest;
     if (!f) continue;
-    last = size; labels[size] = `${kind === 'bottom' ? '허리' : '가슴'} ${f.label}`;
+    // 단계 이름만 쓰면 품이 큰 옷은 모든 사이즈가 "오버"로 똑같이 보여서, 둘레 여유를 cm로 같이 적는다
+    const cm = Math.round(Math.abs(f.ease));
+    last = size; labels[size] = `${kind === 'bottom' ? '허리' : '가슴'} ${f.label} (둘레 ${cm === 0 ? '여유 없음' : `${cm}cm ${f.ease < 0 ? '작음' : '여유'}`})`;
     if (f.ease >= min && (!best || Math.abs(f.ease - want) < best.d)) best = { size, d: Math.abs(f.ease - want) };
   }
   return { size: best ? best.size : last, labels };
