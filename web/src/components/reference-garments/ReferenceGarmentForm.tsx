@@ -9,9 +9,11 @@ interface Props {
   category: ReferenceCategory;
   /** 저장된 실측. 없으면 아직 등록하지 않은 것 */
   saved: Record<string, number> | undefined;
+  /** 저장에 성공했을 때 서버에 저장된 값을 알려 준다 */
+  onSaved: (measurements: Record<string, number>) => void;
 }
 
-export function ReferenceGarmentForm({ category, saved }: Props) {
+export function ReferenceGarmentForm({ category, saved, onSaved }: Props) {
   const [values, setValues] = useState(() => toInputs(category, saved));
   const [registered, setRegistered] = useState(saved !== undefined);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -54,6 +56,7 @@ export function ReferenceGarmentForm({ category, saved }: Props) {
       // 서버가 0.1cm 단위로 반올림한 값을 보여 준다
       setValues(toInputs(category, data.referenceGarment.measurements));
       setRegistered(true);
+      onSaved(data.referenceGarment.measurements);
       setMessage({ type: 'success', text: `${label} 기준 옷을 저장했어요.` });
     } catch (err) {
       setMessage({

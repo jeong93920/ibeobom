@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ReferenceGarmentForm } from '@/components/reference-garments/ReferenceGarmentForm';
 import { StateView } from '@/components/ui/StateView';
@@ -34,11 +34,25 @@ async function loadGarments(): Promise<State> {
 // 잘 맞는 내 옷의 실측을 상의·하의 하나씩 저장한다. 사이즈 비교(#16)의 기준이 된다.
 export default function ReferenceGarmentsPage() {
   const [state, setState] = useState<State>({ status: 'loading' });
+  // 입력칸이 알고 있는 저장된 값. 서버 값과 달라진 종류만 round를 올려 입력칸을 새로 만든다
+  const known = useRef<Record<string, string | undefined>>({});
+  const [rounds, setRounds] = useState({ top: 0, bottom: 0 });
+
+  const show = useCallback((next: State) => {
+    if (next.status === 'ready') {
+      for (const category of ['top', 'bottom'] as const) {
+        const now = JSON.stringify(next.garments.find((g) => g.category === category)?.measurements);
+        if (now !== known.current[category]) setRounds((r) => ({ ...r, [category]: r[category] + 1 }));
+        known.current[category] = now;
+      }
+    }
+    setState(next);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
     void loadGarments().then((next) => {
-      if (!cancelled) setState(next);
+      if (!cancelled) show(next);
     });
     return () => {
       cancelled = true;
@@ -47,8 +61,8 @@ export default function ReferenceGarmentsPage() {
 
   const retry = useCallback(async () => {
     setState({ status: 'loading' });
-    setState(await loadGarments());
-  }, []);
+    show(await loadGarments());
+  }, [show]);
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col px-4 pb-16 pt-6">
@@ -101,9 +115,12 @@ export default function ReferenceGarmentsPage() {
               // 그사이 내 정보를 삭제하는 등 저장된 값이 바뀌었으면 입력칸을 새로 만든다
               return (
                 <ReferenceGarmentForm
-                  key={`${category}-${JSON.stringify(saved)}`}
+                  key={`${category}-${rounds[category]}`}
                   category={category}
                   saved={saved}
+                  onSaved={(measurements) => {
+                    known.current[category] = JSON.stringify(measurements);
+                  }}
                 />
               );
             })}
