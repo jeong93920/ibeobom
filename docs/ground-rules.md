@@ -7,7 +7,7 @@
 - [x] hyeeun
 - [x] JInsoo
 - [ ] sehun
-- [ ] jwa
+- [x] jwa
 
 ## 연락
 
